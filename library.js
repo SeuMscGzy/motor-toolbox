@@ -6,7 +6,7 @@
     const title = lesson.querySelector('h1').textContent.trim();
     const slug = document.querySelector('[data-topic-demo][data-lesson]')?.dataset.lesson ||
       location.pathname.split('/').filter(Boolean).pop().replace(/\.html$/i, '');
-    try {localStorage.setItem('motor.lastLesson', JSON.stringify({slug,title}));} catch {}
+    try {if(!location.pathname.includes('/preview/'))localStorage.setItem('motor.lastLesson', JSON.stringify({slug,title}));} catch {}
     const ask = document.querySelector('.ask-top');
     if (ask) {
       ask.title = '围绕本篇向百宝箱提问';
@@ -149,4 +149,201 @@
   window.addEventListener('hashchange',()=>reveal(true));
   window.addEventListener('pageshow',e=>{if(e.persisted && search)search.dispatchEvent(new Event('input'));});
   reveal();
+})();
+
+
+// Reading controls share one menu. No progress leaves the browser.
+(() => {
+  const q=(s,root=document)=>root.querySelector(s), qa=(s,root=document)=>Array.from(root.querySelectorAll(s));
+  const main=q('.lesson-layout main'), route=q('.module-learn'), key='motor.reading.v2';
+  if(!main&&!route)return;
+  const demoMode=location.pathname.includes('/preview/');
+  let memory={};
+  const get=()=>{try{return demoMode?memory:JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{return memory}};
+  function set(next) {
+    memory=next;
+    try{ if(!demoMode)localStorage.setItem(key,JSON.stringify(next));return true }catch{return false}
+  }
+  function el(tag,text='',cls='') {
+    const e=document.createElement(tag);e.className=cls;e.textContent=text;return e;
+  }
+  const button=(label,run)=>{const b=el('button',label);b.type='button';b.onclick=run;return b};
+  function showSaved(){
+    const slot=q('#study-shelf');
+    if(!slot)return;
+    const state=get(),all=new Map();
+    for(const a of qa('a[href$=".html"]',route)) {
+      const id=a.pathname.split('/').pop().replace(/\.html$/,'');
+      if(Object.hasOwn(state,id))all.set(id,a);
+    }
+    const saved=[...all.keys()].filter(k=>state[k]?.saved),done=[...all.keys()].filter(k=>state[k]?.done);
+    const last=[...all.keys()].sort((a,b)=>state[b].time-state[a].time)[0];
+    slot.replaceChildren();
+    slot.append(el('summary','我的学习记录　·　收藏 '+saved.length+'　已掌握 '+done.length));
+    const open=(id,text,anchor='')=>{
+      const a=el('a',text);
+      a.href='./'+id+'.html'+(/^[\w-]+$/.test(anchor)?'#'+anchor:'');return a;
+    };
+    if(last){
+      const l=el('div','','shelf-row');
+      const next=state[last].next;
+      const destination=state[last].done&&next&&/^[a-z0-9-]+$/.test(next)&&qa('a[href]',route).some(a=>a.pathname.endsWith('/'+next+'.html'))?next:'';
+      l.append(destination?open(destination,'继续学习下一篇 →'):open(last,'继续阅读《'+state[last].title+'》',state[last].at));slot.append(l);
+    }
+    for(const [items,label] of [[saved,'我的收藏'],[done,'已掌握']]){
+      if(!items.length)continue;
+      const row=el('div','','shelf-row');row.append(el('strong',label));
+      for(const id of items) row.append(open(id,state[id].title,state[id].at));
+      slot.append(row);
+    }
+    slot.append(el('p','在文章上方打开「本篇目录」，可收藏文章或标记已掌握。记录只保存在当前浏览器。'));
+    if(last)slot.append(button('清除学习记录',()=>{
+      if(confirm('清除本浏览器中所有阅读位置、收藏和已掌握标记？')){
+        set({});try{localStorage.removeItem('motor.lastLesson')}catch{}showSaved();
+      }
+    }));
+  }
+  if(route) {
+    const slot=el('details','','study-shelf');slot.id='study-shelf';
+    q('.route-hero',route)?.after(slot);
+    showSaved();window.addEventListener('pageshow',showSaved);window.addEventListener('storage',showSaved);return;
+  }
+  const slug=location.pathname.split('/').filter(Boolean).pop().replace(/\.html$/,'');
+  if(!/^[a-z0-9-]+$/.test(slug))return;
+  const title=q('h1',main)?.textContent.trim()||document.title;
+  const next=q('[rel=next]',main)?.pathname.split('/').pop()?.replace(/\.html$/,'');
+  const remember=patch=>{
+    const state=get();
+    state[slug]={...state[slug],title,next,time:Date.now(),...patch};
+    const stored=set(state);
+    try{if(!demoMode)localStorage.setItem('motor.lastLesson',JSON.stringify({slug,title,at:state[slug].at||''}))}catch{}
+    return stored;
+  };
+  const headings=[];
+  for(const node of qa('.lesson-prose h3, .weave-step[id], [data-knowledge][id],#lesson-demo,#diagnosis,#technical-detail,article h2',main)){
+    if(node.closest('[data-knowledge]')!==node&&node.closest('[data-knowledge]'))continue;
+    if(!node.id)node.id='read-'+(headings.length+1);
+    const label=node.id==='lesson-demo'?'动画验证':node.id==='diagnosis'?'工况分析':node.id==='technical-detail'?'补充推导':(q('h3,h2,summary',node)||node).textContent.trim();
+    if(label)headings.push({node,label});
+  }
+  if(!headings.length)headings.push({node:main,label:title});
+  const menu=el('dialog','','read-menu');
+  menu.setAttribute('aria-label','本篇目录与学习记录');
+  const head=el('div','','read-row');
+  head.append(el('strong','本篇目录'),button('关闭',()=>menu.close()));
+  const records=el('div','','read-row read-choices'),feedback=el('span','','read-feedback');
+  feedback.setAttribute('role','status');
+  function display(){
+    for(const [field,yes,no] of [['saved','已收藏','收藏本篇'],['done','已掌握','标记已掌握']]){
+      const b=button('',()=>{
+        const to=!get()[slug]?.[field],stored=remember({[field]:to});update();
+        feedback.textContent=stored?'已更新本机记录':'浏览器未允许持久保存。';
+      });
+      function update(){
+        const value=!!get()[slug]?.[field];
+        b.textContent=value?'✓ '+yes:no;b.setAttribute('aria-pressed',String(value));
+      }
+      update();records.append(b);
+    }
+  }
+  display();
+  menu.append(head,records,feedback);
+  const body=el('nav');body.setAttribute('aria-label','跳到本篇小节');
+  menu.append(body);
+  for(const {node,label} of headings){
+    const a=el('a',label);a.href='#'+node.id;
+    if(node.classList.contains('weave-step'))a.className='read-sub';
+    a.onclick=ev=>{
+      ev.preventDefault();menu.close();
+      for(let p=node.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;
+      history.replaceState(null,'','#'+node.id);node.scrollIntoView({block:'start'});
+      node.setAttribute('tabindex','-1');node.focus({preventScroll:true});
+    };
+    body.append(a);
+  }
+  const panel=button('本篇目录',()=>{
+    const active=memoryPoint();
+    for(const a of qa('a',body)){
+      if(a.hash==='#'+active)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    }
+    menu.showModal();
+    q('[aria-current]',body)?.scrollIntoView({block:'nearest'});
+  });
+  panel.setAttribute('aria-haspopup','dialog');panel.className='read-open';
+  q('.site-actions')?.prepend(panel);
+  document.body.append(menu);
+  menu.addEventListener('click',e=>{if(e.target===menu && !menu.matches(':hover'))menu.close()});
+  function memoryPoint(){
+    const active=[...headings].reverse().find(({node})=>node.getClientRects().length&&node.getBoundingClientRect().top<innerHeight*.4);
+    return active?.node.id||'';
+  }
+  let timer=0;
+  remember({at:location.hash.slice(1)||''});
+  const storePosition=()=>remember({at:memoryPoint()});
+  window.addEventListener('scroll',()=>{clearTimeout(timer);timer=setTimeout(storePosition,500)},{passive:true});
+  window.addEventListener('pagehide',()=>{clearTimeout(timer);storePosition()});
+  const frame=new URLSearchParams(location.search).get('frame');
+  if(frame!==null&&/^\d+$/.test(frame)) {
+    function activate(){
+      const jump=qa('#visual-demo [data-demo-jump]')[Number(frame)];
+      if(!jump)return;
+      jump.click();
+      requestAnimationFrame(()=>q('#lesson-demo')?.scrollIntoView({block:'start'}));
+    }
+    if(document.readyState==='complete')activate();else window.addEventListener('load',activate,{once:true});
+  }
+  const eq=new URLSearchParams(location.search).get('equation');
+  if(eq!==null&&/^\d+$/.test(eq)){
+    const target=qa('figure.principle-equation',main)[Number(eq)];
+    if(target)window.addEventListener('load',()=>{
+      for(let p=target.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;
+      requestAnimationFrame(()=>{target.scrollIntoView({block:'center'});target.focus({preventScroll:true})});
+    },{once:true});
+  }
+  let question='',placedAt=0;
+  const ask=button('问小箱 ↗',()=>{
+    if(!question)return;
+    const a=q('a.ask-top');
+    try {
+      sessionStorage.setItem('motor.pendingQuestion',question);
+      sessionStorage.setItem('motor.contextId','topic:'+slug);
+      sessionStorage.setItem('motor.contextTitle',title);
+      location.assign(a?.href||'../assistant.html');
+    }catch{
+      location.assign((a?.href||'../assistant.html')+'#q='+encodeURIComponent(question));
+    }
+  });
+  ask.className='ask-selection';ask.hidden=true;document.body.append(ask);
+  function place(rect){
+    placedAt=window.scrollY;ask.hidden=false;
+    ask.style.left=Math.min(innerWidth-132,Math.max(10,rect.right-70))+'px';
+    ask.style.top=Math.max(76,Math.min(innerHeight-52,rect.top-49))+'px';
+  }
+  function selected(){
+    const sel=window.getSelection();
+    if(!sel||sel.isCollapsed||!sel.rangeCount||!main.contains(sel.anchorNode)||!main.contains(sel.focusNode))return;
+    const text=String(sel).trim().replace(/\s+/g,' ');
+    if(text.length<2)return;
+    const range=sel.getRangeAt(0);
+    const found=sel.anchorNode.parentElement?.closest('figure.principle-equation');
+    question=(found?'请解释这个公式的物理意义：':'请解释这段话：')+text.slice(0,390);
+    place(range.getBoundingClientRect());
+  }
+  main.addEventListener('mouseup',ev=>{
+    const figure=ev.target.closest('figure.principle-equation');
+    if(figure&&window.getSelection()?.isCollapsed){
+      question='请解释这个公式的物理意义：'+(q('.equation-name',figure)?.textContent||'')+' '+(q('img',figure)?.alt||'');
+      place(figure.getBoundingClientRect());
+    }else selected();
+  });
+  for(const figure of qa('figure.principle-equation',main)){
+    figure.tabIndex=0;figure.title='点击公式，向小箱提问';
+    figure.addEventListener('keydown',ev=>{
+      if(ev.key==='Enter'){ev.preventDefault();figure.dispatchEvent(new MouseEvent('mouseup',{bubbles:true}))}
+    });
+  }
+  main.addEventListener('keyup',ev=>{if(ev.shiftKey)selected()});
+  document.addEventListener('pointerdown',ev=>{if(!ask.contains(ev.target))ask.hidden=true});
+  document.addEventListener('keydown',ev=>{if(ev.key==='Escape')ask.hidden=true});
+  window.addEventListener('scroll',()=>{if(Math.abs(window.scrollY-placedAt)>20)ask.hidden=true},{passive:true});
 })();

@@ -61,7 +61,7 @@
     ['low-speed-order','filter',/低速/,/抖|顿|爬行/],
     ['pwm-update-deadline','timing',/pwm/,/少更新|晚一拍|错过/]
   ];
-  const generic=/这个|这部分|这里|这|它|那|该|再|的|有没有|还有|有|是否|是|呢|吗|什么|怎么|怎样|如何|能否|我|请问|请|要|想|能|给|一下|看|找|查|对应|相关|展示|部分|过程|讲|介绍|提供|进行|在哪里|在哪|哪里|代码|例程|示例|程序|源码|c99|c|python|实现|原理|动画|演示|公式|计算|算|验证|复测|分析|排查|工作台|工具|[，。？!?,.、\s]/g;
+  const generic=/这篇|原文|本篇|专题|这个|这部分|这里|这|它|那|该|再|的|有没有|还有|有|是否|是|呢|吗|什么|怎么|怎样|如何|能否|我|请问|请|要|想|能|给|一下|看|找|查|对应|相关|展示|部分|过程|讲|介绍|提供|进行|在哪里|在哪|哪里|代码|例程|示例|程序|源码|c99|c|python|实现|原理|动画|演示|公式|计算|算|验证|复测|分析|排查|工作台|工具|[，。？!?,.、\s]/g;
   const navOnly=q=>!q.replace(generic,'');
   const kinds=['principle','formula','demo','code','manual','faq','topic'];
   function intent(q){
@@ -96,6 +96,84 @@
       else for(const n of [2,3])for(let i=0;i+n<=s.length;i++)words.add(s.slice(i,i+n));
     }
     return words;
+  };
+  // All answers remain local, and point at named sections in the released site.
+  const compact=s=>norm(s).replace(/[\s「」《》“”"'()、，,。!！?？:：·]/g,'');
+  const cleanQuery=s=>compact(s)
+    .replace(/^(?:请问|可以|能否|请|麻烦|帮我|想了解|我想知道|我想了解|我想看|能不能|说一说|说说|讲一讲|讲解|讲讲|详细|解释|说明|介绍|一下|有关|关于|什么是|如何理解|怎么理解|为什么)+/,'')
+    .replace(/(?:的含义|是什么意思|什么意思|是怎么回事|怎么回事|如何理解|怎么理解|是怎么实现的|在哪里|在哪一节|在哪|怎么做|是什么原因|是什么|呢|吗|吧)+$/,'');
+  const sectionId=(slug,n)=>'section:'+slug+':'+(Number.isInteger(n)?'principle-'+n:n);
+  const topicSlug=k=>k.startsWith('knowledge:')&&k.slice(10);
+  const frameText=s=>compact(s).replace(/([dq])轴/g,'$1').replace(/[−﹣]/g,'-').replace(/(?:微秒|us|μs)/g,'μs')
+    .replace(/毫秒/g,'ms').replace(/赫兹/g,'hz').replace(/度(?!数|过|差)/g,'°')
+    .replace(/百分之(\d+)/g,'$1%').replace(/毫安/g,'ma').replace(/安培/g,'a')
+    .replace(/伏特/g,'v').replace(/转每分钟|转\/分/g,'rpm');
+  // Avoid accidental matches such as 0.5 ms in 10.5 ms, or 7.2° in −7.2°.
+  const numbers=s=>[...frameText(s).matchAll(/[+-]?\d+(?:\.\d+)?(?:rad\/s|ksa\/s|rpm|μs|ms|khz|hz|°|%|ma|nf|v|a|s|w|点|周期)/g)]
+    .map(m=>m[0].replace(/^[+-]?\d+(?:\.\d+)?/,n=>String(Number(n))));
+  function matchFrame(frames,q){
+    if(!frames?.length)return -1;
+    const text=frameText(q);
+    const explicit=text.match(/第(\d+)(?:个)?(?:工况|帧|预设)/);
+    if(explicit)return +explicit[1]>0&&+explicit[1]<=frames.length?+explicit[1]-1:-1;
+    const exact=frames.findIndex(f=>{
+      const label=frameText(f.label);
+      const start=text.indexOf(label);
+      return (label.length>=3||/\d/.test(label))&&start>=0&&
+        (!/^\d/.test(label)||!start||!/[+\d\-\.]/.test(text[start-1]));
+    });
+    if(exact!==-1)return exact;
+    const values=numbers(q);
+    if(!values.length)return -1;
+    const candidates=frames.map((f,i)=>({i,keys:numbers(f.label)}))
+      .filter(f=>values.every(n=>f.keys.includes(n)));
+    if(candidates.length===1)return candidates[0].i;
+    // A partial specification can match several presets. Prefer the most
+    // typical example and always include its full label in the answer.
+    if(candidates.length && candidates.every(c=>c.keys.length>values.length)){
+      return candidates.find(c=>text.includes('发电')&&frames[c.i].label.includes('发电'))?.i??candidates[0].i;
+    }
+    return -1;
+  }
+  const headingAliases=[
+    ['deadtime',8,/补偿|修正|过零/],
+    ['deadtime',9,/最小脉宽|窄脉冲/],
+    ['deadtime',5,/六次|六倍|电压失真|不对称/],
+    ['deadtime',4,/负向|反向|正向|正负|负电流|正电流|电流.*(?:反|正|负|怎么走|从哪)|续流|二极管|钳位/],
+    ['current-loop',4,/离散化|离散积分|积分.*(?:步长|周期)/],
+    ['current-loop',6,/抗饱和|抗积分饱和/],
+    ['current-loop',7,/振荡|跟不上|响应慢/],
+    ['current-loop',3,/整定|怎么调|怎么选|比例|积分增益|积分系数|kp|ki|k_p|k_i|参数|带宽/],
+    ['pi',3,/回算|抗积分饱和/],
+    ['weakening',2,/为什么|负.*(?:轴|电流)|反电动势|负id|id.*负/],
+    ['weakening',4,/怎么选|怎么给|给多少|最优/],
+    ['machine-comparison',4,/转差|异步.*为什|为什么.*异步|感应.*负载/],
+    ['current-sensing',4,/单电阻|单分流|采样窗/],
+    ['spectrum',2,/汉宁|hann|加窗/],
+    ['spectrum',4,/频点间隔|分辨率/],
+    ['foc',2,/clarke|克拉克/],
+    ['foc',3,/park|帕克/],
+    ['foc',4,/角度误差|角度偏差/],
+    ['svpwm',3,/过调制|调制饱和|线性区/],
+    ['svpwm',4,/比较值/]
+  ];
+  const continuations={
+    'deadtime':/换向|正向|反向|正负|负电流|正电流|(?:正|负)的?呢|过零|电流.*(?:反|正|负|从哪|怎么走)|续流|二极管|钳位|六次|六倍|窄脉冲|最小脉宽|上下管|上管|下管|补偿/,
+    'current-loop':/比例|积分|kp|ki|k_p|k_i|带宽|整定|参数|怎么调|电压限幅|饱和|跟不上|振荡/,
+    'weakening':/负.*(?:轴|电流)|反电动势|退磁|id|iq|d轴|q轴|调速范围|电流余量|电压余量/,
+    'foc':/正变换|逆变换|克拉克|帕克|clarke|park|角度偏差|角度误差|转子角|坐标轴/,
+    'svpwm':/零矢量|有效矢量|扇区|作用时间|驻留时间|比较值|零序|过调制/,
+    'machine-comparison':/负载|转差|同步转速|转子.*跟上/,
+    'spectrum':/加窗|窗函数|频点|分辨率|谱峰|泄漏/,
+    'pi':/限幅|回算|抗饱和|积分饱和/,
+    'current-sensing':/采样窗|单电阻|单分流/,
+    'sensorless':/低速|零速|反电动势/
+  };
+  const focusedAnswer={
+    'current-loop:3':'在忽略轴间耦合和延迟的单轴 RL 模型中，按目标角频率 ωc 取 Kp = Lωc、Ki = Rωc。这里 ωc = 2πfc，fc 的单位是 Hz。若实现采用离散积分，还要核对积分系数是否已乘采样周期。',
+    'deadtime:4':'以电流从桥臂流向绕组为正。死区内两管都关断，正电流经下管反并联二极管续流，中点靠近负母线。负电流则从绕组经上管反并联二极管流回正母线，中点靠近正母线。',
+    'deadtime:8':'正、负相电流让死区内的桥臂中点分别钳在低侧和高侧，造成方向相反的平均电压误差。补偿按电流方向修正电压指令，过零附近还要核对极性判断。补偿不能替代门极互锁。',
+    'svpwm:3':'理想两电平逆变器中，最大相电压指令与最小相电压指令之差不能超过直流母线电压。超过时，单靠调整共同偏置已无法同时满足三相占空比约束。'
   };
   function create(data) {
     const {docs,vectors,routes,synonyms,limits}=data;
@@ -152,24 +230,201 @@
       if(has(q,'svpwm')&&!/spwm|利用率/.test(q))add('svpwm',2);
       return topics.map(({slug,title})=>({slug,title,score:score.get(slug)})).sort((a,b)=>b.score-a.score);
     }
-    function ask(question,previousSlug=''){
+    const headings=byType('section').filter(k=>/:principle-\d+$/.test(k));
+    const headingIndex=new Map(),sectionTerms=new Map(),freq=new Map();
+    for(const id of headings){
+      const title=compact(docs[id].title);
+      headingIndex.set(title,id);
+      const terms=features(title);
+      for(const term of terms)freq.set(term,(freq.get(term)||0)+1);
+      sectionTerms.set(id,{title,terms});
+    }
+    const fullTitles=new Map(ids.map(id=>[compact(docs[id].title),docs[id].slug]));
+    const publishedTopics=new Map(additions.filter(a=>docs[a.id].kind==='topic').map(a=>[topicSlug(a.id),a.id]));
+    const chipModel=k=>k.substring(7).replace(/-/g,'');
+    const chips=new Map(manual.map(k=>[chipModel(k),k]));
+    const knownPrefixes=new Set(manual.map(k=>chipModel(k).match(/^[a-z]+/)[0]));
+    function getModels(q){
+      const text=q.replace(/\b(stm|amc|ina|drv|tms|tle|tmcs|tmp|iso|mcp|ad|ucc|ldc|heds)\s+(?=\d)/g,'$1');
+      return [...new Set([...text.matchAll(/\b([a-z]{2,9})-?\d[a-z0-9]*(?:-[a-z0-9]+)*\b/g)]
+        .filter(m=>knownPrefixes.has(m[1]) || (/手册|数据表|芯片|datasheet/.test(q)&&/\d{2,}/.test(m[0])))
+        .map(m=>m[0].replace(/-/g,'')))];
+    }
+    const equationIndex=new Map();
+    for(const id of byType('section')){
+      const row=docs[id];
+      for(const f of row.equations||[])equationIndex.set(compact(f.title),{...f,slug:row.slug});
+    }
+    const exactManuals=new Map();
+    for(const {id,title} of additions){
+      if(docs[id].kind==='manual')for(const code of getModels(title+' 手册'))exactManuals.set(code,id);
+    }
+    function relevantSection(q,slug){
+      const term=cleanQuery(q);
+      if(term.length<3 || navOnly(q))return '';
+      const target=headingAliases.find(([name,,re])=>name===slug&&re.test(term));
+      if(target)return sectionId(slug,target[1]);
+      const bag=features(term);
+      let best=0,key='';
+      for(const [id,{title,terms}] of sectionTerms){
+        if(docs[id].slug!==slug)continue;
+        if(title.length>=4&&term.includes(title))return id;
+        let hit=0,total=0;
+        for(const token of bag){
+          const w=Math.log(1+headings.length/((freq.get(token)||0)+1));
+          total+=w;
+          if(terms.has(token))hit+=w;
+        }
+        const score=hit/Math.max(1,total);
+        if(score>=.6 && score>best && hit>7){best=score;key=id;}
+      }
+      return key;
+    }
+    // An explicit new subject always takes precedence over a continuation hint.
+    function keepsTopic(q,prev,turn){
+      if(!bySlug(prev))return false;
+      if(navOnly(q))return true;
+      const term=compact(q);
+      if(Object.entries(extras).some(([s,tags])=>s!==prev&&any(q,tags.split(' ')) &&
+         !(prev==='current-loop'&&s==='pi') && !(prev==='svpwm'&&s==='modulation-tradeoffs'&&/过调制/.test(q))))return false;
+      if(continuations[prev]?.test(term))return true;
+      if(matchFrame(docs[sectionId(prev,'lesson-demo')]?.frames,term)>=0)return true;
+      if(turn?.slug===prev&&/^(那|然后|接着|这个|这种|如果|换成|再|它|应该)?(怎么补偿|怎么调|为什么|什么原因|怎么看|什么意思|怎么处理|怎么判断|怎么选|有例子|举个例子|再详细点|多大|怎么算|怎么验证|看波形)(呢|吗)?$/.test(term))return true;
+      return false;
+    }
+    // Match text selected in the reader only within its originating article.
+    // Unlike ordinary queries, an excerpt can contain unrelated chip identifiers,
+    // units, commands and other topic names, none of which should change context.
+    const rowsByTopic=new Map();
+    for(const id of byType('section')){
+      const slug=docs[id].slug;
+      if(!rowsByTopic.has(slug))rowsByTopic.set(slug,[]);
+      rowsByTopic.get(slug).push(id);
+    }
+    function explainSelection(q,slug){
+      const selection=q.match(/^请解释(这段话|这个公式的物理意义)\s*:\s*(.+)$/);
+      if(!selection)return null;
+      const text=compact(selection[2]),article=bySlug(slug);
+      const note=docs[publishedTopics.get(slug)];
+      const source=article||note;
+      const noMatch=()=>({slug:source?slug:'',matched:false,
+        answer:'当前页面的选文与知识库版本可能不同。请打开原文核对，或选择一段完整的说明重新提问。',
+        links:source?[{label:'查看原文',url:source.url,title:source.title}]:[]});
+      if(!text||!source)return noMatch();
+      if(note){
+        if(!compact(note.title+note.summary+note.body).includes(text))return noMatch();
+        return {slug,matched:true,answer:note.summary,
+          links:[{label:'已收录补充',url:note.url,title:note.title}]};
+      }
+      const demo=docs[sectionId(slug,'lesson-demo')];
+      const extra=demo?[{label:'动画演示',url:demo.url,title:demo.title}]:[];
+      const formulaPage=docs[sectionId(slug,'formulas')];
+      const equations=formulaPage?.equations||[];
+      const matches=equations.map((f,index)=>({f,index,term:compact(f.title),math:compact(f.alt)}));
+      const byFormula=selection[1].startsWith('这个公式');
+      const equation=matches.find(({term,math})=>text===term+math||text===math) ||
+        matches.find(({term,f})=>text===term||(!byFormula&&text.length>=8&&compact(f.meaning).includes(text))) ||
+        (byFormula&&matches.filter(({term})=>text.startsWith(term)).sort((a,b)=>b.term.length-a.term.length)[0]);
+      if(equation){
+        const {f,index}=equation;
+        const url=f.anchor!=='formulas'?formulaPage.url.replace('#formulas','#'+f.anchor):
+          formulaPage.url.replace('#formulas','?equation='+index+'#formulas');
+        return {slug,matched:true,answer:f.meaning,
+          links:[{label:'原文公式',url,title:f.title},...extra]};
+      }
+      if(byFormula)return noMatch();
+      for(const a of additions){
+        const e=docs[a.id];
+        if(e.slug===slug&&compact(e.title+e.summary+e.body).includes(text)){
+          return {slug,matched:true,answer:e.summary,
+            links:[{label:'已收录补充',url:e.url,title:e.title}]};
+        }
+      }
+      let best=null,weight=0;
+      for(const id of rowsByTopic.get(slug)||[]){
+        const row=docs[id];
+        const parts=[row.summary,...(row.passages||[])].filter(Boolean);
+        const body=compact([row.title,...parts].join(''));
+        const score=compact(row.title)===text?5:body.includes(text)?3:
+          (text.length>=12&&(body.includes(text.slice(0,12))||body.includes(text.slice(-12))))?1:0;
+        if(score>weight){best={row,id,parts};weight=score;}
+      }
+      if(!best)return noMatch();
+      const {id,row,parts}=best;
+      const focus=focusedAnswer[slug+':'+id.split(':principle-')[1]];
+      const block=parts.find(s=>compact(s).includes(text));
+      const sentences=(block||'').split(/(?<=[。！？])/);
+      const at=sentences.findIndex(s=>compact(s).includes(text));
+      const neighbor=sentences[at+1]||sentences[at-1];
+      const context=focus||(at>=0&&neighbor&&neighbor.length>15?neighbor:'')||
+        (row.summary&&!text.includes(compact(row.summary))?row.summary:article.summary);
+      const links=[{label:'返回原文',title:row.title,url:row.url}];
+      if(row.url!==demo?.url)links.push(...extra);
+      return {slug,matched:true,answer:context,links};
+    }
+    function ask(question,previousSlug='',previousTurn=null){
       const q=norm(question).slice(0,500);
       const make=(slug,answer,paths,matched=true)=>({slug,matched,answer,
-        links:paths.filter(([id])=>!!docs[id]).map(([id,label])=>({label,url:docs[id].url,title:docs[id].title}))});
+        links:paths.filter(([id])=>!!docs[id]).map(([id,label,frame])=>{
+          const doc=docs[id],preset=doc.frames?.[frame];
+          return {label,url:preset?doc.url.replace('#lesson-demo','?frame='+frame+'#lesson-demo'):doc.url,
+            title:preset?doc.title+' · '+preset.label:doc.title};
+        })});
       const none=(answer='没有找到足够相关的站内内容。请补充电机类型、运行工况或希望了解的术语，例如“弱磁控制”或“死区内的电流方向”。')=>make('',answer,[],false);
+      const detail=(id,also=[])=>{
+        const {slug,summary}=docs[id];
+        const n=id.split(':principle-')[1];
+        return make(slug,focusedAnswer[slug+':'+n]||summary||bySlug(slug).summary,
+          [[id,'原理小节'],...also,[sectionId(slug,'lesson-demo'),'动画演示']]);
+      };
+      const addition=(id,msg)=>{
+        const entry=docs[id];
+        return make(entry.kind==='topic'?topicSlug(id):entry.slug,msg||entry.summary,[[id,'已收录补充']]);
+      };
       if(!q) return none();
-      const extra=findAddition(q);
-      if(extra){
-        const entry=docs[extra];
-        return make(entry.slug,entry.summary,[[extra,'已收录补充']]);
+      const selected=explainSelection(q,previousSlug);
+      if(selected)return selected;
+      const terse=compact(q),cleaned=cleanQuery(q);
+      const name=cleaned.replace(/^(?:公式|请看公式|推导一下公式|演示公式)/,'').replace(/(?:的物理意义|的公式|公式)$/,'');
+      const namedEquation=equationIndex.get(name)||equationIndex.get(terse);
+      if(namedEquation&&(!headingIndex.has(cleaned)||cleaned!==name)){
+        return explainSelection('请解释这个公式的物理意义:'+compact(namedEquation.title),namedEquation.slug);
       }
+      const heading=headingIndex.get(terse)||headingIndex.get(cleaned);
+      if(heading)return detail(heading);
+      const exact=additions.find(a=>compact(a.title)===terse||compact(a.title)===cleaned);
+      if(exact)return addition(exact.id);
+      const currentTopic=publishedTopics.get(previousSlug);
+      if(currentTopic){
+        const article=docs[currentTopic];
+        if(!article.slug && (navOnly(q)||/^(那|这个|它|再)/.test(q))){
+          if(intent(q)&&intent(q)!=='principle')return make(previousSlug,'这篇补充专题还没有对应的配套资源，可先核对正文。',[[currentTopic,'已收录补充']],false);
+          return addition(currentTopic);
+        }
+        if(navOnly(q)&&(!intent(q)||intent(q)==='principle'))return addition(currentTopic);
+        previousSlug=article.slug;
+      }
+      const models=getModels(q);
+      if(models.length){
+        if(models.length===1&&exactManuals.has(models[0])&&!chips.has(models[0]))
+          return addition(exactManuals.get(models[0]));
+        const known=models.map(m=>chips.get(m)).filter(Boolean);
+        const missing=models.filter(m=>!chips.has(m));
+        if(missing.length===1&&missing[0]==='stm32g4'&&!known.length&&chips.has('stm32g431cb')){
+          const id=chips.get('stm32g431cb');
+          return make('','当前收录的 STM32G4 系列样例为 STM32G431CB。请先核对完整型号，不同型号的外设与引脚可能有差异。',[[id,'系列示例']],false);
+        }
+        if(missing.length){
+          const part=missing.map(m=>m.toUpperCase()).join('、');
+          const answer='未收录 '+part+' 的专用资料。请按完整器件型号查询原厂资料，不要套用同系列其他型号的参数。';
+          return {slug:'',matched:false,answer,links:[{url:'guide/implement.html#manuals',title:'已有器件与手册目录',label:'具体实施'}]};
+        }
+        return make('',known.map(k=>docs[k].title).join('。')+'。请从器件条目打开原厂资料，并核对具体型号与修订版本。',known.map(k=>[k,'原厂资料']));
+      }
+      const extra=findAddition(q);
+      if(extra)return addition(extra);
       for(const [g,note,related] of limits)
         if(all(q,g))return make('',note,related.map(id=>[id,'相关基础']),false);
-      for(const id of manual){
-        const a=id.split(':')[1],part=q.replace(/[^a-z0-9]/g,'');
-        if(part.includes(a.replace(/-/g,''))||(a==='stm32g431cb'&&/stm32g4/.test(q)))
-          return make(docs[id].slug,docs[id].title+'。请从器件条目打开原厂资料，并核对具体型号与修订版本。',[[id,'原厂资料']]);
-      }
       if(/(?:手册|数据表|datasheet|芯片资料|芯片选型)/.test(q)){
         const models=manual.filter(k=>docs[k].title).slice(0,1);
         if(models.length && /(?:[a-z]{2,}\d|芯片|原厂|^手册)/.test(q)){
@@ -178,12 +433,33 @@
              links:[{url:part+'#manuals',title:'硬件手册',label:'具体实施'}]};
         }
       }
-      const follow=!!bySlug(previousSlug)&&navOnly(q);
+      const follow=keepsTopic(q,previousSlug,previousTurn);
       const code=any(q,['代码','例程','示例程序','源码','c','c99','c语言','python','py','code','程序','编程'])||/\.(py|c)\b/.test(q);
       const anim=/动画|演示|动图|交互|仿真/.test(q);
       const verify=/验证|复测|测量与复测|验收/.test(q);
       const formula=/公式|推导|怎么算|如何计算|计算方法|驻留时间|作用时间/.test(q);
       const experiment=/工作台|工具|导入|画图|绘制|怎么看|在哪|绘图|测得|分析|怎么看|查|看.*超调/.test(q);
+      const sv=any(q,['svpwm','空间矢量调制','空间矢量脉宽调制']);
+      const dt=/死区|死时/.test(q);
+      const comparison=/与|区别|对比|比较|和|差别|差异|同一|有何|关系|是不是/.test(q);
+      if(!code&&!anim&&!verify){
+        if((dt&&(sv||previousSlug==='svpwm'&&/补偿/.test(q))) || (sv && previousSlug==='deadtime'&&/补偿/.test(q))){
+          return make('deadtime','SVPWM 确定理想电压矢量的作用时间。加入死区后，桥臂中点在换向期间由电流方向决定，实际平均电压会偏离目标。补偿时要按相电流方向修正电压请求，再核对调制余量和过零附近的判断。',
+            [[sectionId('deadtime',8),'补偿原理'],[sectionId('svpwm',3),'调制约束'],[sectionId('deadtime','lesson-demo'),'动画演示']]);
+        }
+        if(/弱磁/.test(q)&&/过调制|电压利用率|svpwm/.test(q)){
+          return make('weakening','弱磁通过调整 d 轴电流来降低电机所需电压。调制策略决定逆变器如何利用直流母线提供电压。超过线性调制范围后，电压指令与实际输出不再线性对应，不能把过调制当作弱磁。',[[sectionId('weakening',2),'弱磁电压模型'],[sectionId('svpwm',3),'调制范围']]);
+        }
+        if(comparison&&/mpc|预测控制/.test(q)&&/pi\b|比例积分/.test(q)){
+          return make('mpc','电流 PI 由当前误差和误差积分计算输出，遇到电压限幅时还需处理积分饱和。模型预测控制用模型估计候选输入的后果，在约束内比较跟踪误差与输入代价。',[[sectionId('mpc',2),'预测控制'],[sectionId('current-loop',3),'电流 PI']]);
+        }
+        if(comparison&&/clarke|克拉克/.test(q)&&/park|帕克/.test(q)){
+          return make('foc','Clarke 变换把三相量投影到静止的 αβ 平面。Park 变换再用电角度把这两个分量投影到旋转的 dq 坐标轴上。前者改变表示维度，后者改变观察方向。',[[sectionId('foc',2),'Clarke 变换'],[sectionId('foc',3),'Park 变换'],[sectionId('foc','lesson-demo'),'动画演示']]);
+        }
+        if(sv&&/单分流|单电阻|采样窗口|采样窗/.test(q)){
+          return make('current-sensing','SVPWM 的有效矢量持续时间随扇区和参考角改变。单分流重构要求有效矢量内有足够长的稳定采样窗口，需同时核对开关暂态、信号建立和采样时刻。',[[sectionId('current-sensing',4),'有效采样窗'],[sectionId('svpwm','formulas'),'矢量作用时间']]);
+        }
+      }
       if(!code&&!anim&&!verify&&!formula){
         if(!/原理|理论|推导|定义/.test(q)){
           let id='';
@@ -204,33 +480,65 @@
       if(!follow&&/^(?:分析工具|工具|工作台|波形|画图|示波器|波形绘制)$/.test(q))
         return make('signal-workflow',docs['tool:analysis-index'].summary,[['tool:analysis-index','分析工具']]);
       const first=rank(q)[0];
-      if(!follow&&(first.score<.21 || navOnly(q))) return none();
-      const slug=follow?previousSlug:first.slug;
+      const direct=fullTitles.get(terse)||fullTitles.get(cleaned);
+      if(!direct&&!follow&&(first.score<.21 || navOnly(q))) return none();
+      let slug=direct || (follow?previousSlug:first.slug);
+      if(!direct&&!follow){
+        const explicit=ids.map(k=>docs[k]).find(t=>terse.includes(compact(t.title)));
+        if(explicit)slug=explicit.slug;
+        else if(dt&&!/死区.*(?:驱动器|门极电阻)/.test(q))slug='deadtime';
+        else if(/电流环|电流pi|电流闭环/.test(terse))slug='current-loop';
+        else if(/弱磁/.test(q))slug='weakening';
+        else if(/clarke|克拉克|帕克|park/.test(q))slug='foc';
+        else if(/过调制/.test(q))slug='svpwm';
+      }
       const t=bySlug(slug), summary=t.summary;
-      const section=(name,label)=>['section:'+slug+':'+name,label];
+      const section=(name,label)=>[sectionId(slug,name),label];
       const start=section('steps','原理讲解'),demo=section('lesson-demo','动画演示');
+      const pointing=(turn)=>turn?.slug===slug?turn?.links?.find(l=>l.url?.includes('#principle-')):null;
+      const last=pointing(previousTurn);
+      const previousHeading=last&&headings.find(k=>docs[k].url===last.url);
+      const related=relevantSection(q,slug) || (follow&&previousHeading&&!navOnly(q)?previousHeading:'');
+      const near=related?[related,'原理小节']:start;
       if(code){
         const id='code:'+slug;
-        return docs[id]?make(slug,'本例提供 C 和 Python 两种实现，可对照输入、计算过程和输出结果。',[[id,'代码范例'],start]):
-          make(slug,'当前专题没有单独的配套代码。可先查看原理与动画中的计算条件。',[start,demo]);
+        return docs[id]?make(slug,'本例提供 C 和 Python 两种实现，可对照输入、计算过程和输出结果。',[[id,'代码范例'],near]):
+          make(slug,'当前专题没有单独的配套代码。可先查看原理与动画中的计算条件。',[near,demo],false);
       }
-      if(anim)return make(slug,summary,[demo,start]);
-      if(verify)return make(slug,summary,[['verify:'+slug,'测量与复测'],start]);
-      if(formula)return make(slug,summary,[section('formulas','公式与符号'),demo]);
-      if(/排查|故障|怎么测|注意事项/.test(q))return make(slug,summary,[['verify:'+slug,'测量与复测'],start]);
+      const frames=docs[demo[0]]?.frames;
+      const frame=matchFrame(frames,terse.replace(compact(t.title),""));
+      if(frame>=0)demo.push(frame);
+      if(frame>=0 && (anim||(!verify&&!formula&&(follow||numbers(q).length||/工况|预设|角度|扇区|占空比|帧|换成|改成|设为/.test(q))))){
+        const f=frames[frame];
+        return make(slug,'工况「'+f.label+'」。'+f.note,[demo,near]);
+      }
+      if(anim){
+        if(frames?.length && (numbers(q).length||/第\d+(?:个)?(?:工况|帧|预设)/.test(q)))
+          return make(slug,'没有与这组参数完全对应的预设，打开后可先比较现有工况。'+summary,[demo,near],false);
+        return make(slug,summary,[demo,near]);
+      }
+      if(verify)return make(slug,summary,[['verify:'+slug,'测量与复测'],near]);
+      if(formula){
+        const note=related&&focusedAnswer[slug+':'+related.split(':principle-')[1]];
+        return make(slug,note||summary,[section('formulas','公式与符号'),...(related?[near]:[]),demo]);
+      }
+      if(/排查|故障|怎么测|注意事项/.test(q))return make(slug,summary,[['verify:'+slug,'测量与复测'],near]);
+      if(!direct&&related)return detail(related);
+      if(follow&&previousTurn?.question&&/^(?:那|它|这|这个)?(?:怎么处理|怎么办|如何处理|怎么验证|怎么判断|看波形)/.test(q))
+        return make(slug,summary,[['verify:'+slug,'测量与复测'],near]);
       return make(slug,summary,[start,demo]);
     }
     function suggest(turn){
       const q=norm(turn.question);
       const best=rank(q)[0];
-      const slug=bySlug(turn.slug)?turn.slug:(!navOnly(q)&&best?.score>=.55?best.slug:'unassigned');
-      const hints={'现象与排查':'faq','测量与复测':'faq','分析工具':'faq','原厂资料':'manual','代码范例':'code','动画演示':'demo','公式与符号':'formula'};
+      const slug=docs[publishedTopics.get(turn.slug)]?.slug || (bySlug(turn.slug)?turn.slug:(!navOnly(q)&&best?.score>=.55?best.slug:'unassigned'));
+      const hints={'现象与排查':'faq','测量与复测':'faq','分析工具':'faq','原厂资料':'manual','代码范例':'code','动画演示':'demo','公式与符号':'formula','原文公式':'formula','系列示例':'manual','原理小节':'principle'};
       const first=turn.links?.[0];
       const hit=additions.find(a=>docs[a.id].url===first?.url);
       const kind=(hit&&docs[hit.id].kind)||hints[first?.label]||intent(q)||(slug==='unassigned'?'topic':'principle');
       return {topic:slug,kind};
     }
-    return {ask,rank,suggest,title:slug=>bySlug(slug)?.title||''};
+    return {ask,rank,suggest,title:slug=>bySlug(slug)?.title||docs[publishedTopics.get(slug)]?.title||''};
   }
   global.MotorSearch={create,issueDraft,issueUrl};
   if(typeof module!=='undefined')module.exports=global.MotorSearch;

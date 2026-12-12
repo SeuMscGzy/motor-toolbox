@@ -38,10 +38,10 @@
   });
   function showLastLesson() {
     try {
-      const {slug,title} = JSON.parse(localStorage.getItem('motor.lastLesson') || '{}');
+      const {slug,title,at} = JSON.parse(localStorage.getItem('motor.lastLesson') || '{}');
       if (!/^[a-z0-9-]+$/.test(slug) || !title) return;
       const last = document.getElementById('resume');
-      last.href = './guide/' + slug + '.html';
+      last.href = './guide/' + slug + '.html' + (at && /^[\w-]+$/.test(at)?'#'+at:'');
       last.textContent = '继续阅读　' + title.split('：')[0] + '  →';
       last.hidden = false;
     } catch { /* Reading is available without browser storage. */ }

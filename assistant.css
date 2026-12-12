@@ -301,3 +301,7 @@
 #ask-draft-notice { color: var(--ask-copper); margin: 0; }
 #ask-draft .ask-dialog-actions { margin-top: 1px; }
 .ask-main { grid-template-rows:minmax(0,1fr); }
+
+#ask-preview { color:var(--ask-teal); font-size:14px }
+#ask-output { margin:5px 0 0; max-height:138px; overflow:auto; line-height:1.55; color:#294754; background:#f1f6f6; white-space:pre-wrap; overflow-wrap:anywhere }
+#ask-draft .ask-dialog-actions {position:sticky;bottom:-1px;background:white;padding:10px 0}

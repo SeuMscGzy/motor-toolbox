@@ -101,7 +101,7 @@
     <h2 id="ask-proposal-title">建议补充</h2>
     <button value="close" aria-label="关闭">×</button>
   </form>
-  <p>助手只推荐专题和类别，不会附带原对话。请写下希望补充的知识，管理员审核采纳后才会更新百宝箱。</p>
+  <p>小箱已推荐专题和类别。只填写可以公开的内容，原对话不会随建议发送。</p>
   <form id="ask-draft" autocomplete="off" method="dialog">
     <div class="ask-classify">
       <label>关联专题<select id="ask-topic"></select></label>
@@ -118,7 +118,8 @@
     <label>标题<input id="ask-subject" type="text" required maxlength="64" placeholder="例如，死区内的续流路径"></label>
     <label>建议内容<textarea id="ask-content" required rows="3" maxlength="440" placeholder="例如，希望在动画中标出电流反向时导通的二极管，并比较两种续流路径。"></textarea></label>
     <label>参考依据（选填）<input id="ask-source" type="text" maxlength="160" placeholder="公开资料的名称、页码或链接"></label>
-    <details id="ask-preview"><summary>预览将发送的内容</summary><pre id="ask-output"></pre></details>
+    <label class="ask-consent"><input type="checkbox" id="ask-gap">标为知识缺口，提醒管理员补充目前查不到的内容</label>
+    <div id="ask-preview"><strong>公开内容预览</strong><pre id="ask-output"></pre></div>
     <p class="ask-disclosure">前往 GitHub 时，建议会写入网址，可能留在浏览历史中。请勿填写个人信息、密钥或机密资料。登录 GitHub 并最终提交后，任何人都能看到这条建议。</p>
     <label class="ask-consent"><input type="checkbox" id="ask-consent" required>我已核对内容，同意将这份建议发送至 GitHub。</label>
     <p id="ask-draft-notice" role="status"></p>

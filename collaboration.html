@@ -75,8 +75,8 @@
 <path d="M171 282V425Q171 444 190 444H458" stroke="#a25117" stroke-width="2.4" fill="none" marker-end="url(#endb)"/>
 <text x="315" y="382" font-size="17" text-anchor="middle" fill="#a25117" font-weight="650">使用者预览并同意公开</text><text x="315" y="415" font-size="16" text-anchor="middle" fill="#a25117" font-weight="400">本人提交 GitHub Issue</text>
 <path d="M741 444H1010Q1029 444 1029 425V282" stroke="#a25117" stroke-width="2.4" fill="none" marker-end="url(#endb)"/>
-<text x="885" y="382" font-size="17" text-anchor="middle" fill="#a25117" font-weight="650">管理员确认同步</text><text x="885" y="415" font-size="16" text-anchor="middle" fill="#a25117" font-weight="400">更新网页与检索索引</text>
-<text x="314" y="476" font-size="15" text-anchor="middle" fill="#576d77" font-weight="400">管理员导入建议</text><text x="887" y="476" font-size="15" text-anchor="middle" fill="#576d77" font-weight="400">仅本机收录时，公开站保持原样</text>
+<text x="885" y="382" font-size="17" text-anchor="middle" fill="#a25117" font-weight="650">管理员勾选并确认同步</text><text x="885" y="415" font-size="16" text-anchor="middle" fill="#a25117" font-weight="400">更新目录、图谱与索引</text>
+<text x="314" y="476" font-size="15" text-anchor="middle" fill="#576d77" font-weight="400">管理员导入建议</text><text x="887" y="476" font-size="15" text-anchor="middle" fill="#576d77" font-weight="400">仅本机稿件不会进入同步清单</text>
 <text x="600" y="563" font-size="16" text-anchor="middle" fill="#526a76" font-weight="400">草稿留在审核区。退回可修订，已收录的增补可回退。</text>
 </g></svg></div>
 <p id="explain" aria-live="polite">普通提问不会生成公开投稿。小箱能协助管理员整理草稿。使用者决定是否公开提交建议，管理员决定内容放在哪一节、是否收录，以及何时同步到公开站。</p>
@@ -84,7 +84,7 @@
 <script>
 const note=document.querySelector('#explain'), legend={all:note.textContent,
 reading:'例如，提问“死区内负电流怎么走？”时，小箱先查找死区与续流的相关段落，再给出简答和对应页面。公开版直接在浏览器中检索，普通提问不会提交到 GitHub。',
-editing:'在回答下选择“建议补充”，核对将公开的文字。勾选同意后，仍需登录 GitHub 并亲自提交。管理员导入后可修改或退回，在本机预览通过后，还要单独确认才能同步到公开站。请勿提交私有参数、密钥或聊天记录。'};
+editing:'在回答下选择“建议补充”，核对将公开的文字。勾选同意后，仍需登录 GitHub 并亲自提交。管理员可修改或退回，核对本机与公开预览后再选择同步范围。仅本机内容不会随其他稿件发布。请勿提交私有参数、密钥或聊天记录。'};
 const controls=document.querySelectorAll('[data-path]');
 controls.forEach(b=>b.onclick=()=>{controls.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));document.querySelector('.chart').dataset.view=b.dataset.path;note.textContent=legend[b.dataset.path]});
 </script></body></html>

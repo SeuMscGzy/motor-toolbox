@@ -21,11 +21,11 @@
       const script = document.createElement('script');
       script.src = url('finder-data.js');
       script.onload = () => {
-        index = window.motorFinder.map(([type,title,path,slug,aliases,formula]) => {
+        index = window.motorFinder.map(([type,title,path,slug,aliases,formula,section]) => {
           const key = normalize(slug);
-          const display = type==='code' ? title.split(' · ').pop() : title;
+          const display = type==='code' && !section ? title.split(' · ').pop() : title;
           const hint = type==='topic' ? '原理 教程' : type==='code' ? '示例 范例 程序 源码' : '';
-          return {type,display,path,slug,key,formula,title:normalize(display),aliases:normalize([aliases,label[type],hint].join(' '))};
+          return {type,display,path,slug,key,formula,section,title:normalize(display),aliases:normalize([aliases,label[type],hint].join(' '))};
         });
         resolve();
       };
@@ -41,6 +41,13 @@
     if(!intent && !tokens.length) return [];
     const matches=[];
     for(const item of index) {
+      const exact = item.title===normalize(raw);
+      if (item.section && exact) {
+        matches.push({row:[label[item.type],item.display,item.path],score:1e6});
+        continue;
+      }
+      if (intent && item.section &&
+          !(intent==='动画' && item.section==='demo' || intent==='公式' && item.section==='formula')) continue;
       if (intent && item.type!=='topic' || intent==='公式' && !item.formula) continue;
       let score=0;
       for(const term of tokens) {
@@ -50,7 +57,7 @@
         score+=value;
       }
       if (score<0) continue;
-      const path = intent==='动画' ? item.path+'#lesson-demo' : intent==='复测' ? 'guide/diagnose.html#verify-'+item.slug :
+      const path = item.section ? item.path : intent==='动画' ? item.path+'#lesson-demo' : intent==='复测' ? 'guide/diagnose.html#verify-'+item.slug :
         intent==='公式' ? item.path+'#formulas' : item.path;
       matches.push({row:[intent||label[item.type],item.display,path],score:score+(item.type==='topic'?3:0)});
     }

@@ -87,12 +87,39 @@
   color: inherit;
   background: none;
 }
-.module-learn #study-outline .route-panel.knowledge-index {
-  position: static;
-  grid-column: 1 / -1;
-  margin-top: 1.5rem;
-  padding-top: .75rem;
+#knowledge-links {
+  padding-block: .9rem .5rem;
+  border-bottom: 1px solid #dce6e4;
 }
-.module-learn .knowledge-index h2 {
-  margin-bottom: .65rem;
+#knowledge-links h4 {
+  font-size: .94rem;
+  margin: 0 0 .5rem;
 }
+#knowledge-links ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem 1.2rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+#knowledge-links a, .knowledge-library a {
+  font-weight: 550;
+  font-size: .94rem;
+  line-height: 1.65;
+  color: #075d55;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+#knowledge-links a:hover, .knowledge-library a:hover {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+#knowledge-links small, .knowledge-library small {
+  display: inline-block;
+  margin-inline-end: .5rem;
+  color: #526c75;
+  font-size: .8rem;
+}
+.lesson-title[data-knowledge="topic"] { scroll-margin-top: 6rem; }
+body:has([data-knowledge="topic"]) .lesson-prose { overflow-wrap: anywhere; }

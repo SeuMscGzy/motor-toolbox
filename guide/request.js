@@ -1,6 +1,6 @@
 "use strict";
 (function (root) {
-  const TYPES = { topic: "原理专题", experiment: "教学演示" };
+  const TYPES = { topic: "原理专题", experiment: "教学演示", code:"代码范例", manual:"硬件手册", faq:"故障问答" };
   const norm = value => String(value ?? "").normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim();
   const escapeRe = value => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   function contains(text, raw) {
@@ -76,6 +76,11 @@
     function search(input) {
       const literal = norm(input).slice(0, 200);
       if (!literal) return {mode:"empty", routes:[], results:[]};
+      const specific = items.filter(row=>row.title===literal && row.item.id.startsWith("knowledge:"));
+      if (specific.length) {
+        return {mode:"references", routes:[], missing:[], results:specific.map(({item})=>
+          ({item, exact:true, matches:[], hint:null, score:100}))};
+      }
       const {positive,negative,qualified}=scopeInput(literal);
       const query=negative?positive:qualified;
       if (!query) return {mode:"context", routes:[], results:[]};
@@ -133,7 +138,7 @@
     return node;
   };
   function isLocal(url) {
-    return typeof url === "string" && /^(?:\.\/|\.\.\/)[a-z0-9/-]+\.html(?:[?#][^\s\\]*)?$/i.test(url);
+    return typeof url === "string" && /^(?:\.\/|\.\.\/)[a-z0-9/_-]+\.html(?:[?#][^\s\\]*)?$/i.test(url);
   }
   function link(title,url) {
     if (!isLocal(url)) return el("span",title);
@@ -182,6 +187,12 @@
   form.addEventListener("submit",event=>{event.preventDefault();run(field.value,true);});
   field.addEventListener("search",()=>{if(!field.value)run("");});
   D.querySelectorAll("#request-examples button").forEach(button=>button.addEventListener("click",()=>run(button.textContent,true)));
+  for (const type of ["code","manual","faq"]) {
+    if (!rawData.items.some(item => item.type===type)) continue;
+    const button=el("button",TYPES[type]);
+    button.type="button";button.dataset.type=type;button.setAttribute("aria-pressed","false");
+    D.querySelector(".request-filters")?.append(button);
+  }
   D.querySelectorAll(".request-filters [data-type]").forEach(button=>button.addEventListener("click",()=>{
     type=button.dataset.type;limit=8;
     D.querySelectorAll(".request-filters [data-type]").forEach(other=>other.setAttribute("aria-pressed",String(other===button)));

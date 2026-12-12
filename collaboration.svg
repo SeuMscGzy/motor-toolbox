@@ -51,7 +51,7 @@
 <path d="M171 282V425Q171 444 190 444H458" stroke="#a25117" stroke-width="2.4" fill="none" marker-end="url(#endb)"/>
 <text x="315" y="382" font-size="17" text-anchor="middle" fill="#a25117" font-weight="650">使用者预览并同意公开</text><text x="315" y="415" font-size="16" text-anchor="middle" fill="#a25117" font-weight="400">本人提交 GitHub Issue</text>
 <path d="M741 444H1010Q1029 444 1029 425V282" stroke="#a25117" stroke-width="2.4" fill="none" marker-end="url(#endb)"/>
-<text x="885" y="382" font-size="17" text-anchor="middle" fill="#a25117" font-weight="650">管理员确认同步</text><text x="885" y="415" font-size="16" text-anchor="middle" fill="#a25117" font-weight="400">更新网页与检索索引</text>
-<text x="314" y="476" font-size="15" text-anchor="middle" fill="#576d77" font-weight="400">管理员导入建议</text><text x="887" y="476" font-size="15" text-anchor="middle" fill="#576d77" font-weight="400">仅本机收录时，公开站保持原样</text>
+<text x="885" y="382" font-size="17" text-anchor="middle" fill="#a25117" font-weight="650">管理员勾选并确认同步</text><text x="885" y="415" font-size="16" text-anchor="middle" fill="#a25117" font-weight="400">更新目录、图谱与索引</text>
+<text x="314" y="476" font-size="15" text-anchor="middle" fill="#576d77" font-weight="400">管理员导入建议</text><text x="887" y="476" font-size="15" text-anchor="middle" fill="#576d77" font-weight="400">仅本机稿件不会进入同步清单</text>
 <text x="600" y="563" font-size="16" text-anchor="middle" fill="#526a76" font-weight="400">草稿留在审核区。退回可修订，已收录的增补可回退。</text>
 </g></svg>

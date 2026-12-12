@@ -32,7 +32,7 @@
   let canStore = true;
   try {localStorage.setItem(prefKey, readPref()?'on':'off');} catch {canStore=false;}
   let remember=canStore&&readPref(),threads=saved(),current=fresh();
-  let engine,context=null,busy=false,group=0,sequence=0;
+  let revision="",engine,context=null,busy=false,group=0,sequence=0;
   function storeTurn(turn){
     turn.temporary=!remember;
     current.turns.push(turn);
@@ -109,7 +109,9 @@
   const review=()=>{
     const fields={};
     for(const id of ['topic','kind','subject','content','source'])fields[id]=$(id).value;
-    return window.MotorSearch.issueDraft(fields);
+    const idea=window.MotorSearch.issueDraft(fields);
+    if($('gap').checked)idea.body=idea.body.replace('\n\n## 建议内容','\n反馈：知识缺口\n\n## 建议内容');
+    return idea;
   };
   function preview(){
     const idea=review();
@@ -119,19 +121,22 @@
   }
   function propose(turn){
     draft.reset();
-    $('preview').open=false;
+    sent=false;
     $('draft-notice').textContent='';
     const hint=engine?.suggest(turn)||{topic:'unassigned',kind:'topic'};
     $('topic').replaceChildren(new Option('未归类','unassigned'));
     for(const item of engine?.rank('')||[])$('topic').add(new Option(item.title,item.slug));
     $('topic').value=hint.topic;
     $('kind').value=hint.kind;
+    $('gap').checked=!turn.matched;
     preview();
     proposal.showModal();
     proposal.scrollTop=0;
     $('subject').focus({preventScroll:true});
   }
+  let sent=false;
   draft.addEventListener('input',event=>{
+    sent=false;
     if(event.target!==consent)consent.checked=false;
     $('draft-notice').textContent='';
     preview();
@@ -150,12 +155,20 @@
       $('draft-notice').textContent='预填网址太长，请精简建议内容或参考依据。';
       return;
     }
+    sent=true;
     window.open(href,'_blank','noopener,noreferrer');
     consent.checked=false;
     preview();
     $('draft-notice').textContent='请在 GitHub 页面核对并提交。若没有打开，请允许本站弹出窗口后重试。';
   });
-  $('cancel').onclick=()=>proposal.close();
+  function leave(ev) {
+    if (!sent && ['subject','content','source'].some(key=>$(key).value.trim()) &&
+        !window.confirm('建议还没有提交。要放弃已经填写的文字吗？')){ ev.preventDefault();return; }
+    proposal.close();
+  }
+  proposal.addEventListener('cancel',leave);
+  proposal.querySelector('.ask-dialog-header').onsubmit=ev=>{ev.preventDefault();leave(ev)};
+  $('cancel').onclick=leave;
   proposal.addEventListener('close',()=>{
     draft.reset();
     $('output').textContent='';
@@ -167,6 +180,13 @@
     const box=node('div','','ask-answer'),head=node('div','','ask-answer-head');
     const icon=node('img');icon.src='./agent-mascot.svg';icon.alt='';
     head.append(icon,node('strong','电机百宝箱'),node('span',turn.matched?'站内简答':'相关资料'));
+    if(revision && turn.revision!==revision){
+      const again=action(()=>{updateField(turn.question);ask()},'ask-propose');
+      again.textContent='用新版知识库重新检索';
+      head.lastElementChild.textContent='历史记录';
+      box.append(head,node('p','知识库已更新。旧回答和链接可能过时，请重新检索。','ask-answer-text'),again);
+      article.append(box);result.append(article);return article;
+    }
     const links=node('div','','ask-links');
     for(const link of turn.links.slice(0,3)){
       const a=card(link,!links.childElementCount);if(a)links.append(a);
@@ -174,7 +194,7 @@
     box.append(head,node('p',turn.answer,'ask-answer-text'),links);
     const offer=action(()=>propose(turn),'ask-propose');
     offer.setAttribute('aria-haspopup','dialog');
-    offer.textContent='建议补充';
+    offer.textContent=turn.matched?'建议补充':'建议补充这个问题';
     box.append(offer);
     article.append(box);result.append(article);
     return article;
@@ -186,11 +206,15 @@
   function latest(){
     result.scrollTop=result.scrollHeight;$('latest').hidden=true;
   }
+  function latestRelevant(){
+    const valid=t=>t.slug && t.revision===revision;
+    return current.turns.slice().reverse().find(valid);
+  }
   function select(thread,initial=null){
     sequence++;current=thread;
     showTurns(!!thread.turns.length);result.replaceChildren();
     thread.turns.forEach(render);
-    paintContext(initial||topic(thread.turns.at(-1)));
+    paintContext(initial||topic(latestRelevant()));
     paintHistory();updateField('');idle();latest();field.focus({preventScroll:true});
   }
   async function ask(){
@@ -200,7 +224,8 @@
     busy=true;$('submit').disabled=true;$('drop-context').disabled=true;
     $('submit').firstChild.nodeValue='检索中';result.setAttribute('aria-busy','true');
     try{
-      let answer=engine.ask(question,context?.slug||'');
+      const prior=latestRelevant();
+      let answer=engine.ask(question,context?.slug||'',context && prior?.slug===context.slug ? prior : null);
       if(typeof window.motorEnhance==='function'){
         try {
           const extra=await window.motorEnhance(answer,question,engine);
@@ -208,12 +233,12 @@
         } catch { /* 继续显示已完成的站内检索结果。 */ }
       }
       if(seq!==sequence)return;
-      const turn={question,answer:answer.answer||'请试用其他关键词。',slug:answer.slug||'',links:answer.links||[],matched:!!answer.matched};
+      const turn={question,revision,answer:answer.answer||'请试用其他关键词。',slug:answer.slug||'',links:answer.links||[],matched:!!answer.matched};
       storeTurn(turn);paintHistory();showTurns(true);
       const article=render(turn);
       if(result.children.length>20)result.firstElementChild.remove();
       if(field.value.trim()===question)updateField('');
-      paintContext(topic(turn));$('hint').textContent='Enter 发送，Shift + Enter 换行';
+      paintContext(topic(turn)||(!turn.matched?context:null));$('hint').textContent='Enter 发送，Shift + Enter 换行';
       result.scrollTop+=article.getBoundingClientRect().top-result.getBoundingClientRect().top;
       field.focus({preventScroll:true});
     }catch{
@@ -267,15 +292,18 @@
   }
   window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#q='))enter();});
   async function setup(){
-    const pending=enter(),badge=$('model-badge');
+    const badge=$('model-badge');
     try{
-      const response=await fetch('./index-public.json');
+      const response=await fetch('./index-public.json',{cache:'no-cache'});
       if(!response.ok)throw new Error('index');
-      engine=window.MotorSearch.create(await response.json());
+      const data=await response.json();
+      revision=data.revision||'base';
+      engine=window.MotorSearch.create(data);
       badge.textContent='站内知识检索';badge.dataset.tone='ok';
       updateField();
-      if(pending&&field.value===pending.slice(0,500))ask();
+      enter();
     }catch{
+      enter();
       badge.textContent='索引不可用';badge.dataset.tone='warn';
       $('unavailable').hidden=false;
     }

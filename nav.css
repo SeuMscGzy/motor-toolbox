@@ -130,3 +130,30 @@ body .ask-form #ask-question:focus,body.section-home .query #home-ask:focus{outl
  .catalog-layout .atlas-shell .development-stage>summary{padding-block:17px;color:var(--mt-ink)}
  .catalog-layout .atlas-shell .development-stage[open]>summary{color:var(--mt-accent)}
 }
+
+
+body>header.site-shell[data-site] .wrap.nav .site-actions .read-open {font-size:14px;font-weight:600;padding:6px 9px;background:transparent;color:var(--mt-accent);cursor:pointer}
+.read-menu,.study-shelf,.ask-selection{font-family:var(--mt-font);color:var(--mt-ink)}
+.read-menu{width:min(416px,85vw);box-sizing:border-box;max-height:82vh;padding:20px 22px 12px;border:1px solid var(--mt-border);border-radius:16px;background:white;box-shadow:0 22px 56px #173f4026}
+.read-menu[open]{display:flex;flex-direction:column}
+.read-menu::backdrop{background:#112e3545}
+.read-row{display:flex;gap:12px;align-items:center;justify-content:space-between}
+.read-row strong{font-size:19px}
+.read-row button,.study-shelf button{background:none;border:0;color:var(--mt-muted);font:500 14px/1.5 var(--mt-font);cursor:pointer;padding:5px 10px}
+.read-choices{justify-content:flex-start;margin:14px 0 6px;gap:9px}
+.read-choices button{border:1px solid var(--mt-border);border-radius:8px;padding:6px 14px}
+.read-row button[aria-pressed=true],.read-row button:hover,.study-shelf button:hover{background:var(--mt-tint);color:var(--mt-accent)}
+.read-feedback{font-size:13px;color:var(--mt-accent)}
+.read-menu nav{display:flex;flex-direction:column;overflow:auto;border-top:1px solid var(--mt-border);margin-top:9px;padding-top:8px}
+.read-menu nav a{font:500 15px/1.55 var(--mt-font);text-decoration:none;color:var(--mt-ink);padding:9px 10px;border-radius:7px}
+.read-menu nav .read-sub{font-size:14px;color:var(--mt-muted);padding-left:24px}
+.read-menu nav a:is(:hover,[aria-current]){background:var(--mt-tint);color:var(--mt-accent)}
+.lesson-layout :is([id^=read-],[id^=principle-],[data-knowledge]){scroll-margin-top:96px}
+.lesson-layout figure.principle-equation {cursor:help}
+body .ask-selection{position:fixed;z-index:78;border:none;padding:9px 16px;font-size:14px;border-radius:10px;color:white;background:#006f60;cursor:pointer;box-shadow:0 4px 16px #1630362b}
+.study-shelf {margin:0 0 20px;padding:9px 0;border-bottom:1px solid var(--mt-border);font-size:14px;line-height:1.6}
+.study-shelf summary{color:var(--mt-accent);font-weight:600;cursor:pointer;width:max-content}
+.study-shelf .shelf-row{display:flex;flex-wrap:wrap;gap:8px 24px;margin:12px 0;align-items:baseline}
+.study-shelf p{font-size:14px;color:var(--mt-muted);margin:8px 0}
+.study-shelf a{color:var(--mt-accent);text-underline-offset:4px}
+.study-shelf button{padding:3px 0;font-size:13px;text-decoration:underline;text-underline-offset:4px}
