@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>知识如何更新 · 电机百宝箱</title><link rel="icon" href="./mark.svg"><link rel="stylesheet" href="./nav.css"><script defer src="./desktop.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#123449;background:#fcfdfd;font:16px/1.75 "Microsoft YaHei UI","Microsoft YaHei",sans-serif}
+.wrap{width:min(1180px,94%);margin:auto}main{width:min(1120px,94%);margin:38px auto 56px}
+.chart-top,.chart-more,.chart-tabs{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.chart-top{justify-content:space-between;margin-bottom:18px}h1{font-size:27px;margin:0;letter-spacing:1px}
+.chart-tabs{background:#edf3f3;border-radius:12px;padding:4px;gap:2px}
+.chart-tabs button{font:inherit;font-size:15px;border:0;color:#3e5c6a;background:none;cursor:pointer;padding:5px 16px;border-radius:9px}
+.chart-tabs [aria-pressed=true]{background:#103c48;color:white}
+.chart svg{width:100%;height:auto;display:block}#reading,#editing{transition:opacity .22s ease}
+.chart[data-view=reading] #editing,.chart[data-view=editing] #reading{opacity:.16}
+#explain{min-height:3.5em;margin:20px 0 12px;color:#365563}.chart-more{gap:25px}.chart-more a{color:#086c61;text-underline-offset:4px}
+@media(prefers-reduced-motion:reduce){#editing,#reading{transition:none}}
+</style></head><body><header class="header site-shell" data-site="./"><div class="wrap nav">
+<a class="logo" href="./index.html" aria-label="电机百宝箱首页"><img src="./mark.svg" width="36" height="36" alt=""><span>电机百宝箱<small>MOTOR TOOLBOX</small></span></a>
+<nav class="site-nav" aria-label="主导航"><a href="./guide/learn.html">原理学习</a><a href="./guide/implement.html">具体实施</a><a href="./guide/diagnose.html">分析工具</a></nav>
+<div class="site-actions">
+<button type="button" class="site-find" aria-label="站内搜索" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.2"/><path d="m16 16 5 5"/></svg>搜索<kbd>Ctrl K</kbd></button>
+<a class="ask-top" href="./assistant.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 3v-3a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2z"/><path d="M8 9h8m-8 4h5"/></svg>问百宝箱</a>
+</div></div></header>
+<main id="main"><div class="chart-top"><h1>知识如何进入百宝箱</h1>
+<div class="chart-tabs" role="group" aria-label="查看协作路径"><button data-path="all" aria-pressed="true">完整流程</button><button data-path="reading" aria-pressed="false">提问与检索</button><button data-path="editing" aria-pressed="false">建议与发布</button></div></div>
+<div class="chart"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 598" width="1200" height="598" font-family="Microsoft YaHei UI,Microsoft YaHei,PingFang SC,Noto Sans CJK SC,sans-serif" role="img" aria-labelledby="ttl desc">
+<title id="ttl">电机百宝箱 · 使用者、智能体、知识库与管理员</title>
+<desc id="desc">使用者提问，智能体检索知识库，返回解答和原文链接。公开建议由使用者预览确认并提交 GitHub Issue。管理员审核，在本机预览后另行确认公开同步。新版索引供下一次提问使用。</desc>
+<defs>
+<marker id="enda" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path fill="#087669" d="M0 0 10 5 0 10 2.5 5z"/></marker>
+<marker id="endb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path fill="#a25117" d="M0 0 10 5 0 10 2.5 5z"/></marker>
+</defs>
+<rect width="1200" height="598" rx="20" fill="#f2f7f7"/>
+<text x="36" y="54" font-size="26" text-anchor="start" fill="#123449" font-weight="650">电机百宝箱</text><path d="M192 32v28" stroke="#b7ccce"/>
+<text x="216" y="53" font-size="21" text-anchor="start" fill="#123449" font-weight="400">从一次提问到一次知识更新</text>
+<circle cx="887" cy="45" r="6" fill="#087669"/><text x="906" y="51" font-size="16" text-anchor="start" fill="#087669" font-weight="650">问答与检索</text>
+<circle cx="1032" cy="45" r="6" fill="#a25117"/><text x="1051" y="51" font-size="16" text-anchor="start" fill="#a25117" font-weight="650">投稿与审核</text>
+<path d="M36 84H1164" stroke="#d3e1e2"/>
+<g transform="translate(171 128)">
+    <rect x="-135" y="4" width="270" height="148" rx="16" fill="#0f3645" opacity=".05"/>
+    <rect x="-135" width="270" height="148" rx="16" fill="white" stroke="#cadbdc"/>
+    <circle cx="-89" cy="45" r="24" fill="#123449"/>
+    <g transform="translate(-101 33)" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 7 0 0 1 16 0v2"/></g>
+    <text x="-50" y="42" font-size="22" text-anchor="start" fill="#123449" font-weight="650">使用者</text><text x="-50" y="64" font-size="14" text-anchor="start" fill="#516b78" font-weight="400">提出问题或补充建议</text>
+    <path d="M-113 86H113" stroke="#e0e9e9"/>
+    <text x="0" y="122" font-size="16" text-anchor="middle" fill="#123449" font-weight="650">查看解答，按需打开原文</text></g>
+<g transform="translate(600 128)">
+    <rect x="-135" y="4" width="270" height="148" rx="16" fill="#0f3645" opacity=".05"/>
+    <rect x="-135" width="270" height="148" rx="16" fill="white" stroke="#cadbdc"/>
+    <circle cx="-89" cy="45" r="24" fill="#087669"/>
+    <g transform="translate(-101 33)" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="16" height="14" rx="4"/><path d="M12 2v4M1 11v4m22-4v4M9 11v2m6-2v2m-5 3h4"/></g>
+    <text x="-50" y="42" font-size="22" text-anchor="start" fill="#087669" font-weight="650">小箱 · Agent</text><text x="-50" y="64" font-size="14" text-anchor="start" fill="#516b78" font-weight="400">检索已收录的内容</text>
+    <path d="M-113 86H113" stroke="#e0e9e9"/>
+    <text x="0" y="122" font-size="16" text-anchor="middle" fill="#123449" font-weight="650">组织解答，给出原文链接</text></g>
+<g transform="translate(1029 128)">
+    <rect x="-135" y="4" width="270" height="148" rx="16" fill="#0f3645" opacity=".05"/>
+    <rect x="-135" width="270" height="148" rx="16" fill="white" stroke="#cadbdc"/>
+    <circle cx="-89" cy="45" r="24" fill="#087669"/>
+    <g transform="translate(-101 33)" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4q6-2 10 1 4-3 10-1v16q-6-2-10 1-4-3-10-1zM12 5v16"/></g>
+    <text x="-50" y="42" font-size="22" text-anchor="start" fill="#087669" font-weight="650">电机百宝箱</text><text x="-50" y="64" font-size="14" text-anchor="start" fill="#516b78" font-weight="400">公开知识库与检索索引</text>
+    <path d="M-113 86H113" stroke="#e0e9e9"/>
+    <text x="0" y="122" font-size="16" text-anchor="middle" fill="#123449" font-weight="650">原理学习 · 具体实施 · 分析工具</text></g>
+<g id="reading"><path d="M311 180h151" stroke="#087669" stroke-width="2.4" fill="none" marker-end="url(#enda)"/><path d="M462 236h-151" stroke="#087669" stroke-width="2.4" fill="none" marker-end="url(#enda)"/><text x="386" y="167" font-size="16" text-anchor="middle" fill="#087669" font-weight="650">提出问题</text><text x="386" y="264" font-size="16" text-anchor="middle" fill="#087669" font-weight="650">简答与链接</text><path d="M740 180h151" stroke="#087669" stroke-width="2.4" fill="none" marker-end="url(#enda)"/><path d="M891 236h-151" stroke="#087669" stroke-width="2.4" fill="none" marker-end="url(#enda)"/><text x="815" y="167" font-size="16" text-anchor="middle" fill="#087669" font-weight="650">查询索引</text><text x="815" y="264" font-size="16" text-anchor="middle" fill="#087669" font-weight="650">相关段落与出处</text>
+</g>
+<g id="editing">
+<path d="M600 282V357" fill="none" stroke="#a25117" stroke-dasharray="5 5" stroke-width="2" marker-end="url(#endb)"/>
+<text x="583" y="324" font-size="16" text-anchor="end" fill="#a25117" font-weight="650">按需辅助整理</text><text x="617" y="324" font-size="16" text-anchor="start" fill="#526a76" font-weight="400">无发布权限</text>
+<g transform="translate(600 370)">
+    <rect x="-135" y="4" width="270" height="148" rx="16" fill="#0f3645" opacity=".05"/>
+    <rect x="-135" width="270" height="148" rx="16" fill="white" stroke="#cadbdc"/>
+    <circle cx="-89" cy="45" r="24" fill="#a25117"/>
+    <g transform="translate(-101 33)" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2q4 3 9 4v5c0 6-5 10-9 11-4-1-9-5-9-11V6q5-1 9-4zM8 12l3 3 5-6"/></g>
+    <text x="-50" y="42" font-size="22" text-anchor="start" fill="#a25117" font-weight="650">管理员</text><text x="-50" y="64" font-size="14" text-anchor="start" fill="#516b78" font-weight="400">在本机审核与编辑</text>
+    <path d="M-113 86H113" stroke="#e0e9e9"/>
+    <text x="0" y="122" font-size="16" text-anchor="middle" fill="#123449" font-weight="650">核对依据、归属和页面预览</text></g>
+<path d="M171 282V425Q171 444 190 444H458" stroke="#a25117" stroke-width="2.4" fill="none" marker-end="url(#endb)"/>
+<text x="315" y="382" font-size="17" text-anchor="middle" fill="#a25117" font-weight="650">使用者预览并同意公开</text><text x="315" y="415" font-size="16" text-anchor="middle" fill="#a25117" font-weight="400">本人提交 GitHub Issue</text>
+<path d="M741 444H1010Q1029 444 1029 425V282" stroke="#a25117" stroke-width="2.4" fill="none" marker-end="url(#endb)"/>
+<text x="885" y="382" font-size="17" text-anchor="middle" fill="#a25117" font-weight="650">管理员确认同步</text><text x="885" y="415" font-size="16" text-anchor="middle" fill="#a25117" font-weight="400">更新网页与检索索引</text>
+<text x="314" y="476" font-size="15" text-anchor="middle" fill="#576d77" font-weight="400">管理员导入建议</text><text x="887" y="476" font-size="15" text-anchor="middle" fill="#576d77" font-weight="400">仅本机收录时，公开站保持原样</text>
+<text x="600" y="563" font-size="16" text-anchor="middle" fill="#526a76" font-weight="400">草稿留在审核区。退回可修订，已收录的增补可回退。</text>
+</g></svg></div>
+<p id="explain" aria-live="polite">普通提问不会生成公开投稿。小箱能协助管理员整理草稿。使用者决定是否公开提交建议，管理员决定内容放在哪一节、是否收录，以及何时同步到公开站。</p>
+<div class="chart-more"><a href="./assistant.html">去问百宝箱 →</a><a href="./collaboration.svg" download="电机百宝箱-协作关系.svg">下载矢量图</a></div></main>
+<script>
+const note=document.querySelector('#explain'), legend={all:note.textContent,
+reading:'例如，提问“死区内负电流怎么走？”时，小箱先查找死区与续流的相关段落，再给出简答和对应页面。公开版直接在浏览器中检索，普通提问不会提交到 GitHub。',
+editing:'在回答下选择“建议补充”，核对将公开的文字。勾选同意后，仍需登录 GitHub 并亲自提交。管理员导入后可修改或退回，在本机预览通过后，还要单独确认才能同步到公开站。请勿提交私有参数、密钥或聊天记录。'};
+const controls=document.querySelectorAll('[data-path]');
+controls.forEach(b=>b.onclick=()=>{controls.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));document.querySelector('.chart').dataset.view=b.dataset.path;note.textContent=legend[b.dataset.path]});
+</script></body></html>

@@ -1,0 +1,98 @@
+[data-knowledge], #visual-demo {
+  scroll-margin-top: 6rem;
+}
+[data-knowledge] {
+  overflow-wrap: anywhere;
+}
+[data-knowledge]:target {
+  outline: 2px solid #237769;
+  outline-offset: 5px;
+  border-radius: 4px;
+}
+.knowledge-entry {
+  margin-block: 1.3em;
+  border-inline-start: 3px solid #49998c;
+  padding: .2em 0 .2em 1.15em;
+  line-height: 1.9;
+  color: #263f45;
+}
+.knowledge-entry h4 {
+  font-size: 1.07em;
+  margin: 0 0 .4em;
+  color: #164e48;
+}
+.knowledge-entry p {
+  margin: .55em 0;
+}
+.knowledge-entry p:last-child {
+  margin-bottom: 0;
+}
+.lesson-prose p.knowledge-equation {
+  margin: .8em 0;
+  padding: .65em 1em;
+  border-radius: 6px;
+  background: #eff6f4;
+  font-family: "Cambria Math", "STIX Two Math", "Times New Roman", serif;
+  font-size: 1.17em;
+  line-height: 1.7;
+  color: #143f45;
+  text-align: center;
+  text-indent: 0;
+  white-space: pre-wrap;
+}
+.knowledge-link {
+  display: inline-block;
+  margin-block: .4em;
+  color: #126759;
+  font-size: .92rem;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.knowledge-preset {
+  display: inline-block;
+  margin: .45em 1em .25em 0;
+  font: inherit;
+  font-size: .95rem;
+  font-weight: 600;
+  color: #fff;
+  cursor: pointer;
+  background: #126759;
+  border: 1px solid #126759;
+  border-radius: .45rem;
+  padding: .45rem .85rem;
+}
+.knowledge-preset:hover {
+  background: #0a5348;
+}
+.knowledge-preset:focus-visible {
+  outline: 3px solid #237769;
+  outline-offset: 3px;
+}
+.knowledge-code {
+  min-width: 0;
+  padding: .65em 1em;
+}
+.knowledge-code pre {
+  overflow: auto;
+  max-height: 60vh;
+  padding: 1em;
+  font-size: .93rem;
+  line-height: 1.65;
+  border-radius: 6px;
+  white-space: pre;
+  background: #122e36;
+  color: #f0f9f7;
+}
+.knowledge-code pre code {
+  color: inherit;
+  background: none;
+}
+.module-learn #study-outline .route-panel.knowledge-index {
+  position: static;
+  grid-column: 1 / -1;
+  margin-top: 1.5rem;
+  padding-top: .75rem;
+}
+.module-learn .knowledge-index h2 {
+  margin-bottom: .65rem;
+}

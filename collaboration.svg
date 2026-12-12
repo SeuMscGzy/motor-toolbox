@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 598" width="1200" height="598" font-family="Microsoft YaHei UI,Microsoft YaHei,PingFang SC,Noto Sans CJK SC,sans-serif" role="img" aria-labelledby="ttl desc">
+<title id="ttl">电机百宝箱 · 使用者、智能体、知识库与管理员</title>
+<desc id="desc">使用者提问，智能体检索知识库，返回解答和原文链接。公开建议由使用者预览确认并提交 GitHub Issue。管理员审核，在本机预览后另行确认公开同步。新版索引供下一次提问使用。</desc>
+<defs>
+<marker id="enda" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path fill="#087669" d="M0 0 10 5 0 10 2.5 5z"/></marker>
+<marker id="endb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path fill="#a25117" d="M0 0 10 5 0 10 2.5 5z"/></marker>
+</defs>
+<rect width="1200" height="598" rx="20" fill="#f2f7f7"/>
+<text x="36" y="54" font-size="26" text-anchor="start" fill="#123449" font-weight="650">电机百宝箱</text><path d="M192 32v28" stroke="#b7ccce"/>
+<text x="216" y="53" font-size="21" text-anchor="start" fill="#123449" font-weight="400">从一次提问到一次知识更新</text>
+<circle cx="887" cy="45" r="6" fill="#087669"/><text x="906" y="51" font-size="16" text-anchor="start" fill="#087669" font-weight="650">问答与检索</text>
+<circle cx="1032" cy="45" r="6" fill="#a25117"/><text x="1051" y="51" font-size="16" text-anchor="start" fill="#a25117" font-weight="650">投稿与审核</text>
+<path d="M36 84H1164" stroke="#d3e1e2"/>
+<g transform="translate(171 128)">
+    <rect x="-135" y="4" width="270" height="148" rx="16" fill="#0f3645" opacity=".05"/>
+    <rect x="-135" width="270" height="148" rx="16" fill="white" stroke="#cadbdc"/>
+    <circle cx="-89" cy="45" r="24" fill="#123449"/>
+    <g transform="translate(-101 33)" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 7 0 0 1 16 0v2"/></g>
+    <text x="-50" y="42" font-size="22" text-anchor="start" fill="#123449" font-weight="650">使用者</text><text x="-50" y="64" font-size="14" text-anchor="start" fill="#516b78" font-weight="400">提出问题或补充建议</text>
+    <path d="M-113 86H113" stroke="#e0e9e9"/>
+    <text x="0" y="122" font-size="16" text-anchor="middle" fill="#123449" font-weight="650">查看解答，按需打开原文</text></g>
+<g transform="translate(600 128)">
+    <rect x="-135" y="4" width="270" height="148" rx="16" fill="#0f3645" opacity=".05"/>
+    <rect x="-135" width="270" height="148" rx="16" fill="white" stroke="#cadbdc"/>
+    <circle cx="-89" cy="45" r="24" fill="#087669"/>
+    <g transform="translate(-101 33)" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="16" height="14" rx="4"/><path d="M12 2v4M1 11v4m22-4v4M9 11v2m6-2v2m-5 3h4"/></g>
+    <text x="-50" y="42" font-size="22" text-anchor="start" fill="#087669" font-weight="650">小箱 · Agent</text><text x="-50" y="64" font-size="14" text-anchor="start" fill="#516b78" font-weight="400">检索已收录的内容</text>
+    <path d="M-113 86H113" stroke="#e0e9e9"/>
+    <text x="0" y="122" font-size="16" text-anchor="middle" fill="#123449" font-weight="650">组织解答，给出原文链接</text></g>
+<g transform="translate(1029 128)">
+    <rect x="-135" y="4" width="270" height="148" rx="16" fill="#0f3645" opacity=".05"/>
+    <rect x="-135" width="270" height="148" rx="16" fill="white" stroke="#cadbdc"/>
+    <circle cx="-89" cy="45" r="24" fill="#087669"/>
+    <g transform="translate(-101 33)" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4q6-2 10 1 4-3 10-1v16q-6-2-10 1-4-3-10-1zM12 5v16"/></g>
+    <text x="-50" y="42" font-size="22" text-anchor="start" fill="#087669" font-weight="650">电机百宝箱</text><text x="-50" y="64" font-size="14" text-anchor="start" fill="#516b78" font-weight="400">公开知识库与检索索引</text>
+    <path d="M-113 86H113" stroke="#e0e9e9"/>
+    <text x="0" y="122" font-size="16" text-anchor="middle" fill="#123449" font-weight="650">原理学习 · 具体实施 · 分析工具</text></g>
+<g id="reading"><path d="M311 180h151" stroke="#087669" stroke-width="2.4" fill="none" marker-end="url(#enda)"/><path d="M462 236h-151" stroke="#087669" stroke-width="2.4" fill="none" marker-end="url(#enda)"/><text x="386" y="167" font-size="16" text-anchor="middle" fill="#087669" font-weight="650">提出问题</text><text x="386" y="264" font-size="16" text-anchor="middle" fill="#087669" font-weight="650">简答与链接</text><path d="M740 180h151" stroke="#087669" stroke-width="2.4" fill="none" marker-end="url(#enda)"/><path d="M891 236h-151" stroke="#087669" stroke-width="2.4" fill="none" marker-end="url(#enda)"/><text x="815" y="167" font-size="16" text-anchor="middle" fill="#087669" font-weight="650">查询索引</text><text x="815" y="264" font-size="16" text-anchor="middle" fill="#087669" font-weight="650">相关段落与出处</text>
+</g>
+<g id="editing">
+<path d="M600 282V357" fill="none" stroke="#a25117" stroke-dasharray="5 5" stroke-width="2" marker-end="url(#endb)"/>
+<text x="583" y="324" font-size="16" text-anchor="end" fill="#a25117" font-weight="650">按需辅助整理</text><text x="617" y="324" font-size="16" text-anchor="start" fill="#526a76" font-weight="400">无发布权限</text>
+<g transform="translate(600 370)">
+    <rect x="-135" y="4" width="270" height="148" rx="16" fill="#0f3645" opacity=".05"/>
+    <rect x="-135" width="270" height="148" rx="16" fill="white" stroke="#cadbdc"/>
+    <circle cx="-89" cy="45" r="24" fill="#a25117"/>
+    <g transform="translate(-101 33)" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2q4 3 9 4v5c0 6-5 10-9 11-4-1-9-5-9-11V6q5-1 9-4zM8 12l3 3 5-6"/></g>
+    <text x="-50" y="42" font-size="22" text-anchor="start" fill="#a25117" font-weight="650">管理员</text><text x="-50" y="64" font-size="14" text-anchor="start" fill="#516b78" font-weight="400">在本机审核与编辑</text>
+    <path d="M-113 86H113" stroke="#e0e9e9"/>
+    <text x="0" y="122" font-size="16" text-anchor="middle" fill="#123449" font-weight="650">核对依据、归属和页面预览</text></g>
+<path d="M171 282V425Q171 444 190 444H458" stroke="#a25117" stroke-width="2.4" fill="none" marker-end="url(#endb)"/>
+<text x="315" y="382" font-size="17" text-anchor="middle" fill="#a25117" font-weight="650">使用者预览并同意公开</text><text x="315" y="415" font-size="16" text-anchor="middle" fill="#a25117" font-weight="400">本人提交 GitHub Issue</text>
+<path d="M741 444H1010Q1029 444 1029 425V282" stroke="#a25117" stroke-width="2.4" fill="none" marker-end="url(#endb)"/>
+<text x="885" y="382" font-size="17" text-anchor="middle" fill="#a25117" font-weight="650">管理员确认同步</text><text x="885" y="415" font-size="16" text-anchor="middle" fill="#a25117" font-weight="400">更新网页与检索索引</text>
+<text x="314" y="476" font-size="15" text-anchor="middle" fill="#576d77" font-weight="400">管理员导入建议</text><text x="887" y="476" font-size="15" text-anchor="middle" fill="#576d77" font-weight="400">仅本机收录时，公开站保持原样</text>
+<text x="600" y="563" font-size="16" text-anchor="middle" fill="#526a76" font-weight="400">草稿留在审核区。退回可修订，已收录的增补可回退。</text>
+</g></svg>

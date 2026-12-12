@@ -269,4 +269,35 @@
 .ask-page .ask-link-label { min-width:5.25em; flex:none; }
 .ask-page .ask-link-title { min-width:0; }
 .ask-page .ask-danger:disabled { opacity:.48; }
+.ask-page .ask-propose {
+  display: inline-flex; align-items: center; gap: 5px; margin-top: 7px;
+  padding: 5px 2px; color: var(--ask-teal); font-size: 14px;
+}
+.ask-propose:hover { text-decoration: underline; text-underline-offset: 4px; }
+.ask-page .ask-proposal {
+  width: min(626px, 92vw); max-height: 93vh; padding: 20px 26px;
+  font-size: 14px; overscroll-behavior: contain;
+}
+.ask-proposal .ask-dialog-header { margin-bottom: 0; }
+.ask-proposal p { line-height: 1.65; margin: 6px 0 12px; }
+#ask-draft { display: grid; gap: 10px; }
+.ask-classify { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr) 9em; }
+#ask-draft label { display: grid; gap: 4px; min-width: 0; font-weight: 600; }
+#ask-draft :is(select, textarea, input[type=text]) {
+  min-width: 0; width: 100%; box-sizing: border-box; padding: 7px 10px; border: 1px solid #bdcfc9;
+  border-radius: 7px; background: white; color: var(--ask-ink); font: inherit; font-weight: 400;
+  line-height: 1.5; resize: vertical;
+}
+#ask-draft :is(select, textarea, input):focus-visible { outline: 2px solid var(--ask-teal); outline-offset: 1px; }
+#ask-preview summary { color: var(--ask-teal); cursor: pointer; width: fit-content; }
+#ask-output {
+  white-space: pre-wrap; overflow-wrap: anywhere; max-height: 11em; overflow: auto;
+  margin: 6px 0 0; background: var(--ask-paper); color: var(--ask-ink); border-radius: 7px;
+  padding: 10px 12px; font: inherit;
+}
+#ask-draft .ask-disclosure { background: #fff6eb; color: #7b431a; padding: 8px 12px; border-radius: 7px; margin: 0; }
+#ask-draft .ask-consent { display: flex; gap: 8px; align-items: center; cursor: pointer; font-weight: 400; }
+#ask-consent { width: 16px; height: 16px; margin: 0; accent-color: var(--ask-teal); flex: none; }
+#ask-draft-notice { color: var(--ask-copper); margin: 0; }
+#ask-draft .ask-dialog-actions { margin-top: 1px; }
 .ask-main { grid-template-rows:minmax(0,1fr); }

@@ -105,6 +105,62 @@
     a.append(node('span',link.label||'查看详情','ask-link-label'),node('span',link.title,'ask-link-title'),node('span','↗','ask-link-arrow'));
     return a;
   }
+  const proposal=$('proposal'), draft=$('draft'), consent=$('consent'), submit=$('github');
+  const review=()=>{
+    const fields={};
+    for(const id of ['topic','kind','subject','content','source'])fields[id]=$(id).value;
+    return window.MotorSearch.issueDraft(fields);
+  };
+  function preview(){
+    const idea=review();
+    $('output').textContent=idea.title+'\n\n'+idea.body;
+    submit.disabled=!consent.checked||!$('subject').value.trim()||!$('content').value.trim();
+    return idea;
+  }
+  function propose(turn){
+    draft.reset();
+    $('preview').open=false;
+    $('draft-notice').textContent='';
+    const hint=engine?.suggest(turn)||{topic:'unassigned',kind:'topic'};
+    $('topic').replaceChildren(new Option('未归类','unassigned'));
+    for(const item of engine?.rank('')||[])$('topic').add(new Option(item.title,item.slug));
+    $('topic').value=hint.topic;
+    $('kind').value=hint.kind;
+    preview();
+    proposal.showModal();
+    proposal.scrollTop=0;
+    $('subject').focus({preventScroll:true});
+  }
+  draft.addEventListener('input',event=>{
+    if(event.target!==consent)consent.checked=false;
+    $('draft-notice').textContent='';
+    preview();
+  });
+  draft.addEventListener('submit',event=>{
+    event.preventDefault();
+    const idea=preview();
+    if(submit.disabled||!draft.checkValidity())return;
+    if(/^\s*(?:##\s|(?:专题|类别)[:：])/m.test($('content').value)){
+      $('draft-notice').textContent='建议内容中请勿重复填写栏目标题、专题或类别。';
+      return;
+    }
+    const href=window.MotorSearch.issueUrl(idea,consent.checked);
+    if(!href)return;
+    if(href.length>7400){
+      $('draft-notice').textContent='预填网址太长，请精简建议内容或参考依据。';
+      return;
+    }
+    window.open(href,'_blank','noopener,noreferrer');
+    consent.checked=false;
+    preview();
+    $('draft-notice').textContent='请在 GitHub 页面核对并提交。若没有打开，请允许本站弹出窗口后重试。';
+  });
+  $('cancel').onclick=()=>proposal.close();
+  proposal.addEventListener('close',()=>{
+    draft.reset();
+    $('output').textContent='';
+    submit.disabled=true;
+  });
   function render(turn){
     const article=node('article','','ask-turn');
     article.append(node('h3',turn.question));
@@ -116,6 +172,10 @@
       const a=card(link,!links.childElementCount);if(a)links.append(a);
     }
     box.append(head,node('p',turn.answer,'ask-answer-text'),links);
+    const offer=action(()=>propose(turn),'ask-propose');
+    offer.setAttribute('aria-haspopup','dialog');
+    offer.textContent='建议补充';
+    box.append(offer);
     article.append(box);result.append(article);
     return article;
   }

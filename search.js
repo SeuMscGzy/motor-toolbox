@@ -63,6 +63,31 @@
   ];
   const generic=/这个|这部分|这里|这|它|那|该|再|的|有没有|还有|有|是否|是|呢|吗|什么|怎么|怎样|如何|能否|我|请问|请|要|想|能|给|一下|看|找|查|对应|相关|展示|部分|过程|讲|介绍|提供|进行|在哪里|在哪|哪里|代码|例程|示例|程序|源码|c99|c|python|实现|原理|动画|演示|公式|计算|算|验证|复测|分析|排查|工作台|工具|[，。？!?,.、\s]/g;
   const navOnly=q=>!q.replace(generic,'');
+  const kinds=['principle','formula','demo','code','manual','faq','topic'];
+  function intent(q){
+    if(/手册|数据表|datasheet|芯片资料|芯片选型/.test(q))return 'manual';
+    if(any(q,['代码','例程','示例程序','源码','c','c99','c语言','python','py','code','程序','编程'])||/\.(py|c)\b/.test(q))return 'code';
+    if(/动画|演示|动图|交互|仿真/.test(q))return 'demo';
+    if(/验证|复测|测量与复测|验收/.test(q))return 'faq';
+    if(/公式|推导|怎么算|如何计算|计算方法|驻留时间|作用时间/.test(q))return 'formula';
+    if(/排查|故障|怎么测|注意事项|异常|报错/.test(q))return 'faq';
+    if(/原理|理论|定义/.test(q))return 'principle';
+    return '';
+  }
+  // Only explicitly edited fields are included. No question, conversation or page URL.
+  function issueDraft({topic,kind,subject,content,source}){
+    if(!kinds.includes(kind)||!/^[a-z0-9-]+$/.test(topic))throw new Error('请检查专题和类别。');
+    const title='[知识建议] '+subject.trim();
+    const body=['专题：'+topic,'类别：'+kind,'','## 建议内容',content.trim(),'','## 参考依据',source.trim()||'暂无'].join('\n');
+    return {title,body};
+  }
+  function issueUrl(draft,consent){
+    if(consent!==true)return '';
+    const url=new URL('https://github.com/SeuMscGzy/motor-toolbox/issues/new');
+    url.searchParams.set('title',draft.title);
+    url.searchParams.set('body',draft.body);
+    return url.href;
+  }
   const features=q=>{
     const words=new Set();
     for(const match of q.matchAll(/[a-z0-9]+|[\u3400-\u9fff]+/g)) {
@@ -77,6 +102,28 @@
     const byType=t=>Object.keys(docs).filter(k=>k.startsWith(t+':'));
     const ids=byType('topic'), manual=byType('manual');
     const topics=ids.map(k=>docs[k]), bySlug=s=>docs['topic:'+s];
+    const additions=byType('knowledge').map(id=>({
+      id, title:norm(docs[id].title), text:norm(docs[id].summary+' '+docs[id].body)
+    }));
+    function findAddition(q){
+      const cleaned=q.replace(/[？?。!！]+$/,'').trim();
+      const exact=additions.find(a=>a.title===cleaned);
+      if(exact)return exact.id;
+      if(navOnly(q)||/工作台|导入|绘制|分析工具|复测|验收/.test(q))return '';
+      const type=intent(q);
+      const term=cleaned.replace(/^(?:请问|请介绍|介绍一下|我想了解|什么是|怎么理解|如何理解|为什么|请解释|有没有|请|关于|怎样|如何|怎么|想看|我想看)+/,'')
+        .replace(/(?:的)?(?:动画|演示|公式|代码|手册|是什么|怎么回事|怎么做|吗|呢)$/,'').trim();
+      let best='',score=0;
+      for(const {id,title,text} of additions){
+        if(type&&type!==docs[id].kind)continue;
+        let value=0;
+        if(title.length>=4&&has(cleaned,title))value=100+title.length;
+        else if(term.length>=4&&has(title,term))value=60+term.length/title.length;
+        else if(term.length>=6&&has(text,term))value=30;
+        if(value>score){best=id;score=value;}
+      }
+      return best;
+    }
     const keys=topics.map(t=>[t.slug,[...new Set([...t.keys,...(extras[t.slug]||'').split(' '),t.title])].filter(x=>x.length>1)]);
     function rank(question){
       const q=norm(question).slice(0,500);
@@ -111,6 +158,11 @@
         links:paths.filter(([id])=>!!docs[id]).map(([id,label])=>({label,url:docs[id].url,title:docs[id].title}))});
       const none=(answer='没有找到足够相关的站内内容。请补充电机类型、运行工况或希望了解的术语，例如“弱磁控制”或“死区内的电流方向”。')=>make('',answer,[],false);
       if(!q) return none();
+      const extra=findAddition(q);
+      if(extra){
+        const entry=docs[extra];
+        return make(entry.slug,entry.summary,[[extra,'已收录补充']]);
+      }
       for(const [g,note,related] of limits)
         if(all(q,g))return make('',note,related.map(id=>[id,'相关基础']),false);
       for(const id of manual){
@@ -168,8 +220,18 @@
       if(/排查|故障|怎么测|注意事项/.test(q))return make(slug,summary,[['verify:'+slug,'测量与复测'],start]);
       return make(slug,summary,[start,demo]);
     }
-    return {ask,rank,title:slug=>bySlug(slug)?.title||''};
+    function suggest(turn){
+      const q=norm(turn.question);
+      const best=rank(q)[0];
+      const slug=bySlug(turn.slug)?turn.slug:(!navOnly(q)&&best?.score>=.55?best.slug:'unassigned');
+      const hints={'现象与排查':'faq','测量与复测':'faq','分析工具':'faq','原厂资料':'manual','代码范例':'code','动画演示':'demo','公式与符号':'formula'};
+      const first=turn.links?.[0];
+      const hit=additions.find(a=>docs[a.id].url===first?.url);
+      const kind=(hit&&docs[hit.id].kind)||hints[first?.label]||intent(q)||(slug==='unassigned'?'topic':'principle');
+      return {topic:slug,kind};
+    }
+    return {ask,rank,suggest,title:slug=>bySlug(slug)?.title||''};
   }
-  global.MotorSearch={create};
+  global.MotorSearch={create,issueDraft,issueUrl};
   if(typeof module!=='undefined')module.exports=global.MotorSearch;
 })(typeof window==='undefined'?globalThis:window);

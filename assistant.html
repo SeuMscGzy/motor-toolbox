@@ -33,6 +33,9 @@
       <a href="./guide/request.html">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>专题检索
       </a>
+      <a href="./collaboration.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="5" rx="1"/><path d="M12 8v4H5v4m7-4h7v4"/><rect x="2" y="16" width="6" height="5" rx="1"/><rect x="16" y="16" width="6" height="5" rx="1"/></svg>协作流程
+      </a>
       <button type="button" id="ask-manage" aria-haspopup="dialog">
         <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14a8 3 0 0 0 16 0V5M4 12a8 3 0 0 0 16 0"/></svg>对话记录<span id="ask-memory-state"></span>
       </button>
@@ -68,7 +71,7 @@
       <div class="ask-footnote">
         <span id="ask-index-badge">问题在浏览器内检索</span>
         <details class="ask-privacy"><summary>数据使用说明</summary>
-          <p>在浏览器内匹配本站已发布的资料，问题无需上传。你可以在左侧「对话记录」中关闭本机保存或清除历史。实际参数请核对原厂手册和试验条件。</p>
+          <p>站内检索在浏览器内完成。你可以在「对话记录」中关闭本机保存或清除历史。只有选择「建议补充」并同意前往 GitHub，才会把预览中的内容发送给 GitHub。实际参数请核对原厂手册和试验条件。</p>
         </details>
       </div>
     </section>
@@ -92,6 +95,38 @@
     </div>
   </div>
   <p id="ask-memory-notice" role="status"></p>
+</dialog>
+<dialog id="ask-proposal" class="ask-dialog ask-proposal" aria-labelledby="ask-proposal-title">
+  <form method="dialog" class="ask-dialog-header">
+    <h2 id="ask-proposal-title">建议补充</h2>
+    <button value="close" aria-label="关闭">×</button>
+  </form>
+  <p>助手只推荐专题和类别，不会附带原对话。请写下希望补充的知识，管理员审核采纳后才会更新百宝箱。</p>
+  <form id="ask-draft" autocomplete="off" method="dialog">
+    <div class="ask-classify">
+      <label>关联专题<select id="ask-topic"></select></label>
+      <label>类别<select id="ask-kind">
+        <option value="principle">原理讲解</option>
+        <option value="formula">公式推导</option>
+        <option value="demo">动画演示</option>
+        <option value="code">代码范例</option>
+        <option value="manual">硬件手册</option>
+        <option value="faq">问题排查</option>
+        <option value="topic">新专题</option>
+      </select></label>
+    </div>
+    <label>标题<input id="ask-subject" type="text" required maxlength="64" placeholder="例如，死区内的续流路径"></label>
+    <label>建议内容<textarea id="ask-content" required rows="3" maxlength="440" placeholder="例如，希望在动画中标出电流反向时导通的二极管，并比较两种续流路径。"></textarea></label>
+    <label>参考依据（选填）<input id="ask-source" type="text" maxlength="160" placeholder="公开资料的名称、页码或链接"></label>
+    <details id="ask-preview"><summary>预览将发送的内容</summary><pre id="ask-output"></pre></details>
+    <p class="ask-disclosure">前往 GitHub 时，建议会写入网址，可能留在浏览历史中。请勿填写个人信息、密钥或机密资料。登录 GitHub 并最终提交后，任何人都能看到这条建议。</p>
+    <label class="ask-consent"><input type="checkbox" id="ask-consent" required>我已核对内容，同意将这份建议发送至 GitHub。</label>
+    <p id="ask-draft-notice" role="status"></p>
+    <div class="ask-dialog-actions">
+      <button id="ask-cancel" type="button">取消</button>
+      <button id="ask-github" class="ask-primary" type="submit" disabled>前往 GitHub 确认 ↗</button>
+    </div>
+  </form>
 </dialog>
 </body>
 </html>
