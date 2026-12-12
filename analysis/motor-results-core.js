@@ -12,6 +12,41 @@
     return fft.parse(text, limits[tool]);
   }
 
+  // Reserve recognized columns before filling in the gaps. CSV column order is
+  // arbitrary, and the two order-tracking channels can both contain shaft data.
+  function suggestedColumns(names, tool) {
+    const labels = names.map(name => name.trim().replace(/\s*[\[［(（][^\]］)）]*[\]］)）]$/, '').trim());
+    const axes = /rpm|shaft|机械角|轴角|机械转速|转速|speed|(?:^|[_\s\[(])(?:rev|deg)(?:$|[\])_\s])|°/i;
+    const tests = {
+      step: {
+        reference: /reference|(?:^|[\s_-])(?:ref|cmd|setpoint)(?:[\s_-]|$)|command|给定|目标|指令/i,
+        signal: /feedback|(?:^|[\s_-])(?:fb|meas|measured|actual)(?:[\s_-]|$)|反馈|实测|实际/i,
+      },
+      phase: {
+        a: /^(?:a(?:相|$|[_\s])|i_?a(?:相|_|$|\s))/i,
+        b: /^(?:b(?:相|$|[_\s])|i_?b(?:相|_|$|\s))/i,
+        c: /^(?:c(?:相|$|[_\s])|i_?c(?:相|_|$|\s))/i,
+      },
+      order: {shaft: axes, signal: /vibration|accel|torque|振动|转矩|加速度|signal|信号/i},
+    }[tool];
+    const selected = {}, used = new Set();
+    for (const matchOnly of [true, false]) {
+      for (const [key, test] of Object.entries(tests)) {
+        if (key in selected) continue;
+        const available = i => !used.has(i);
+        const signal = tool === 'order' && key === 'signal';
+        let index = names.findIndex((name, i) => available(i) &&
+          (!signal || !axes.test(name)) && (!matchOnly || test.test(key === 'shaft' ? name : labels[i])));
+        if (index < 0 && !matchOnly) index = names.findIndex((_,i) => available(i));
+        if (index >= 0) {
+          selected[key] = index;
+          used.add(index);
+        }
+      }
+    }
+    return selected;
+  }
+
   function windowRows(data, start, end, minimum) {
     const {rows} = data;
     if (!Number.isFinite(start) || !Number.isFinite(end) || start >= end ||
@@ -236,5 +271,5 @@
     return {names:['vibration[mm/s]', 'speed[rpm]', 'shaft_rev'], rows};
   }
 
-  return {parse, step, phase, order, sample};
+  return {parse, suggestedColumns, step, phase, order, sample};
 });

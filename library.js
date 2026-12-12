@@ -248,15 +248,23 @@
   }
   display();
   menu.append(head,records,feedback);
+  if(location.protocol!=='file:')menu.append(el('p','选中正文或点击公式，即可向小箱提问。','read-hint'));
   const body=el('nav');body.setAttribute('aria-label','跳到本篇小节');
   menu.append(body);
   for(const {node,label} of headings){
-    const a=el('a',label);a.href='#'+node.id;
+    const a=el('a',label), sectionURL=new URL(location.href);
+    // A formula or preset only belongs to the link that selected it.
+    sectionURL.searchParams.delete('frame');sectionURL.searchParams.delete('equation');
+    sectionURL.hash=node.id;
+    a.href=sectionURL.search===location.search?'#'+node.id:sectionURL.href;
     if(node.classList.contains('weave-step'))a.className='read-sub';
     a.onclick=ev=>{
-      ev.preventDefault();menu.close();
+      if(ev.button!==0||ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.altKey)return;
+      menu.close();
+      if(location.protocol==='file:'&&a.search!==location.search)return;
+      ev.preventDefault();
       for(let p=node.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;
-      history.replaceState(null,'','#'+node.id);node.scrollIntoView({block:'start'});
+      history.replaceState(history.state,'',a.href);node.scrollIntoView({block:'start'});
       node.setAttribute('tabindex','-1');node.focus({preventScroll:true});
     };
     body.append(a);
@@ -272,7 +280,11 @@
   panel.setAttribute('aria-haspopup','dialog');panel.className='read-open';
   q('.site-actions')?.prepend(panel);
   document.body.append(menu);
-  menu.addEventListener('click',e=>{if(e.target===menu && !menu.matches(':hover'))menu.close()});
+  menu.addEventListener('click',e=>{
+    if(e.target!==menu)return;
+    const r=menu.getBoundingClientRect();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)menu.close();
+  });
   function memoryPoint(){
     const active=[...headings].reverse().find(({node})=>node.getClientRects().length&&node.getBoundingClientRect().top<innerHeight*.4);
     return active?.node.id||'';
@@ -282,24 +294,24 @@
   const storePosition=()=>remember({at:memoryPoint()});
   window.addEventListener('scroll',()=>{clearTimeout(timer);timer=setTimeout(storePosition,500)},{passive:true});
   window.addEventListener('pagehide',()=>{clearTimeout(timer);storePosition()});
-  const frame=new URLSearchParams(location.search).get('frame');
-  if(frame!==null&&/^\d+$/.test(frame)) {
-    function activate(){
+  function activateLink(){
+    const params=new URLSearchParams(location.search);
+    const frame=params.get('frame'),eq=params.get('equation'),hash=location.hash;
+    if((!hash||hash==='#lesson-demo')&&/^\d+$/.test(frame)){
       const jump=qa('#visual-demo [data-demo-jump]')[Number(frame)];
-      if(!jump)return;
-      jump.click();
-      requestAnimationFrame(()=>q('#lesson-demo')?.scrollIntoView({block:'start'}));
-    }
-    if(document.readyState==='complete')activate();else window.addEventListener('load',activate,{once:true});
-  }
-  const eq=new URLSearchParams(location.search).get('equation');
-  if(eq!==null&&/^\d+$/.test(eq)){
-    const target=qa('figure.principle-equation',main)[Number(eq)];
-    if(target)window.addEventListener('load',()=>{
+      if(jump){
+        jump.click();
+        requestAnimationFrame(()=>q('#lesson-demo')?.scrollIntoView({block:'start'}));
+      }
+    }else if((!hash||hash==='#formulas')&&/^\d+$/.test(eq)){
+      const target=qa('figure.principle-equation',main)[Number(eq)];
+      if(!target)return;
       for(let p=target.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;
       requestAnimationFrame(()=>{target.scrollIntoView({block:'center'});target.focus({preventScroll:true})});
-    },{once:true});
+    }
   }
+  if(document.readyState==='complete')activateLink();else window.addEventListener('load',activateLink,{once:true});
+  window.addEventListener('hashchange',activateLink);
   let question='',placedAt=0;
   const ask=button('问小箱 ↗',()=>{
     if(!question)return;

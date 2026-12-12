@@ -28,31 +28,20 @@
     $('export').disabled = true;
   }
 
-  const headerTests = {
-    reference: /(?:reference|^ref(?:_|$)|cmd|command|给定)/i,
-    a: /^(?:a(?:相|$|\[|\s)|i_?a(?:_|$|\[|\s))/i,
-    b: /^(?:b(?:相|$|\[|\s)|i_?b(?:_|$|\[|\s))/i,
-    c: /^(?:c(?:相|$|\[|\s)|i_?c(?:_|$|\[|\s))/i,
-    shaft: /(?:rpm|shaft|机械角|机械转速|speed)/i,
-  };
-
   function defaultColumns() {
-    const used = new Set();
-    for (const key of tool === 'order' ? ['shaft','signal'] : channels) {
-      const match = data.names.findIndex((name, i) => !used.has(i) && headerTests[key]?.test(name));
-      const index = match >= 0 ? match : data.names.findIndex((_, i) => !used.has(i));
+    const suggested = core.suggestedColumns(data.names,tool);
+    for (const key of channels) {
       $(key).replaceChildren(...data.names.map((name, i) => {
         const el = new Option(name, String(i));
-        el.selected = i === index;
+        el.selected = i === suggested[key];
         return el;
       }));
-      used.add(index);
     }
   }
 
   function angleUnit() {
     const name = data.names[Number($('shaft').value)];
-    if (/rev(?:$|\]|_)/i.test(name)) $('kind').value = 'rev';
+    if (/rev(?:$|[\]］)）_\s])/i.test(name)) $('kind').value = 'rev';
     else if (/deg|°/i.test(name)) $('kind').value = 'deg';
     else if (/rpm|speed|转速/i.test(name)) $('kind').value = 'rpm';
   }

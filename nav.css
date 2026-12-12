@@ -144,6 +144,8 @@ body>header.site-shell[data-site] .wrap.nav .site-actions .read-open {font-size:
 .read-choices button{border:1px solid var(--mt-border);border-radius:8px;padding:6px 14px}
 .read-row button[aria-pressed=true],.read-row button:hover,.study-shelf button:hover{background:var(--mt-tint);color:var(--mt-accent)}
 .read-feedback{font-size:13px;color:var(--mt-accent)}
+.read-menu .read-hint{margin:8px 0 0;font:400 13px/1.6 var(--mt-font);color:var(--mt-muted)}
+.lesson-layout figure.principle-equation:focus{outline:2px solid var(--mt-accent);outline-offset:4px;border-radius:10px}
 .read-menu nav{display:flex;flex-direction:column;overflow:auto;border-top:1px solid var(--mt-border);margin-top:9px;padding-top:8px}
 .read-menu nav a{font:500 15px/1.55 var(--mt-font);text-decoration:none;color:var(--mt-ink);padding:9px 10px;border-radius:7px}
 .read-menu nav .read-sub{font-size:14px;color:var(--mt-muted);padding-left:24px}

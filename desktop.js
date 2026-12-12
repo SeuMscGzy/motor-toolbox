@@ -21,7 +21,14 @@
       const script = document.createElement('script');
       script.src = url('finder-data.js');
       script.onload = () => {
+        const sections={passage:'小节',frame:'工况',equation:'公式'};
+        const topics=new Map(window.motorFinder.filter(row=>row[0]==='topic'&&!row[6]).map(row=>[row[3],row[1]]));
         index = window.motorFinder.map(([type,title,path,slug,aliases,formula,section]) => {
+          if(Object.hasOwn(sections,section)){
+            const parent=topics.get(aliases)||aliases;
+            return {inline:true,title:normalize(title),parent:normalize(parent+aliases),section,path,
+              badge:sections[section],display:title+' · '+parent};
+          }
           const key = normalize(slug);
           const display = type==='code' && !section ? title.split(' · ').pop() : title;
           const hint = type==='topic' ? '原理 教程' : type==='code' ? '示例 范例 程序 源码' : '';
@@ -40,7 +47,20 @@
       .replace(/(手册|源码|代码|示例|范例|故障|原理|程序|[a-z0-9][a-z0-9._-]*)/gi,' $1 ').split(/[\s的]+/).map(normalize).filter(Boolean);
     if(!intent && !tokens.length) return [];
     const matches=[];
+    const literal=normalize(raw).replace(/[?？。！]/g,'');
+    const brief=literal.replace(/^(?:请问|我想看|打开|查找|请解释一下|请解释)/,'');
     for(const item of index) {
+      if(item.inline){
+        const exact=item.title===literal || item.title===brief;
+        const wanted=item.section==='frame'?'动画':item.section==='equation'?'公式':'';
+        if(!exact && ((intent&&intent!==wanted)||!tokens.length||
+          !tokens.every(t=>item.title.includes(t)||item.parent.includes(t))||
+          !tokens.some(t=>item.title.includes(t)&&!item.parent.includes(t)))) continue;
+        const coverage=tokens.reduce((n,t)=>n+(item.title.includes(t)?t.length:0),0);
+        const score=exact ? 1e5 : (intent===wanted&&intent?34:2)+Math.min(80,coverage*6);
+        matches.push({row:[item.badge,item.display,item.path],score});
+        continue;
+      }
       const exact = item.title===normalize(raw);
       if (item.section && exact) {
         matches.push({row:[label[item.type],item.display,item.path],score:1e6});
@@ -59,7 +79,7 @@
       if (score<0) continue;
       const path = item.section ? item.path : intent==='动画' ? item.path+'#lesson-demo' : intent==='复测' ? 'guide/diagnose.html#verify-'+item.slug :
         intent==='公式' ? item.path+'#formulas' : item.path;
-      matches.push({row:[intent||label[item.type],item.display,path],score:score+(item.type==='topic'?3:0)});
+      matches.push({row:[intent||label[item.type],item.display,path],score:exact?2e5:score+(item.type==='topic'?3:0)});
     }
     return matches.sort((a,b)=>b.score-a.score).slice(0,10).map(it=>it.row);
   }
@@ -85,13 +105,15 @@
       a.href=url(path);a.id='mt-result-'+n;a.setAttribute('role','option');a.tabIndex=-1;
       badge.textContent=kind;a.append(badge,document.createTextNode(title));
       a.addEventListener('pointermove',()=>{if(choice!==n)choose(n,false);});
-      a.addEventListener('click',()=>{
+      a.addEventListener('click',event=>{
+        if(event.metaKey||event.ctrlKey||event.altKey||event.shiftKey)return;
         if(kind==='问百宝箱'){
           try { sessionStorage.removeItem('motor.contextId'); sessionStorage.removeItem('motor.contextTitle');
             sessionStorage.setItem('motor.pendingQuestion',query); } catch {a.href+='#q='+encodeURIComponent(query);}
         }
         dialog.close();
         if (a.href===location.href && a.hash) {
+          if(a.search && ['#lesson-demo','#formulas'].includes(a.hash))event.preventDefault();
           // An already-active fragment does not emit hashchange on its own.
           window.dispatchEvent(new HashChangeEvent('hashchange',{oldURL:a.href,newURL:a.href}));
         }
@@ -103,7 +125,7 @@
   function setup() {
     dialog=document.createElement('dialog');
     dialog.className='motor-finder'; dialog.setAttribute('aria-label','站内搜索');
-    dialog.innerHTML='<div class="finder-top"><input type="search" maxlength="120" placeholder="搜索原理、动画、代码、手册或工具" aria-label="搜索全站" role="combobox" aria-controls="mt-options" aria-autocomplete="list" aria-expanded="true" autocomplete="off"><button type="button" aria-label="关闭搜索">Esc</button></div><p class="finder-message" role="status"></p><div class="finder-items" role="listbox" id="mt-options" aria-label="搜索结果"></div><div class="finder-help"><span>站内检索</span>↑ ↓ 选择　 Enter 打开　 Esc 关闭</div>';
+    dialog.innerHTML='<div class="finder-top"><input type="search" maxlength="120" placeholder="搜索小节、公式、动画、代码、手册或工具" aria-label="搜索全站" role="combobox" aria-controls="mt-options" aria-autocomplete="list" aria-expanded="true" autocomplete="off"><button type="button" aria-label="关闭搜索">Esc</button></div><p class="finder-message" role="status"></p><div class="finder-items" role="listbox" id="mt-options" aria-label="搜索结果"></div><div class="finder-help"><span>站内检索</span>↑ ↓ 选择　 Enter 打开　 Esc 关闭</div>';
     dialog.firstChild.prepend(launch.querySelector('svg').cloneNode(true));
     document.body.append(dialog);
     field=dialog.querySelector('input');list=dialog.querySelector('.finder-items');status=dialog.querySelector('.finder-message');
