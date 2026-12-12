@@ -1,0 +1,19 @@
+/* Every rule is opt-in: standalone instruments keep their original layout. */
+html.experiment-embed{background:#091426;scroll-behavior:auto}
+html.experiment-embed body{min-width:0;margin:0;overflow-x:hidden}
+html.experiment-embed body>header,html.experiment-embed body>footer,html.experiment-embed main>footer,
+html.experiment-embed main>.hero,html.experiment-embed main>.intro,html.experiment-embed .rs-hero,html.experiment-embed .scope-hero,
+html.experiment-embed .instrument-heading,html.experiment-embed .instrument-journey,html.experiment-embed .lab-switcher,
+html.experiment-embed .jump-strip,html.experiment-embed .fft-crosslink,html.experiment-embed .crumb,html.experiment-embed nav.next{display:none!important}
+html.experiment-embed main,html.experiment-embed main.shell,html.experiment-embed main.wrap{width:calc(100% - 28px);max-width:1180px;margin:0 auto;padding-top:0;padding-bottom:20px;min-width:0}
+html.experiment-embed .experiment-embed-bar{display:flex;justify-content:space-between;gap:18px;align-items:center;border-bottom:1px solid #2c435d;padding:17px 0;margin-bottom:17px;color:#deebf6}
+html.experiment-embed .experiment-embed-bar h1{margin:0!important;font:600 18px/1.5 system-ui,sans-serif!important;letter-spacing:0!important;color:#edf6ff!important}
+html.experiment-embed .experiment-embed-bar p{margin:5px 0 0!important;font:12px/1.7 system-ui,sans-serif!important;color:#a8bdd0}
+html.experiment-embed .experiment-embed-bar a{flex-shrink:0;display:inline-flex;align-items:center;min-height:42px;padding:8px 12px;border:1px solid #365670;border-radius:8px;color:#77ead0;text-decoration:none;font:600 12px/1.5 system-ui,sans-serif}
+html.experiment-embed .experiment-embed-bar a:focus-visible{outline:3px solid #ffad89;outline-offset:3px}
+html.experiment-embed .workspace,html.experiment-embed .layout,html.experiment-embed .experiment,html.experiment-embed .bench,html.experiment-embed .rs-console,html.experiment-embed .scope-console{margin-top:0!important}
+html.experiment-embed .notes,html.experiment-embed .method,html.experiment-embed .lesson-grid,html.experiment-embed .rs-method{margin-top:18px;padding-top:16px}
+html.experiment-embed .panel{padding:17px}
+@media(max-width:600px){html.experiment-embed main,html.experiment-embed main.shell,html.experiment-embed main.wrap{width:calc(100% - 20px)}html.experiment-embed .experiment-embed-bar{align-items:flex-start;gap:10px;padding:13px 0}html.experiment-embed .experiment-embed-bar h1{font-size:16px!important}html.experiment-embed .experiment-embed-bar p{font-size:11px!important}html.experiment-embed .experiment-embed-bar a{padding:7px 9px}html.experiment-embed .panel{padding:13px}}
+
+html.experiment-embed .experiment-embed-bar{grid-column:1/-1}

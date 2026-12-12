@@ -1,0 +1,41 @@
+/* Phone reading and touch layer; no desktop or print overrides. */
+.phone-chart-tools[hidden], [data-phone-chart-toggle][hidden]{display:none!important}
+@media screen and (max-width:600px){
+ .landing-v3 .wrap{width:calc(100% - 28px)}
+ .landing-v3 .header .nav{align-items:stretch;gap:5px;padding:8px 0 4px}
+ .landing-v3 .header .logo{min-height:37px;align-self:flex-start}
+ .landing-v3 .header .nav nav.site-nav{display:grid;gap:3px}
+ .landing-v3 .hero h1{font-size:clamp(39px,12.2vw,64px)}
+ .landing-v3 .hero .actions,.showcase .actions{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+ .landing-v3 .actions a,.brief-mobile .run a,.p-utilities .p-secondary{min-height:44px;touch-action:manipulation}
+ .landing-v3 .hero-facts{min-width:0}
+ .landing-v3 .hero-facts a{min-width:0}
+ .landing-v3 .hero-facts a span{overflow-wrap:anywhere}
+ .motor-controls:not([hidden]) button{min-height:44px;touch-action:manipulation}
+ .landing-v3 :is(input[type=range],#motor-angle),.present-mobile #limit{min-height:44px}
+ .showcase .show-chapters{position:static}
+ .showcase .show-chapters a{display:inline-flex;align-items:center;min-height:44px}
+ .showcase .show-control-deck .slider-row input{min-width:0}
+ .showcase .lab-layout > *, .showcase .plot, .showcase .show-run-readings{min-width:0}
+ .showcase .show-plot-actions button{min-height:44px;touch-action:manipulation}
+ .present-mobile .p-utilities .p-secondary{display:inline-flex;align-items:center}
+ .present-mobile .p-chart-scroll,.showcase .show-chart-scroll{overscroll-behavior-x:contain}
+ .present-mobile [data-phone-chart]:not([data-phone-detail]) #chart,
+ .showcase [data-phone-chart]:not([data-phone-detail]) #chart{width:100%;min-width:0}
+ .present-mobile [data-phone-chart][data-phone-detail] #chart,
+ .showcase [data-phone-chart][data-phone-detail] #chart{min-width:570px}
+ .present-mobile [data-phone-chart]:not([data-phone-detail]) #plot-content text,
+ .showcase [data-phone-chart]:not([data-phone-detail]) #plot-content text{font-size:20px!important}
+ .phone-chart-tools{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0 5px;color:#c4d5e3;font-size:12px}
+ .phone-chart-tools button{min-height:44px;flex-shrink:0;padding:5px 12px;border:1px solid #6d92a8;border-radius:6px;background:#223d52;color:#f3f7fb;font-size:13px;font-weight:700;touch-action:manipulation}
+ .phone-chart-tools button[aria-pressed=true]{background:#b9efda;color:#143b35;border-color:#b9efda}
+ .phone-chart-tools:has(button:not([hidden])) + .p-small-hint{display:none}
+ .present-mobile .p-nav .p-back{min-height:44px;display:inline-flex;align-items:center}
+ .brief-mobile .run a{display:inline-flex;align-items:center}
+}
+@media screen and (max-width:355px){
+ .present-mobile .p-phases{grid-template-columns:minmax(0,1fr)}
+ .present-mobile .p-phases button{flex-direction:row;align-items:center;gap:10px}
+ .present-mobile .p-director-head{flex-wrap:wrap}
+}
+@media print,screen and (min-width:601px){.phone-chart-tools{display:none}}

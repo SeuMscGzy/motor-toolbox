@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>参赛演示：速度环为什么刹不住？ · 电机百宝箱</title>
+<meta name="description" content="现场跑通电机控制研发流程：理解积分饱和，查看代码，改变输出限幅并导出复核证据。">
+<link rel="icon" href="./mark.svg" type="image/svg+xml"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./showcase.css">
+<script defer src="./app.js"></script><script defer src="./showcase.js"></script><link rel="stylesheet" href="./mobile.css"><script defer src="./phone-charts.js"></script><link rel="stylesheet" href="./entry-desktop.css"><link rel="stylesheet" href="./nav.css"><script defer src="./desktop.js"></script></head>
+<body class="landing-v3 showcase" id="top">
+<a class="skip" href="#main">跳到正文</a>
+<header class="header site-shell" data-site="./"><div class="wrap nav">
+<a class="logo" href="./index.html" aria-label="电机百宝箱首页"><img src="./mark.svg" width="36" height="36" alt=""><span>电机百宝箱<small>MOTOR TOOLBOX</small></span></a>
+<nav class="site-nav" aria-label="主导航"><a href="./guide/learn.html" aria-current="location">原理学习</a><a href="./guide/implement.html">具体实施</a><a href="./guide/diagnose.html">分析工具</a></nav>
+<div class="site-actions">
+<button type="button" class="site-find" aria-label="站内搜索" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.2"/><path d="m16 16 5 5"/></svg>搜索<kbd>Ctrl K</kbd></button>
+<a class="ask-top" href="./assistant.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 3v-3a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2z"/><path d="M8 9h8m-8 4h5"/></svg>问百宝箱</a>
+</div></div></header>
+<main id="main">
+<section class="show-hero">
+<div class="wrap"><div class="show-edition"><p class="eyebrow"><i></i> MOTOR TOOLBOX / 工程验证案例</p><span>CASE 01 · 约 2 分钟 · 浏览器演示</span></div>
+<div class="show-top"><div>
+<h1>给定已经降了，<br><em>转速为何迟迟不降？</em></h1>
+<p class="show-lede">在基准工况下，速度给定在第 4 秒从 0.96 降到 0.32。此时两台虚拟电机的转速完全相同，一台随即减速，另一台却仍在加速。差别来自下降沿以前积下的误差。</p>
+
+<div class="actions"><a class="button primary" href="#run">开始现场演示 <span aria-hidden="true">↓</span></a></div></div>
+<figure class="cover-scope"><figcaption><span>REFERENCE / 基准快照</span><b>速度环 · 限幅对照</b></figcaption>
+<svg viewBox="0 0 360 170" role="img" aria-label="默认限幅 0.65 的两种速度响应，给定下降后普通 PI 回落较慢"><defs><pattern id="scope-grid" width="32" height="22" patternUnits="userSpaceOnUse"><path d="M32 0H0V22" fill="none" stroke="#354858" stroke-width=".8"/></pattern></defs><rect x="20" y="24" width="320" height="119" fill="url(#scope-grid)"/><rect x="148" y="24" width="64" height="119" fill="#87e5cc" opacity=".11"/><path d="M20 37.4H148V107.8H340" fill="none" stroke="#c9d7df" stroke-dasharray="5 4"/><path d="M20.0,143.0 L23.2,132.2 L26.4,123.0 L29.6,115.2 L32.8,108.6 L36.0,103.0 L39.2,98.2 L42.4,94.2 L45.6,90.8 L48.8,87.8 L52.0,85.4 L55.2,83.3 L58.4,81.5 L61.6,80.0 L64.8,78.7 L68.0,77.6 L71.2,76.7 L74.4,75.9 L77.6,75.2 L80.8,74.7 L84.0,74.2 L87.2,73.8 L90.4,73.4 L93.6,73.1 L96.8,72.9 L100.0,72.7 L103.2,72.5 L106.4,72.4 L109.6,72.2 L112.8,72.1 L116.0,72.0 L119.2,71.9 L122.4,71.9 L125.6,71.8 L128.8,71.8 L132.0,71.7 L135.2,71.7 L138.4,71.7 L141.6,71.6 L144.8,71.6 L148.0,71.6 L151.2,71.6 L154.4,71.6 L157.6,71.6 L160.8,71.6 L164.0,71.5 L167.2,71.5 L170.4,71.5 L173.6,71.5 L176.8,71.5 L180.0,71.5 L183.2,71.5 L186.4,71.5 L189.6,71.5 L192.8,71.5 L196.0,71.5 L199.2,71.5 L202.4,71.5 L205.6,71.5 L208.8,71.5 L212.0,71.5 L215.2,71.5 L218.4,71.5 L221.6,71.5 L224.8,71.7 L228.0,72.5 L231.2,73.7 L234.4,75.1 L237.6,76.6 L240.8,78.1 L244.0,79.6 L247.2,81.0 L250.4,82.4 L253.6,83.7 L256.8,85.0 L260.0,86.2 L263.2,87.3 L266.4,88.4 L269.6,89.4 L272.8,90.4 L276.0,91.3 L279.2,92.2 L282.4,93.0 L285.6,93.8 L288.8,94.5 L292.0,95.2 L295.2,95.9 L298.4,96.5 L301.6,97.1 L304.8,97.7 L308.0,98.2 L311.2,98.7 L314.4,99.2 L317.6,99.6 L320.8,100.1 L324.0,100.5 L327.2,100.9 L330.4,101.2 L333.6,101.6 L336.8,101.9 L340.0,102.2" fill="none" stroke="#ffae83" stroke-width="3"/><path d="M20.0,143.0 L23.2,132.2 L26.4,123.0 L29.6,115.2 L32.8,108.6 L36.0,103.0 L39.2,98.2 L42.4,94.2 L45.6,90.8 L48.8,87.8 L52.0,85.4 L55.2,83.3 L58.4,81.5 L61.6,80.0 L64.8,78.7 L68.0,77.6 L71.2,76.7 L74.4,75.9 L77.6,75.2 L80.8,74.7 L84.0,74.2 L87.2,73.8 L90.4,73.4 L93.6,73.1 L96.8,72.9 L100.0,72.7 L103.2,72.5 L106.4,72.4 L109.6,72.2 L112.8,72.1 L116.0,72.0 L119.2,71.9 L122.4,71.9 L125.6,71.8 L128.8,71.8 L132.0,71.7 L135.2,71.7 L138.4,71.7 L141.6,71.6 L144.8,71.6 L148.0,71.6 L151.2,91.8 L154.4,103.8 L157.6,110.7 L160.8,114.5 L164.0,116.5 L167.2,117.4 L170.4,117.7 L173.6,117.7 L176.8,117.5 L180.0,117.1 L183.2,116.8 L186.4,116.3 L189.6,115.9 L192.8,115.5 L196.0,115.1 L199.2,114.7 L202.4,114.4 L205.6,114.0 L208.8,113.7 L212.0,113.4 L215.2,113.1 L218.4,112.8 L221.6,112.6 L224.8,112.3 L228.0,112.1 L231.2,111.9 L234.4,111.6 L237.6,111.4 L240.8,111.2 L244.0,111.1 L247.2,110.9 L250.4,110.7 L253.6,110.6 L256.8,110.4 L260.0,110.3 L263.2,110.2 L266.4,110.0 L269.6,109.9 L272.8,109.8 L276.0,109.7 L279.2,109.6 L282.4,109.5 L285.6,109.4 L288.8,109.3 L292.0,109.3 L295.2,109.2 L298.4,109.1 L301.6,109.0 L304.8,109.0 L308.0,108.9 L311.2,108.8 L314.4,108.8 L317.6,108.7 L320.8,108.7 L324.0,108.6 L327.2,108.6 L330.4,108.6 L333.6,108.5 L336.8,108.5 L340.0,108.4" fill="none" stroke="#75c8ff" stroke-width="3"/><g fill="#bccbd8" font-size="10"><text x="20" y="160">0 s</text><text x="146" y="160">4 s</text><text x="208" y="160">6 s</text><text x="320" y="160">10 s</text></g></svg>
+<div class="cover-readings"><span>普通 PI<b>0.659</b></span><span>条件积分<b>0.156</b></span></div><small>固定基准快照 · 限幅 ±0.65 · 4–6 s IAE（p.u.·s）<br>此处不随控件变化；下方工作台显示当前计算结果。</small></figure></div></div>
+<div class="wrap"><div class="show-route-title"><b>速度阶跃对照：三步读图</b><span>提出问题 / 控制变量 / 留下证据</span></div><ol class="show-timeline" aria-label="约两分钟演示流程">
+<li><span>00:00–00:40</span><b>提出可验证的假设</b><p>回落慢，是否因为饱和期间积分仍在累积？</p></li>
+<li><span>00:40–01:20</span><b>放宽限幅，在同档内比较</b><p>保持同一档的模型、增益与给定不变。先看 4.00 s 两组转速是否相等，再看 4.02 s 是否分开。</p></li>
+<li><span>01:20–02:00</span><b>记录限幅、误差和波形</b><p>对照 4–6 s 的 IAE，再导出当前工况 CSV。</p></li>
+</ol></div></section>
+<details class="show-chapters"><summary class="wrap">跳到案例的某一段</summary><nav class="wrap" aria-label="案例章节"><a href="#run">交互对照</a><a href="#evidence">观察证据</a><a href="#reproduce">复现结果</a><a href="#scope">适用条件</a></nav></details>
+<section class="lab section show-bench" id="run"><div class="wrap">
+<p class="eyebrow"><i></i> 01 / INTERACTIVE EXPERIMENT</p>
+<div class="section-heading"><div><h2>相同输入，两种积分规则</h2><p class="show-bench-intro">每次调整限幅，两组结果都用同一套设定重新计算。</p></div><a class="show-present-link" href="./present.html">投影模式 <span aria-hidden="true">↗</span></a></div>
+<details class="show-speaker"><summary>演示者提示 · 两分钟讲解路线</summary><ol><li><b>先指出问题：</b>高给定持续触限，普通积分累积。这里只验证这一种机制，不宣称已诊断真实电机。</li><li><b>再说明对照：</b>保留模型与增益，只改积分策略。指向图中 4 s 下降沿和 4–6 s 浅色统计区域。</li><li><b>最后现场操作：</b>先选择 0.65，再选择 0.85，比较两组 IAE。导出 CSV，说明原始数值可以独立复算；更低的 IAE 只描述该窗口。</li></ol><p>键盘：Tab 移至预设按钮，Enter 切换；滑块用方向键微调。计算在浏览器内完成，无需连接硬件。</p></details>
+<div class="lab-layout">
+<div class="lab-story"><div class="compare-principle"><h3>下降沿前后，积分器记住了什么？</h3><p>在给定较高的前四秒，控制器想施加的输出超过了执行器的上限。普通 PI 每隔 20 ms 仍将正误差计入积分。给定突然降低时，比例项立即变负，先前积下的正积分却会抵消这次变化，推迟输出回落。条件积分会暂停那些加深饱和的更新，因此能更早响应下降沿。</p><p id="case-live-samples" aria-live="polite"></p></div><details class="compare-notes"><summary>程序更新顺序、模型参数与复核提示</summary><div class="steps" role="group" aria-label="查看案例环节"><button class="step" type="button" aria-pressed="true" data-step="0"><b>01</b> 理论</button><button class="step" type="button" aria-pressed="false" data-step="1"><b>02</b> 实现</button><button class="step" type="button" aria-pressed="false" data-step="2"><b>03</b> 验证</button></div>
+<div class="story" id="story" aria-live="polite"><p class="eyebrow">THEORY / 01</p><h3>输出受限，积分是否仍在增长？</h3><p>正误差把控制输出推到上限后，普通 PI 仍逐拍累加误差。给定下降时，即使比例项已变负，先前积累的积分仍可能使输出保持正饱和。</p></div>
+<aside class="step-note"><b data-note-label>看哪里</b><p data-note-text>先看前 4 秒。给定保持在 0.96，执行器已到输出上限。此时继续累加积分，转速也只能向当前限幅所允许的水平靠近。</p></aside><details class="show-compare"><summary>模型、增益与初值</summary><p>两组均使用一阶模型，时间常数为 0.62 s，计算步长为 20 ms，初始转速和积分均为 0。比例增益均为 2.4，积分增益均为 1.65 s⁻¹。给定在 4 s 时由 0.96 降到 0.32，转速与输出均为归一化量。</p><a href="./guide/pi.html">查看算法、接口和验证要求 ↗</a></details>
+</details><div class="show-evidence" id="evidence" hidden data-show-evidence>
+<div><h3>下降后 2 秒，偏离新给定有多大？</h3><p>对图中 4–6 s 阴影区域，把每次采样的转速误差取绝对值，再用梯形求和得到 IAE。两组使用同一时间窗，单位为 p.u.·s。<a href="./guide/experiment.html#steps">查看累计误差怎么算</a></p></div>
+<div class="show-stat plain"><span>普通 PI</span><strong data-iae="plain">—</strong><small>IAE · p.u.·s <span>4–6 s 窗口</span></small></div>
+<div class="show-stat aw"><span>PI + 条件积分</span><strong data-iae="aw">—</strong><small>IAE · p.u.·s <span>4–6 s 窗口</span></small></div>
+</div></div>
+<figure class="plot"><div class="plot-bar"><strong>归一化转速响应</strong><span>合成模型 · 非台架数据</span></div><div class="show-control-deck"><p class="show-control-label">对称输出限幅</p><div class="slider-row"><label for="limit">控制输出上限</label><input type="range" id="limit" min="45" max="90" value="65" step="1" aria-describedby="limit-help"><output id="maxvalue" for="limit">0.65</output></div><p class="show-control-help" id="limit-help">限幅 ±uₘₐₓ 表示可施加的最大正、负输出。左右方向键每次调整 0.01。</p>
+<div class="show-plot-actions" hidden data-show-actions><button type="button" data-limit-value="65">演示工况 · 0.65</button><button type="button" data-limit-value="85">放宽限幅 · 0.85</button><button type="button" data-export-compare>导出对照 CSV ↓</button></div>
+</div><div class="plot-key"><span class="plain">普通 PI</span><span class="aw">PI + 条件积分</span><span class="ref">给定</span></div>
+<p class="show-chart-guide"><span><b>01</b> 4 s：给定从 0.96 降到 0.32</span><span><b>02</b> 4–6 s：比较累计偏差</span></p>
+<div class="show-chart-scroll" id="phone-chart-viewport" tabindex="0" role="region" aria-label="转速与时间，点击曲线区选择采样时刻，方向键逐点移动"><svg id="chart" viewBox="0 0 620 287" role="img" aria-labelledby="chart-title chart-desc"><title id="chart-title">速度环对照波形</title><desc id="chart-desc">普通 PI 与带条件积分的 PI，在相同控制输出上限下的归一化转速响应。给定在四秒时下降。阴影标记四至六秒的误差积分统计窗口。</desc><g class="show-chart-annotation" aria-hidden="true"><rect x="270" y="38" width="107" height="202" fill="#77ead0" opacity="0.07"/><line x1="270" x2="270" y1="30" y2="240" stroke="#77ead0" stroke-dasharray="3 5"/><text x="56" y="22">归一化转速 / p.u.</text><text x="323.5" y="22" text-anchor="middle" class="show-window-label">IAE · 4–6 s</text></g><g id="plot-content"></g><g id="probe-marker" aria-hidden="true"></g></svg></div>
+<div class="phone-chart-tools" hidden><span id="phone-chart-status" aria-live="polite">全图模式：一屏查看整条波形。</span><button type="button" hidden data-phone-chart-toggle aria-controls="phone-chart-viewport" aria-describedby="phone-chart-status" aria-pressed="false">放大刻度</button></div><details class="probe" data-probe hidden><summary>逐点读数 · 对照同一时刻的转速</summary><div><label for="sample-time">采样时刻 <output id="sample-clock" for="sample-time">4.00 s</output></label><input id="sample-time" type="range" min="0" max="500" step="1" value="200"><p id="sample-readout"></p></div></details>
+<figcaption>点击曲线区定位采样时刻，左右方向键每次移动 20 ms。在 4.00 s 读两组转速，再前进一拍，看哪一条开始回落。</figcaption></figure>
+</div>
+
+<p class="show-result-summary" data-result-summary role="status" aria-live="polite" hidden></p>
+<p class="show-metric-caveat">该指标不区分高于还是低于给定。条件积分在基准工况也会下冲；较小的窗口误差不代表没有下冲，更不能推断全程稳定时间或实机性能。数值来自固定步长离线积分，不含噪声、负载扰动、延迟和饱和磁路。</p>
+<noscript><p>交互曲线、对照指标和 CSV 导出需要 JavaScript；仍可打开工程手册查看公式和实现。</p></noscript>
+</div></section>
+<section class="wrap section show-output" id="reproduce"><div class="section-heading"><div><p class="eyebrow"><i></i> 03 / REPRODUCIBLE OUTPUT</p><h2>复现浏览器中的 501 个采样点</h2></div><p>下载专用源码与当前限幅的 CSV。先比对每个采样点，再复算第 4 至 6 秒的窗口指标。</p></div>
+<div class="show-deliverables">
+<article><span>01 / TRACE</span><h3>本例的积分更新规则</h3><p>输出碰到上限时，暂停会使输出继续增大的积分增量。误差换向、积分有助于退回限幅区间时，恢复更新。下面的专用源码复现本页速度环，采用相同初值和给定。</p><a href="./guide/pi.html#steps">对照条件积分与回算原理 ↗</a></article>
+<article><h3>代码案例</h3><p><a href="./guide/implement.html#code-pi-compare">查看 C99 / Python 源码与校验命令 →</a></p></article>
+<article><span>03 / VERIFY</span><h3>可追溯波形</h3><p>本页导出的 CSV 附有输出上限、两种响应和给定。可导入波形工作台，勾选三路转速做对照。</p><a href="./analysis/index.html">打开波形工作台 ↗</a></article>
+</div>
+<details class="show-reproduce"><summary>逐拍核对：为什么 4.00 s 读数相同，4.02 s 却不同？</summary><p><b>固定基准：±0.65，以下数字不随滑块更新。</b> 在 4.00 s 给定突降的瞬间，两组转速都约为 0.6491 p.u.。转速是对象状态，不会因为设定值跳变而立即跳变。先看本拍指令，再看下一拍的转速。</p><ol><li><b>普通积分：</b>此时积分项约为 2.7100；比例项约为 2.4 × (0.32 − 0.6491) = −0.7898。相加仍为 +1.9202，因此执行器实际得到 +0.65，而不是负指令。</li><li><b>条件积分：</b>此前正误差会使正饱和加深，因此没有累加积分。此时未限幅指令约 −0.7898，执行器实际得到 −0.65。</li><li><b>核对下一拍：</b>展开“逐点读数”，在基准限幅下选 4.02 s：两组转速分别约 0.649 和 0.607 p.u.。这是上一次指令作用 20 ms 的结果，不是同一时刻的瞬时跳变。</li></ol><p>CSV 仅导出给定、转速、限幅和时间；上述积分状态与指令根据专用源码重算，不是 CSV 中实测或直接导出的通道。</p></details>
+<details class="show-reproduce"><summary>用导出的 CSV 独立复算窗口误差</summary><p>在同一列中截取 4.00–6.00 s（含两端，共 101 个采样点、100 个间隔）。对每个点求该列转速与给定 0.32 之差的绝对值。每对相邻误差取平均，乘两点相隔的 0.02 s，将 100 项相加；再对另一列重复计算。限幅 ±0.65 时，保留三位小数得到 0.659 与 0.156 p.u.·s。</p><p>如果对不上，先排查：是否用了 0–10 s 全段？是否把误差先求和才取绝对值？是否数了 101 个间隔？网页显示保留三位小数，导出的转速保留八位，不应拿逐点舍入到三位的读数做逐字节比较。</p></details>
+
+</section>
+<section class="show-roadmap" id="scope"><div class="wrap section"><p class="eyebrow"><i></i> 04 / PRODUCT SCOPE</p><div class="section-heading"><h2>怎样把这个结果与台架记录对上</h2></div>
+<div class="show-scope">
+<article><h3>为什么网页和源码应得到同一个数？</h3><p>二者从零转速和零积分起步，使用相同的 20 ms 步长。给定、限幅和更新顺序一致时，导出的 501 个点也能逐个核对。</p></article>
+<article><h3>台架上也回落慢，该看哪些量？</h3><p>在同一时间轴上对齐给定、转速、未限幅指令和实际输出。若误差已反向而指令仍超出同侧限幅，再检查积分状态。若输出已反向，则核对机械惯量、负载与反馈延迟。</p></article>
+</div></div></section>
+<p class="wrap next-lab"><a href="./lab/control-design.html">继续学习 · 从速度响应到控制器设计 →</a></p></main>
+<footer><div class="wrap foot"><div><a class="logo" href="./index.html"><img src="./mark.svg" width="34" height="34" alt=""><span>电机百宝箱<small>MOTOR TOOLBOX</small></span></a><p>竞赛展示原型 · 不控制真实设备</p></div><div><a href="./index.html">返回首页 ↗</a><a href="#top">回到顶部 ↑</a></div></div></footer>
+</body></html>

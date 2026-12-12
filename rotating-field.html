@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>三相电流怎样建立旋转磁场 · 电机百宝箱</title>
+<meta name="description" content="从器件选型、测量与保护到控制实现和复测，按工程阶段查电机手册、交互实验和可复算记录。">
+<meta name="theme-color" content="#121e33">
+<link rel="icon" href="./mark.svg" type="image/svg+xml"><link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./contest-home.css"><link rel="stylesheet" href="./motor-cover.css"><link rel="stylesheet" href="./home-atlas.css"><link rel="stylesheet" href="./contest-edition.css"><script defer src="./motor-cover.js"></script><link rel="stylesheet" href="./mobile.css"><link rel="stylesheet" href="./guide/weave.css"><link rel="stylesheet" href="./guide/lesson.css"><script defer src="./guide/lesson.js"></script><link rel="stylesheet" href="./entry-desktop.css"><link rel="stylesheet" href="./nav.css"><script defer src="./desktop.js"></script></head>
+<body id="top" class="landing-v3 toolbox-home">
+<a class="skip" href="#main">跳到正文</a>
+<header class="header site-shell" data-site="./"><div class="wrap nav">
+<a class="logo" href="./index.html" aria-label="电机百宝箱首页"><img src="./mark.svg" width="36" height="36" alt=""><span>电机百宝箱<small>MOTOR TOOLBOX</small></span></a>
+<nav class="site-nav" aria-label="主导航"><a href="./guide/learn.html" aria-current="location">原理学习</a><a href="./guide/implement.html">具体实施</a><a href="./guide/diagnose.html">分析工具</a></nav>
+<div class="site-actions">
+<button type="button" class="site-find" aria-label="站内搜索" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.2"/><path d="m16 16 5 5"/></svg>搜索<kbd>Ctrl K</kbd></button>
+<a class="ask-top" href="./assistant.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 3v-3a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2z"/><path d="M8 9h8m-8 4h5"/></svg>问百宝箱</a>
+</div></div></header>
+<main id="main">
+<section class="hero-shell" aria-label="电机百宝箱概览"><div class="hero wrap">
+<div class="hero-copy">
+<h1>三相电流怎样建立旋转磁场</h1>
+<p class="lede">拨动电角度，沿同一条游标对照三相绕组电流和气隙磁场方向。</p>
+<div class="actions"><a class="button primary" href="./guide/machine-comparison.html">阅读两种电机如何产生转矩 →</a></div>
+
+
+</div>
+<figure class="hero-art motor-hero" aria-labelledby="motor-caption">
+<div class="motor-card" id="motor-cover">
+<div class="motor-head"><div><strong>永磁同步电机</strong></div></div>
+<svg class="motor-drawing" viewBox="0 0 620 394" role="img" aria-labelledby="motor-title motor-desc">
+<title id="motor-title">双极永磁同步电机剖面</title><desc id="motor-desc">三相绕组位于定子上。绕组高亮随相电流大小变化；金色直箭头表示定子合成磁场的瞬时方向；青蓝弧箭头表示从本视角观察的顺时针转向。两者同一角度时基，图中转子的 N 极固定落后磁场方向 20 电角度，仅作示意。</desc>
+<defs>
+<radialGradient id="motor-halo"><stop stop-color="#284b74" stop-opacity=".75"/><stop offset="1" stop-color="#101b32" stop-opacity="0"/></radialGradient>
+<linearGradient id="motor-steel" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#556882"/><stop offset=".45" stop-color="#223651"/><stop offset="1" stop-color="#101b31"/></linearGradient>
+<linearGradient id="motor-rotor-fill" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#748aa0"/><stop offset=".45" stop-color="#344663"/><stop offset="1" stop-color="#1c2b44"/></linearGradient>
+<linearGradient id="motor-n"><stop stop-color="#ae5e45"/><stop offset="1" stop-color="#ffba81"/></linearGradient>
+<linearGradient id="motor-s"><stop stop-color="#70caff"/><stop offset="1" stop-color="#3167a9"/></linearGradient>
+<pattern id="motor-grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#84aad2" stroke-opacity=".1"/></pattern>
+<marker id="motor-field-tip" viewBox="0 0 22 20" refX="20" refY="10" markerWidth="22" markerHeight="20" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1l19 9-19 9 4-9z" fill="#ffe4a2" stroke="#16243a" stroke-width="1.5" stroke-linejoin="round"/></marker>
+<marker id="motor-turn-tip" viewBox="0 0 18 16" refX="15" refY="8" markerWidth="18" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1l14 7-14 7 3-7z" fill="#75e8ed" stroke="#16243a" stroke-width="1.3" stroke-linejoin="round"/></marker>
+<g id="motor-tooth"><path d="M110-19H143V19H110l-7-7v-24z" fill="url(#motor-steel)" stroke="#90a5bb" stroke-opacity=".49"/><path d="M108-10h28M108 10h28" stroke="#a6bbce" stroke-opacity=".25"/></g>
+<g id="motor-coil"><rect x="109" y="-27" width="34" height="13" rx="5"/><rect x="109" y="14" width="34" height="13" rx="5"/><path d="M115-24v7m5-7v7m5-7v7m5-7v7m5-7v7m-20 34v7m5-7v7m5-7v7m5-7v7m5-7v7" stroke="#131e33" stroke-opacity=".55" stroke-width="1.6"/></g>
+</defs>
+<rect width="620" height="394" fill="url(#motor-grid)"/><ellipse cx="310" cy="197" rx="284" ry="193" fill="url(#motor-halo)"/>
+<g transform="translate(310 197)">
+<path d="M-268 0H268M0-188v376" stroke="#7993b7" stroke-opacity=".35" stroke-dasharray="4 7"/>
+<circle r="179" fill="none" stroke="#668bb9" stroke-opacity=".48" stroke-dasharray="3 5"/>
+<g class="motor-turn" aria-hidden="true">
+  <path d="M-180 0A180 180 0 0 1-7-179.86" fill="none" stroke="#11213a" stroke-width="8" stroke-linecap="round"/>
+  <path d="M-180 0A180 180 0 0 1-7-179.86" fill="none" stroke="#75e8ed" stroke-width="3.1" stroke-linecap="round" marker-end="url(#motor-turn-tip)"/>
+</g><circle r="155" fill="#0b152a" stroke="#7d98ba" stroke-width="1.4"/><circle r="150" fill="none" stroke="url(#motor-steel)" stroke-width="8"/><circle r="141" fill="none" stroke="#405777" stroke-width="1.5"/>
+<g aria-hidden="true"><g transform="rotate(0)"><use href="#motor-coil" fill="#fdaa76" opacity="0.88" data-motor-phase="0"/><use href="#motor-tooth"/></g>
+<g transform="rotate(30)"><use href="#motor-tooth"/><circle cx="147" cy="0" r="3" fill="#8ea9c4" stroke="#253c56"/></g>
+<g transform="rotate(60)"><use href="#motor-coil" fill="#bba8ff" opacity="0.91" data-motor-phase="2"/><use href="#motor-tooth"/></g>
+<g transform="rotate(90)"><use href="#motor-tooth"/><circle cx="147" cy="0" r="3" fill="#8ea9c4" stroke="#253c56"/></g>
+<g transform="rotate(120)"><use href="#motor-coil" fill="#6be5e9" opacity="0.25" data-motor-phase="1"/><use href="#motor-tooth"/></g>
+<g transform="rotate(150)"><use href="#motor-tooth"/><circle cx="147" cy="0" r="3" fill="#8ea9c4" stroke="#253c56"/></g>
+<g transform="rotate(180)"><use href="#motor-coil" fill="#fdaa76" opacity="0.88" data-motor-phase="0"/><use href="#motor-tooth"/></g>
+<g transform="rotate(210)"><use href="#motor-tooth"/><circle cx="147" cy="0" r="3" fill="#8ea9c4" stroke="#253c56"/></g>
+<g transform="rotate(240)"><use href="#motor-coil" fill="#bba8ff" opacity="0.91" data-motor-phase="2"/><use href="#motor-tooth"/></g>
+<g transform="rotate(270)"><use href="#motor-tooth"/><circle cx="147" cy="0" r="3" fill="#8ea9c4" stroke="#253c56"/></g>
+<g transform="rotate(300)"><use href="#motor-coil" fill="#6be5e9" opacity="0.25" data-motor-phase="1"/><use href="#motor-tooth"/></g>
+<g transform="rotate(330)"><use href="#motor-tooth"/><circle cx="147" cy="0" r="3" fill="#8ea9c4" stroke="#253c56"/></g></g>
+<circle r="96" fill="none" stroke="#7893b5" stroke-opacity=".55" stroke-dasharray="2 6"/>
+<g data-motor-rotor transform="rotate(12)">
+<circle r="78" fill="url(#motor-rotor-fill)" stroke="#96afc5" stroke-width="1.4"/><circle r="71" fill="none" stroke="#a2bad1" stroke-opacity=".33"/><circle r="37" fill="#17253b" stroke="#8ca2b6" stroke-opacity=".6"/>
+<path d="M38-49A62 62 0 0 1 38 49L31 38a49 49 0 0 0 0-76z" fill="url(#motor-n)" stroke="#ffa972"/>
+<path d="M-38 49A62 62 0 0 1-38-49l7 11a49 49 0 0 0 0 76z" fill="url(#motor-s)" stroke="#76bffa"/>
+<path d="M-30 0H30" stroke="#a5bed9" stroke-opacity=".75" stroke-dasharray="3 4"/>
+<circle r="16" fill="#95abc3" stroke="#c4d4e4"/><circle r="10" fill="#17253b"/><path d="M-5-15h10v5H-5z" fill="#4f6786"/>
+</g>
+<g data-motor-field transform="rotate(32)" fill="none" aria-hidden="true">
+  <path data-motor-gap-rays d="M82.69 -30.10L119.34 -43.44M114 0H127" stroke="#e4b8ff" stroke-width="1.7" stroke-dasharray="3 4"/>
+  <path data-motor-gap d="M119.34 -43.44A127 127 0 0 1 127 0" stroke="#e4b8ff" stroke-width="3" stroke-linecap="round"/>
+  <path d="M-94 0H-24" stroke="#ffe4a2" stroke-width="1.9" stroke-opacity=".65" stroke-dasharray="4 5"/>
+  <path d="M21 0H108" stroke="#111a2d" stroke-width="9" stroke-linecap="round"/>
+  <path d="M21 0H111" stroke="#ffe4a2" stroke-width="4.3" stroke-linecap="round" marker-end="url(#motor-field-tip)"/>
+</g>
+<g class="motor-poles" aria-hidden="true" fill="#111d34" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="800"><text data-motor-n x="55" y="12">N</text><text data-motor-s x="-55" y="-12">S</text></g>
+</g>
+<g class="motor-callouts" aria-hidden="true" font-family="system-ui,sans-serif" font-size="15" fill="#cad9ed">
+<path d="M84 77h70l29 37 M536 289h-81l-78-59" fill="none" stroke="#7794b8"/><circle cx="183" cy="114" r="3" fill="#b4cbe4"/><circle cx="377" cy="230" r="3" fill="#b4cbe4"/>
+<text x="83" y="64">定子</text><text x="535" y="312" text-anchor="end">转子</text>
+</g>
+</svg>
+<div class="motor-telemetry">
+<div class="motor-phase-values"><span class="motor-panel-title">三相电流 <small>归一化</small></span><div>
+<span style="--phase:#fdaa76"><b>A</b><span data-current="0">+0.85</span></span>
+<span style="--phase:#6be5e9"><b>B</b><span data-current="1">+0.03</span></span>
+<span style="--phase:#bba8ff"><b>C</b><span data-current="2">−0.88</span></span></div></div>
+<svg class="motor-signal" viewBox="0 0 200 67" role="img" aria-label="三相电流依次在 0、120、240 电角度达到正峰值。拖动波形游标或使用电角度滑块，可同步查看剖面与各相读数。">
+<path d="M8 10H192M8 44H192M8 10V48M69.33 8V48M130.67 8V48M192 10V48" fill="none" stroke="#668299" stroke-opacity=".6" stroke-width=".7" stroke-dasharray="2 2"/>
+<path d="M8 27H192" fill="none" stroke="#92a9bb" stroke-width=".85"/>
+<g fill="#cbdde3" font-family="system-ui,sans-serif" font-size="10"><text x="8" y="63">0°</text><text x="69.33" y="63" text-anchor="middle">120°</text><text x="130.67" y="63" text-anchor="middle">240°</text><text x="192" y="63" text-anchor="end">360°</text></g>
+<g fill="none" stroke-width="1.5" stroke-linejoin="round"><path d="M8.0 10.0 L9.5 10.0 L11.1 10.1 L12.6 10.2 L14.1 10.4 L15.7 10.6 L17.2 10.8 L18.7 11.1 L20.3 11.5 L21.8 11.9 L23.3 12.3 L24.9 12.7 L26.4 13.2 L27.9 13.8 L29.5 14.4 L31.0 15.0 L32.5 15.6 L34.1 16.3 L35.6 17.0 L37.1 17.7 L38.7 18.5 L40.2 19.3 L41.7 20.1 L43.3 20.9 L44.8 21.7 L46.3 22.6 L47.9 23.5 L49.4 24.3 L50.9 25.2 L52.5 26.1 L54.0 27.0 L55.5 27.9 L57.1 28.8 L58.6 29.7 L60.1 30.5 L61.7 31.4 L63.2 32.3 L64.7 33.1 L66.3 33.9 L67.8 34.7 L69.3 35.5 L70.9 36.3 L72.4 37.0 L73.9 37.7 L75.5 38.4 L77.0 39.0 L78.5 39.6 L80.1 40.2 L81.6 40.8 L83.1 41.3 L84.7 41.7 L86.2 42.1 L87.7 42.5 L89.3 42.9 L90.8 43.2 L92.3 43.4 L93.9 43.6 L95.4 43.8 L96.9 43.9 L98.5 44.0 L100.0 44.0 L101.5 44.0 L103.1 43.9 L104.6 43.8 L106.1 43.6 L107.7 43.4 L109.2 43.2 L110.7 42.9 L112.3 42.5 L113.8 42.1 L115.3 41.7 L116.9 41.3 L118.4 40.8 L119.9 40.2 L121.5 39.6 L123.0 39.0 L124.5 38.4 L126.1 37.7 L127.6 37.0 L129.1 36.3 L130.7 35.5 L132.2 34.7 L133.7 33.9 L135.3 33.1 L136.8 32.3 L138.3 31.4 L139.9 30.5 L141.4 29.7 L142.9 28.8 L144.5 27.9 L146.0 27.0 L147.5 26.1 L149.1 25.2 L150.6 24.3 L152.1 23.5 L153.7 22.6 L155.2 21.7 L156.7 20.9 L158.3 20.1 L159.8 19.3 L161.3 18.5 L162.9 17.7 L164.4 17.0 L165.9 16.3 L167.5 15.6 L169.0 15.0 L170.5 14.4 L172.1 13.8 L173.6 13.2 L175.1 12.7 L176.7 12.3 L178.2 11.9 L179.7 11.5 L181.3 11.1 L182.8 10.8 L184.3 10.6 L185.9 10.4 L187.4 10.2 L188.9 10.1 L190.5 10.0 L192.0 10.0" stroke="#fdaa76"/>
+<path d="M8.0 35.5 L9.5 34.7 L11.1 33.9 L12.6 33.1 L14.1 32.3 L15.7 31.4 L17.2 30.5 L18.7 29.7 L20.3 28.8 L21.8 27.9 L23.3 27.0 L24.9 26.1 L26.4 25.2 L27.9 24.3 L29.5 23.5 L31.0 22.6 L32.5 21.7 L34.1 20.9 L35.6 20.1 L37.1 19.3 L38.7 18.5 L40.2 17.7 L41.7 17.0 L43.3 16.3 L44.8 15.6 L46.3 15.0 L47.9 14.4 L49.4 13.8 L50.9 13.2 L52.5 12.7 L54.0 12.3 L55.5 11.9 L57.1 11.5 L58.6 11.1 L60.1 10.8 L61.7 10.6 L63.2 10.4 L64.7 10.2 L66.3 10.1 L67.8 10.0 L69.3 10.0 L70.9 10.0 L72.4 10.1 L73.9 10.2 L75.5 10.4 L77.0 10.6 L78.5 10.8 L80.1 11.1 L81.6 11.5 L83.1 11.9 L84.7 12.3 L86.2 12.7 L87.7 13.2 L89.3 13.8 L90.8 14.4 L92.3 15.0 L93.9 15.6 L95.4 16.3 L96.9 17.0 L98.5 17.7 L100.0 18.5 L101.5 19.3 L103.1 20.1 L104.6 20.9 L106.1 21.7 L107.7 22.6 L109.2 23.5 L110.7 24.3 L112.3 25.2 L113.8 26.1 L115.3 27.0 L116.9 27.9 L118.4 28.8 L119.9 29.7 L121.5 30.5 L123.0 31.4 L124.5 32.3 L126.1 33.1 L127.6 33.9 L129.1 34.7 L130.7 35.5 L132.2 36.3 L133.7 37.0 L135.3 37.7 L136.8 38.4 L138.3 39.0 L139.9 39.6 L141.4 40.2 L142.9 40.8 L144.5 41.3 L146.0 41.7 L147.5 42.1 L149.1 42.5 L150.6 42.9 L152.1 43.2 L153.7 43.4 L155.2 43.6 L156.7 43.8 L158.3 43.9 L159.8 44.0 L161.3 44.0 L162.9 44.0 L164.4 43.9 L165.9 43.8 L167.5 43.6 L169.0 43.4 L170.5 43.2 L172.1 42.9 L173.6 42.5 L175.1 42.1 L176.7 41.7 L178.2 41.3 L179.7 40.8 L181.3 40.2 L182.8 39.6 L184.3 39.0 L185.9 38.4 L187.4 37.7 L188.9 37.0 L190.5 36.3 L192.0 35.5" stroke="#6be5e9"/>
+<path d="M8.0 35.5 L9.5 36.3 L11.1 37.0 L12.6 37.7 L14.1 38.4 L15.7 39.0 L17.2 39.6 L18.7 40.2 L20.3 40.8 L21.8 41.3 L23.3 41.7 L24.9 42.1 L26.4 42.5 L27.9 42.9 L29.5 43.2 L31.0 43.4 L32.5 43.6 L34.1 43.8 L35.6 43.9 L37.1 44.0 L38.7 44.0 L40.2 44.0 L41.7 43.9 L43.3 43.8 L44.8 43.6 L46.3 43.4 L47.9 43.2 L49.4 42.9 L50.9 42.5 L52.5 42.1 L54.0 41.7 L55.5 41.3 L57.1 40.8 L58.6 40.2 L60.1 39.6 L61.7 39.0 L63.2 38.4 L64.7 37.7 L66.3 37.0 L67.8 36.3 L69.3 35.5 L70.9 34.7 L72.4 33.9 L73.9 33.1 L75.5 32.3 L77.0 31.4 L78.5 30.5 L80.1 29.7 L81.6 28.8 L83.1 27.9 L84.7 27.0 L86.2 26.1 L87.7 25.2 L89.3 24.3 L90.8 23.5 L92.3 22.6 L93.9 21.7 L95.4 20.9 L96.9 20.1 L98.5 19.3 L100.0 18.5 L101.5 17.7 L103.1 17.0 L104.6 16.3 L106.1 15.6 L107.7 15.0 L109.2 14.4 L110.7 13.8 L112.3 13.2 L113.8 12.7 L115.3 12.3 L116.9 11.9 L118.4 11.5 L119.9 11.1 L121.5 10.8 L123.0 10.6 L124.5 10.4 L126.1 10.2 L127.6 10.1 L129.1 10.0 L130.7 10.0 L132.2 10.0 L133.7 10.1 L135.3 10.2 L136.8 10.4 L138.3 10.6 L139.9 10.8 L141.4 11.1 L142.9 11.5 L144.5 11.9 L146.0 12.3 L147.5 12.7 L149.1 13.2 L150.6 13.8 L152.1 14.4 L153.7 15.0 L155.2 15.6 L156.7 16.3 L158.3 17.0 L159.8 17.7 L161.3 18.5 L162.9 19.3 L164.4 20.1 L165.9 20.9 L167.5 21.7 L169.0 22.6 L170.5 23.5 L172.1 24.3 L173.6 25.2 L175.1 26.1 L176.7 27.0 L178.2 27.9 L179.7 28.8 L181.3 29.7 L182.8 30.5 L184.3 31.4 L185.9 32.3 L187.4 33.1 L188.9 33.9 L190.5 34.7 L192.0 35.5" stroke="#bba8ff"/></g>
+<path data-motor-cursor d="M24.36 5v44" stroke="#e6effe" stroke-opacity=".9" stroke-width="1.1" stroke-dasharray="2 2"/>
+<g stroke="#101b30" stroke-width="1.2"><circle data-motor-dot="0" cx="24.36" cy="12.58" r="2.7" fill="#fdaa76"/><circle data-motor-dot="1" cx="24.36" cy="26.41" r="2.7" fill="#6be5e9"/><circle data-motor-dot="2" cx="24.36" cy="42.01" r="2.7" fill="#bba8ff"/></g>
+</svg>
+</div>
+<div class="motor-controls" hidden><button type="button" class="motor-toggle"><span data-motor-icon aria-hidden="true"></span><span data-motor-label>暂停</span></button><label for="motor-angle">电角度</label><input id="motor-angle" type="range" min="0" max="360" value="32" step="1" aria-label="电角度（度）"><span class="motor-reading" aria-hidden="true">032°</span></div>
+<details class="motor-extra"><summary>相位预设与慢放</summary><div class="motor-stops" hidden aria-label="定格对比三相电流"><span>定格看峰值</span><button type="button" data-motor-stop="0" aria-pressed="false">A 相 · 0°</button><button type="button" data-motor-stop="120" aria-pressed="false">B 相 · 120°</button><button type="button" data-motor-stop="240" aria-pressed="false">C 相 · 240°</button><button type="button" class="motor-toggle motor-slow" aria-pressed="false" title="以一半速度播放">慢放</button></div></details>
+</div>
+<figcaption id="motor-caption">
+<span>沿波形把游标从 0° 拖到 120°。起初 A 相电流达到正峰值，金色箭头指向右方；到了 120°，B 相接过正峰值，合成磁场也顺时针转过 120°。各相峰值均取 1。</span>
+<span class="motor-key-row"><span class="motor-key motor-field-key"><svg viewBox="0 0 24 14" aria-hidden="true"><path d="M2 7h15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="m14 2 8 5-8 5z" fill="currentColor"/></svg>合成磁场方向</span><span class="motor-key motor-turn-key"><svg viewBox="0 0 24 14" aria-hidden="true"><path d="M2 12A10 9 0 0 1 20 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="m15 6 8-2-2 8z" fill="currentColor"/></svg>顺时针转向</span><span class="motor-key motor-gap-key"><svg viewBox="0 0 24 14" aria-hidden="true"><path d="M3 12A16 16 0 0 1 21 3" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>磁场领先转子 20°（示意）</span></span>
+</figcaption>
+</figure>
+</div></section></main>
+</body></html>

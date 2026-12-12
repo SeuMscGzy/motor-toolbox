@@ -1,0 +1,281 @@
+.workbench-origin {
+  margin-block: 0.65rem 1rem;
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+.workbench-origin span {
+  display: inline;
+  margin-inline-end: 0.35em;
+  font-weight: 600;
+}
+.workbench-origin a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.workbench-explanation {
+  margin-block: 1.4rem;
+  padding-block: 0.4rem;
+  max-width: 46rem;
+}
+.workbench-explanation h2 {
+  font-size: clamp(1.3rem, 3vw, 1.8rem);
+  line-height: 1.35;
+}
+.workbench-explanation p {
+  margin-block: 0.85em;
+  line-height: 1.75;
+}
+.workbench-links {
+  margin-block: .55rem 1rem;
+}
+.workbench-links > summary {
+  cursor: pointer;
+  width: fit-content;
+  padding-block: .35em;
+  color: inherit;
+  font-size: .9rem;
+}
+.workbench-links > summary:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+
+@media screen and (min-width: 1024px) {
+  html[data-workbench]:not(.experiment-embed) {
+    --bench-width: min(1440px, calc(100% - clamp(64px, 7vw, 136px)));
+    --bench-gap: clamp(16px, 1.65vw, 28px);
+  }
+  :root[data-workbench]:not(.experiment-embed) :is(body > main, body > header, body > footer) {
+    max-width: none;
+    width: var(--bench-width);
+    margin-inline: auto;
+  }
+  /* Pages with a full-bleed masthead size its inner content instead. */
+  :root[data-workbench]:not(.experiment-embed) :is(
+    .header:has(> .wrap), .tri-head, .hh-header, .pagebar, .scope-footer, .hh-footer,
+    main:has(> .cover), body:has(.tri-head) > footer
+  ) {
+    width: 100%;
+  }
+  :root[data-workbench]:not(.experiment-embed) :is(
+    .header > .wrap, .tri-head > .wrap, main > .cover > .wrap, main > .wrap.directory,
+    main > .wrap.protocol, main > .wrap.replay-gallery, .scope-footer > .wrap,
+    .hh-header > .hh-shell, .hh-footer > .hh-shell, footer > .wrap.foot
+  ) {
+    max-width: none;
+    width: var(--bench-width);
+    margin-inline: auto;
+  }
+  :root[data-workbench]:not(.experiment-embed) :is(.scope-hero, .rs-hero, .hh-hero, .or-hero, main > .hero, .cover-grid, .ps-hero) {
+    padding-block: clamp(24px, 2.4vw, 40px);
+  }
+  :root[data-workbench]:not(.experiment-embed) :is(main, header) h1 {
+    font-size: clamp(36px, 3.3vw, 54px);
+    line-height: 1.17;
+    letter-spacing: -.035em;
+    text-wrap: balance;
+  }
+  :root[data-workbench] :is(output, [data-reading], .reading, .metrics, .rs-badges, .ps-readouts, #readout) {
+    font-variant-numeric: tabular-nums;
+  }
+  :root[data-workbench] :is(.workbench-explanation, .lesson-prose) {
+    max-width: 44rem;
+    line-height: 1.85;
+  }
+  :root[data-workbench] .workbench-links { margin-block: 1rem; }
+  :root[data-workbench] .workbench-links > summary { font-weight: 650; }
+
+  /* Keep the step controls visible beside the explanation during a guided comparison. */
+  :root[data-workbench] .walk-ready {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    column-gap: var(--bench-gap, 18px);
+    align-items: start;
+  }
+  :root[data-workbench] .walk-ready > h3 { grid-column: 1; grid-row: 1; }
+  :root[data-workbench] .walk-ready > .walk-intro { grid-column: 1; grid-row: 2; max-width: 55em; }
+  :root[data-workbench] .walk-ready > .walk-nav {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    margin: 0;
+  }
+  :root[data-workbench] .walk-ready > .walk-catalog {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
+    padding: 0;
+    border: 0;
+  }
+  :root[data-workbench] .walk-ready > .walk-catalog[open] {
+    grid-column: 1 / -1;
+    grid-row: 5;
+    justify-self: stretch;
+  }
+  :root[data-workbench] .walk-ready > :is([data-walk-out], [data-walk-target], .walk-library) { grid-column: 1 / -1; }
+  :root[data-workbench] .walk-ready .walk-nav button, :root[data-workbench] .walk-ready [data-walk-step] { min-height: 34px; }
+  :root[data-workbench] .walk-ready .walk-frame { padding: .65rem .95rem; }
+  :root[data-workbench] .walk-ready .walk-frame p { max-width: 52em; }
+
+  :root[data-workbench] .layout:has(> aside + article) {
+    grid-template-columns: clamp(288px, 26%, 370px) minmax(0, 1fr);
+    gap: var(--bench-gap, 18px);
+    align-items: start;
+  }
+  :root[data-workbench] .layout :is(aside, article) { min-width: 0; }
+  :root[data-workbench="lab-limits"]:not(.experiment-embed) main {
+    grid-template-columns: minmax(0, 1.55fr) minmax(340px, 1fr);
+    align-items: start;
+  }
+  :root[data-workbench="lab-limits"] main > :is(.instrument-start, .walk-panel, .instrument-journey) { grid-column: 1 / -1; }
+  :root[data-workbench="lab-limits"] .panel.chart { grid-column: 1; }
+  :root[data-workbench="lab-limits"] .panel.controls { grid-column: 2; }
+  :root[data-workbench="lab-index"] .stage { grid-template-columns: minmax(0, 1fr) clamp(265px, 25%, 340px); }
+  :root[data-workbench="lab-index"] .lab-appendix[open] { padding-bottom: .8rem; }
+  :root[data-workbench="lab-index"] .lab-appendix :is(.lab-jumps, .lab-design-deck) { margin-block: .75rem; }
+  :root[data-workbench="lab-deadtime"] .experiment-body { grid-template-columns: minmax(0, 1fr) clamp(275px, 28%, 370px); }
+  :root[data-workbench="lab-position-sensors"] .ps-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem;
+    align-items: end;
+  }
+  :root[data-workbench="lab-position-sensors"] .ps-control { flex: 1 1 130px; }
+  :root[data-workbench="lab-position-sensors"] .ps-control:has(input[type=range]) { flex: 1.5 1 165px; }
+  :root[data-workbench="lab-position-sensors"] .ps-motion { flex: 0 1 auto; }
+  :root[data-workbench="lab-position-sensors"] .ps-plots { gap: var(--bench-gap); }
+  
+  :root[data-workbench="lab-hardware-chain"] .bench {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(260px, 24%, 330px);
+    grid-template-areas:
+      "heading heading"
+      "cases cases"
+      "note note"
+      "chart controls"
+      "chart values"
+      "caption status";
+    gap: 10px var(--bench-gap);
+    align-items: start;
+  }
+  :root[data-workbench="lab-hardware-chain"] .bench-head { grid-area: heading; }
+  :root[data-workbench="lab-hardware-chain"] .bench > .scenarios { grid-area: cases; margin: 0; }
+  :root[data-workbench="lab-hardware-chain"] #scenario-note { grid-area: note; min-height: 0; margin: 0 0 .45rem; }
+  :root[data-workbench="lab-hardware-chain"] .bench > .chart-scroll { grid-area: chart; min-width: 0; }
+  :root[data-workbench="lab-hardware-chain"] .bench > .chain-captions { grid-area: caption; }
+  :root[data-workbench="lab-hardware-chain"] .chain-captions p { margin: 0 0 .35rem; font-size: .8rem; }
+  :root[data-workbench="lab-hardware-chain"] .bench > .controls {
+    grid-area: controls;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: .5rem;
+    margin: 0;
+  }
+  :root[data-workbench="lab-hardware-chain"] .controls label { grid-column: 1 / -1; }
+  :root[data-workbench="lab-hardware-chain"] .bench > .readouts { grid-area: values; grid-template-columns: 1fr; gap: 0; }
+  :root[data-workbench="lab-hardware-chain"] .readouts > div { display: flex; align-items: baseline; justify-content: space-between; padding: .5rem 0; gap: .6rem; }
+  :root[data-workbench="lab-hardware-chain"] .readouts strong { font-size: clamp(18px, 1.45vw, 25px); white-space: nowrap; }
+  :root[data-workbench="lab-hardware-chain"] #chain-status { grid-area: status; margin: 0; }
+  :root[data-workbench="lab-hardware-chain"] .bench > noscript { grid-column: 1 / -1; }
+
+  :root[data-workbench="analysis-fourier"] .workspace { grid-template-columns: clamp(280px, 24%, 345px) minmax(0, 1fr); align-items: start; }
+  :root[data-workbench="analysis-fourier"] .controls label:not(.check) { margin-top: 1.05rem; }
+  :root[data-workbench="analysis-aliasing"] .scope-console:has(#alias-plot) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(250px, 26%, 355px);
+    grid-template-rows: auto auto auto 1fr auto;
+    gap: .8rem var(--bench-gap);
+    align-items: start;
+  }
+  :root[data-workbench="analysis-aliasing"] .console-top { grid-row: 1; grid-column: 1 / -1; }
+  :root[data-workbench="analysis-aliasing"] .console-controls { grid-column: 2; grid-row: 2; flex-wrap: wrap; }
+  :root[data-workbench="analysis-aliasing"] .alias-input { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; grid-column: 2; grid-row: 3; }
+  :root[data-workbench="analysis-aliasing"] .alias-input + .alias-input { grid-row: 4; }
+  :root[data-workbench="analysis-aliasing"] .channel-bar { grid-column: 1; grid-row: 2; margin: 0; }
+  :root[data-workbench="analysis-aliasing"] .plot-box { grid-column: 1; grid-row: 3 / 5; min-width: 0; }
+  :root[data-workbench="analysis-aliasing"] .plot-box svg { margin: 0; width: 100%; height: auto; }
+  :root[data-workbench="analysis-aliasing"] .transport { grid-column: 1 / -1; grid-row: 5; margin: 0; }
+  :root[data-workbench="analysis-aliasing"] .scope-console > noscript { grid-column: 1 / -1; }
+  :root[data-workbench="analysis-index"] .plot-box svg { max-height: min(56vh, 570px); }
+  :root[data-workbench="analysis-record-spectrum"] .rs-controls,
+  :root[data-workbench="analysis-order-ramp"] .or-controls { align-items: end; column-gap: var(--bench-gap); }
+  :root[data-workbench="analysis-record-spectrum"] .rs-range { flex: 1 1 290px; display: grid; grid-template-columns: auto 1fr; }
+  :root[data-workbench="analysis-record-spectrum"] .rs-range input { grid-column: 1 / -1; width: 100%; max-width: 520px; }
+
+  :root[data-workbench^="troubleshoot-"] .fault-recorder main { padding-top: 30px; }
+  :root[data-workbench^="troubleshoot-"] .fault-recorder :is(.rec-grid, .startup-grid) {
+    grid-template-columns: minmax(0, 1fr) clamp(270px, 27%, 360px);
+    gap: var(--bench-gap);
+    align-items: start;
+  }
+  :root[data-workbench="troubleshoot-index"] .directory { scroll-margin-top: 1.4rem; }
+  :root[data-workbench="guide-principles"] .pagebar nav { width: var(--bench-width); max-width: none; margin-inline: auto; }
+  :root[data-workbench="guide-principles"] .scene { grid-template-columns: minmax(0, 1.08fr) minmax(360px, .92fr); gap: var(--bench-gap); }
+  :root[data-workbench="guide-principles"] .narration p { max-width: 37em; }
+  :root[data-workbench="guide-principles"] .picture svg { max-height: min(50vh, 400px); }
+  :root[data-workbench="guide-harmonics"] .hh-section > p:not(.hh-eyebrow) { max-width: 46em; line-height: 1.85; }
+}
+
+/* The same ink and controls surround every technical figure. The plots retain
+   a separate high-contrast surface and their original signal colours. */
+@media screen and (min-width:960px) {
+  :root[data-workbench]:not(.experiment-embed) {--bench-width:var(--mt-width)}
+  :root[data-workbench]:not(.experiment-embed) body:has(>.site-shell){font-family:var(--mt-font)}
+  :root[data-workbench]:not(.experiment-embed) body>main :is(h1,.instrument-heading h1),
+  :root[data-workbench] body>.limits-intro h1{
+    font:720 32px/1.32 var(--mt-font);letter-spacing:-.025em;margin:0 0 9px;text-wrap:balance
+  }
+  :root[data-workbench] :is(.workbench-origin,.workbench-links){font-size:14px;text-underline-offset:4px}
+  :root[data-workbench]:not(.experiment-embed) :is(main, .limits-intro) h1 br{display:none}
+  :root[data-workbench]:not(.experiment-embed) body>main :is(h1,h2) em{font-style:normal}
+  :root[data-workbench]:not(.experiment-embed) :is(main>.hero,main>.intro,main>.instrument-heading,main>.scope-hero,main>.hh-hero,main>.or-hero,.limits-intro){
+    padding-block:28px 24px;align-items:center;margin-top:0
+  }
+  :root[data-workbench]:not(.experiment-embed) body>.limits-intro{width:var(--mt-width);margin-inline:auto}
+  :root[data-workbench]:not(.experiment-embed) :is(main,.limits-intro) :is(.eyebrow,.kicker,.hh-eyebrow){margin:0 0 10px;font:600 12px/1.45 var(--mt-font);letter-spacing:.07em}
+  :root[data-workbench]:not(.experiment-embed) :is(main>.hero,main>.intro,main>.instrument-heading,main>.scope-hero,main>.hh-hero,main>.or-hero,.limits-intro) :is(.lead,.intro,p:not([class])){font:16px/1.85 var(--mt-font);max-width:56em;margin:8px 0}
+  :root[data-workbench]:not(.experiment-embed) body>main :where([id],.walk-panel,.workspace,.layout){scroll-margin-top:88px}
+  :root[data-workbench="lab-deadtime"] .hero{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:44px}
+  :root[data-workbench="lab-deadtime"] .hero .hero-stamp{display:flex;align-items:center;justify-content:center;gap:20px;white-space:nowrap;padding:20px 18px}
+  :root[data-workbench="lab-deadtime"] .hero-stamp>span{font:600 21px/1.42 var(--mt-mono);text-align:center}
+  :root[data-workbench="lab-deadtime"] .hero .hero-stamp>p{font:500 15px/2 var(--mt-font);letter-spacing:.05em;margin:0}
+  :root[data-workbench="lab-limits"] .limits-intro{padding-bottom:4px}
+  :root[data-workbench^="lab-"]:not(.experiment-embed) body.instrument-page,
+  :root[data-workbench="lab-hardware-chain"]:not(.experiment-embed) body,
+  :root[data-workbench^="analysis-"]:not(.experiment-embed) body.instrument-page:not(:has(.csv-source)),
+  :root[data-workbench^="troubleshoot-"] body.fault-recorder{
+    --bg:#102c35;--ink:#edf7f4;--line:#375962;--muted:#c1d6d6;--panel:#183b43;--cyan:#7be3ce;
+    background:#102c35;color:var(--ink);min-height:100vh
+  }
+  :root[data-workbench] body.instrument-page:not(:has(.csv-source)) :is(.controls,.settings,.layout>aside,.rs-controls,.panel,.hero-note,.hero-stamp,.hero-signal,.rs-hero-art,.intro-note,.instrument-start,.walk-panel,.layout>article){
+    border-radius:var(--mt-radius);background:#193c45;border-color:#385b61;box-shadow:none
+  }
+  :root[data-workbench] body.instrument-page:not(:has(.csv-source)) :is(.visual,.scope-area,.plot-box,.rs-plots){
+    border-color:#36545c;background:#0d2630
+  }
+  :root[data-workbench] body.instrument-page:not(:has(.csv-source)) .instrument-start{border-left:3px solid #75d9c4}
+  :root[data-workbench] body.instrument-page:not(:has(.csv-source)) :is(.lead,.intro,.instrument-start p){color:#d0e2e2}
+  :root[data-workbench] .walk-ready{border-radius:var(--mt-radius)}
+  :root[data-workbench] .walk-ready .walk-nav button{border-radius:var(--mt-control);min-height:38px;font-size:14px}
+  :root[data-workbench^="lab-"] body.instrument-page :is(.workbench-origin,.instrument-heading) a,
+  :root[data-workbench] .tool-return a{color:#9be8d7;text-underline-offset:4px}
+  :root[data-workbench] .tool-return{margin-bottom:0}
+  :root[data-workbench="troubleshoot-index"] body{
+    --page:var(--mt-bg);--white:white;--ink:var(--mt-ink);--muted:var(--mt-muted);--green:var(--mt-accent);--line:var(--mt-border);background:var(--mt-bg)
+  }
+  :root[data-workbench="troubleshoot-index"] main>.cover{background:none}
+  :root[data-workbench="troubleshoot-index"] .cover-grid{grid-template-columns:1fr minmax(420px,46%);gap:5%}
+  :root[data-workbench="troubleshoot-index"] .cover-grid :is(.deck,.lead){font-size:16px;line-height:1.8}
+  :root[data-workbench="lab-position-sensors"] body{--paper:var(--mt-bg);--teal:var(--mt-accent);--card:#fff;--muted:var(--mt-muted);--line:var(--mt-border);--ink:var(--mt-ink);background:var(--mt-bg)}
+}
+
+@media(min-width:960px){
+  :root[data-workbench]:not(.experiment-embed) body>main#main:not(:has(>.cover)){padding-inline:0;box-sizing:border-box;width:var(--mt-width);max-width:none}
+  :root[data-workbench]:not(.experiment-embed) body>.tool-return+main#main{padding-top:12px}
+  :root[data-workbench] body.fault-recorder>main#main>p.intro{margin:10px 0 16px;padding:0;max-width:56em;font-size:16px;line-height:1.85}
+  :root[data-workbench] body.fault-recorder>main#main>.workbench-origin{margin:0 0 24px}
+  :root[data-workbench="analysis-fourier"] body.instrument-page main>.intro{grid-template-columns:minmax(0,1fr) 320px}
+  :root[data-workbench="analysis-fourier"] body.instrument-page main>.intro .intro-note p{font-size:14px}
+  :root[data-workbench] .instrument-page .instrument-start[role=note]{border-inline-start-color:#7be3ce}
+}

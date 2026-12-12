@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>问百宝箱 · 电机百宝箱</title>
+<meta name="description" content="输入电机相关问题，获取站内简答和对应原理、动画、代码或分析工具。">
+<link rel="icon" href="./mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./style.css">
+
+<link rel="stylesheet" href="./assistant.css">
+<script defer src="./search.js"></script>
+<script defer src="./assistant.js"></script>
+<link rel="stylesheet" href="./nav.css"><script defer src="./desktop.js"></script></head>
+<body class="ask-page">
+<a class="skip" href="#ask-question">跳到提问框</a>
+<header class="header site-shell" data-site="./"><div class="wrap nav">
+<a class="logo" href="./index.html" aria-label="电机百宝箱首页"><img src="./mark.svg" width="36" height="36" alt=""><span>电机百宝箱<small>MOTOR TOOLBOX</small></span></a>
+<nav class="site-nav" aria-label="主导航"><a href="./guide/learn.html">原理学习</a><a href="./guide/implement.html">具体实施</a><a href="./guide/diagnose.html">分析工具</a></nav>
+<div class="site-actions">
+<button type="button" class="site-find" aria-label="站内搜索" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.2"/><path d="m16 16 5 5"/></svg>搜索<kbd>Ctrl K</kbd></button>
+<a class="ask-top" href="./assistant.html" aria-current="location"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 3v-3a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2z"/><path d="M8 9h8m-8 4h5"/></svg>问百宝箱</a>
+</div></div></header>
+<main class="ask-main" id="main">
+  <aside class="ask-side" aria-label="对话与资料">
+    <div class="ask-side-title"><h1>问百宝箱</h1><span id="ask-model-badge" role="status">正在加载知识索引</span></div>
+    <button type="button" id="ask-new" class="ask-new">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>新对话
+    </button>
+    <h2>最近对话</h2>
+    <div id="ask-history" class="ask-history"></div>
+    <div class="ask-utilities">
+      <a href="./guide/request.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>专题检索
+      </a>
+      <button type="button" id="ask-manage" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14a8 3 0 0 0 16 0V5M4 12a8 3 0 0 0 16 0"/></svg>对话记录<span id="ask-memory-state"></span>
+      </button>
+    </div>
+  </aside>
+  <div class="ask-workspace" id="ask-workspace">
+    <div id="ask-welcome" class="ask-welcome">
+      <button id="agent-mascot" type="button" title="换一个提问示例" aria-label="换一个提问示例">
+        <img alt="" width="80" height="82" src="./agent-mascot.svg">
+      </button>
+      <h2 id="ask-greeting">想了解哪个电机问题？</h2>
+      <p id="agent-speech-text">输入术语或描述运行现象，查看简要说明和相关章节。</p>
+    </div>
+    <section id="ask-result" class="ask-result" aria-label="问答记录" role="log" tabindex="0" hidden></section>
+    <section id="ask-composer" class="ask-composer" aria-label="提问">
+      <button id="ask-latest" type="button" aria-controls="ask-result" hidden>回到最新回答 ↓</button>
+      <div id="ask-unavailable" role="alert" hidden>
+        <span>知识索引加载失败。</span>
+        <button type="button" id="ask-reload">重新加载</button>
+        <a href="./guide/request.html">转到专题检索</a>
+      </div>
+      <form id="ask-form" class="ask-form" autocomplete="off">
+        <div id="ask-context" class="ask-context" hidden><span id="ask-context-label"></span><button type="button" id="ask-drop-context" aria-label="移除本次提问的关联专题">×</button></div>
+        <label class="ask-sr" for="ask-question">你的问题</label>
+        <textarea id="ask-question" class="ask-input" rows="2" maxlength="500" placeholder="例如，为什么电机高速运行时转矩会下降？" aria-describedby="ask-hint ask-counter" required></textarea>
+        <div class="ask-form-row">
+          <span class="ask-hint" id="ask-hint">Enter 发送，Shift + Enter 换行</span>
+          <span id="ask-counter" hidden></span>
+          <button type="submit" id="ask-submit" class="ask-primary" disabled>发送<span aria-hidden="true">↑</span></button>
+        </div>
+      </form>
+      <div id="ask-examples" class="ask-examples" aria-label="提问示例"></div>
+      <div class="ask-footnote">
+        <span id="ask-index-badge">问题在浏览器内检索</span>
+        <details class="ask-privacy"><summary>数据使用说明</summary>
+          <p>在浏览器内匹配本站已发布的资料，问题无需上传。你可以在左侧「对话记录」中关闭本机保存或清除历史。实际参数请核对原厂手册和试验条件。</p>
+        </details>
+      </div>
+    </section>
+  </div>
+</main>
+
+<dialog id="ask-memory" class="ask-dialog" aria-labelledby="ask-memory-title">
+  <form method="dialog" class="ask-dialog-header">
+    <h2 id="ask-memory-title">对话记录</h2>
+    <button value="close" aria-label="关闭">×</button>
+  </form>
+  <label class="ask-toggle"><span>在这台设备的浏览器中保存对话</span><input type="checkbox" role="switch" id="ask-remember"></label>
+  <p id="ask-memory-info" role="status"></p>
+  <p>最多保留 12 组对话，每组最近 20 次问答。关闭保存后，已有记录仍可查看，新问题仅在当前页面保留。</p>
+  <button id="ask-clear" type="button" class="ask-danger">清除全部对话</button>
+  <div id="ask-confirm" hidden>
+    <p>将清除此浏览器的对话记录和当前问答，清除后无法恢复。</p>
+    <div class="ask-dialog-actions">
+      <button id="ask-keep" type="button">取消</button>
+      <button id="ask-confirm-clear" type="button" class="ask-danger">确认清除</button>
+    </div>
+  </div>
+  <p id="ask-memory-notice" role="status"></p>
+</dialog>
+</body>
+</html>

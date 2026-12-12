@@ -1,0 +1,174 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="电机百宝箱开发手册与可下载工程示例"><title>器件选型原理与算例 · 电机百宝箱</title><link rel="icon" href="../mark.svg" type="image/svg+xml"><link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="./guide.css"><script defer src="./guide.js"></script><link rel="stylesheet" href="./weave.css"><link rel="stylesheet" href="./editorial.css"><link rel="stylesheet" href="./atlas.css"><link rel="stylesheet" href="./learning.css"><link rel="stylesheet" href="./selection.css"><link rel="stylesheet" href="./lesson.css"><link rel="stylesheet" href="../nav.css"><script defer src="../desktop.js"></script></head>
+<body><a class="skip" href="#main">跳到正文</a><header class="header site-shell" data-site="../"><div class="wrap nav">
+<a class="logo" href="../index.html" aria-label="电机百宝箱首页"><img src="../mark.svg" width="36" height="36" alt=""><span>电机百宝箱<small>MOTOR TOOLBOX</small></span></a>
+<nav class="site-nav" aria-label="主导航"><a href="./learn.html" aria-current="location">原理学习</a><a href="./implement.html">具体实施</a><a href="./diagnose.html">分析工具</a></nav>
+<div class="site-actions">
+<button type="button" class="site-find" aria-label="站内搜索" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.2"/><path d="m16 16 5 5"/></svg>搜索<kbd>Ctrl K</kbd></button>
+<a class="ask-top" href="../assistant.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 3v-3a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2z"/><path d="M8 9h8m-8 4h5"/></svg>问百宝箱</a>
+</div></div></header><script defer src="../library.js"></script>
+<div class="wrap manual-layout catalog-layout"><main id="main"><div class="atlas-shell selection-shell">
+    <p class="atlas-crumb"><a href="./learn.html">原理学习</a> / 器件选型</p>
+    <div class="atlas-hero"><div>
+    <h1>电机控制硬件选型</h1>
+    <p>同样要测相电流，量程够用的放大器能否赶在 ADC 采样前稳定下来？先写下信号幅值、供电范围和允许延迟，再从量程、延迟和保护三条路径比较候选器件。</p>
+    <nav class="learn-jumps" aria-label="器件类别"><a href="#select-position">位置反馈 ↓</a><a href="#select-current">电流采集 ↓</a><a href="#select-power">母线与门极驱动 ↓</a><a href="#select-protection">保护与测温 ↓</a><a href="#select-interface">控制器与通信 ↓</a></nav></div>
+    <aside class="atlas-legend"><b>定型前核对</b><span>用完整料号和手册修订号确认封装与额定值，再按板上供电、温度和负载复核余量。</span></aside></div>
+    <section class="selection-start" aria-label="从需求出发"><h2>先排掉不满足需求的器件</h2><ul><li><a href="#select-position">上电后就要绝对轴角 ↓</a><p>先查全周是否一一对应。多速旋变和多周期电感靶若没有消歧信息，不能单独给出唯一轴角。</p><a class="selection-case-link" href="#resolver-selection">看旋变速率与角度预算 ↓</a></li><li><a href="#select-current">负载峰值读数被削平 ↓</a><p>从相电流峰值算放大器输出和 ADC 余量；若只在开关沿出现误差，再查模拟前端建立与采样窗。</p><a class="selection-case-link" href="#current-selection">对照量程算例和波形 ↓</a></li><li><a href="#select-protection">关断与上位机报警对不上 ↓</a><p>在同一时基找触发来源、实际输出反应和软件事件；只查报警位不能确认功率级状态。</p><a class="selection-case-link" href="#trip-selection">看三路保护时序 ↓</a></li></ul></section>
+    <section class="selection-section" id="select-position" aria-labelledby="select-heading-position">
+        <h2 id="select-heading-position">位置反馈</h2><p>先定是否需要上电绝对角、允许角误差和最高转速，再选接口与安装方式。</p>
+        <div class="selection-bridge"><a href="./hw-position.html">先看接口与时序 ↗</a><a href="../lab/position-sensors.html#sensor-bench">边转轴边核对原始信号 ↗</a></div>
+        <div class="selection-grid"><article class="selection-device">
+      <h3>DRV5013 <small>TI</small></h3><p class="selection-role">霍尔锁存开关</p>
+      <dl><dt>接口或量程</dt><dd>数字开漏输出；磁极变化跨过动作/释放阈值才翻转。</dd><dt>设计审查</dt><dd>适合离散换相反馈。用三路时要验实际布局、磁场阈值、上拉电压和正反转状态表；不能把六状态当连续高精度轴角。</dd></dl>
+      <div class="device-manuals"><a class="selection-pdf" href="./implement.html#manual-drv5013">查原厂资料 →</a></div>
+      </article><article class="selection-device">
+      <h3>TLE5012B <small>Infineon</small></h3><p class="selection-role">轴端磁角度 IC</p>
+      <dl><dt>接口或量程</dt><dd>360° GMR 角度检测；SSC 上的单圈角度值用 15 位表示。不同预配置后缀提供不同的第二接口。</dd><dt>设计审查</dt><dd>分辨率不等于整机角精度。核对磁体偏心/气隙、现场杂散磁场与接口延迟；不要把 SSC 直接当作任意 MCU 的通用四线 SPI。</dd></dl>
+      <div class="device-manuals"><a class="selection-trm" href="#tle5012b-timing">看 TLE5012B 的角度时效核对 ↓</a><a class="selection-pdf" href="./implement.html#manual-tle5012b">查原厂资料 →</a></div>
+      </article><article class="selection-device">
+      <h3>AD2S1210 <small>Analog Devices</small></h3><p class="selection-role">旋变数字转换器（RDC）</p>
+      <dl><dt>接口或量程</dt><dd>10/12/14/16 位可选，含励磁振荡器和跟踪解算，支持故障检测。</dd><dt>设计审查</dt><dd>它不是旋变本体。励磁驱动、变比、SIN/COS 幅值及相位须按旋变和板图核对；分辨率档与可跟踪速度一起看，不按线色认线序。</dd></dl>
+      <div class="device-manuals"><a class="selection-pdf" href="./implement.html#manual-ad2s1210">查原厂资料 →</a></div>
+      </article><article class="selection-device">
+      <h3>HEDS-5540 <small>Broadcom</small></h3><p class="selection-role">光学增量编码器组件</p>
+      <dl><dt>接口或量程</dt><dd>A/B 正交，有每圈一次的索引通道；该条是组件，不是裸 IC。</dd><dt>设计审查</dt><dd>核对规格中的 CPR、计数器倍频、输出频率和装配；上电和未过索引时不能默认已知机械绝对位置。</dd></dl>
+      <div class="device-manuals"><a class="selection-pdf" href="./implement.html#manual-heds-5540">查原厂资料 →</a></div>
+      </article><article class="selection-device">
+      <h3>LDC5072-Q1 <small>TI</small></h3><p class="selection-role">PCB 电感式位置前端</p>
+      <dl><dt>接口或量程</dt><dd>由 PCB 发射/接收线圈与金属靶构成测量结构，输出两路差分模拟 SIN/COS。</dd><dt>设计审查</dt><dd>靶形和线圈图案决定周期与误差；要做时间对齐并校对幅差、零点与安装公差。多周期图案不能直接给唯一轴角。</dd></dl>
+      <div class="device-manuals"><a class="selection-pdf" href="./implement.html#manual-ldc5072-q1">查原厂资料 →</a></div>
+      </article></div><div class="selection-example" id="resolver-selection">
+<p class="atlas-kicker">算例 01 / 先验转速，再验角度时效</p>
+<h3>6000 rpm、3× 旋变：分辨率该选 14 位还是 16 位？</h3>
+<p>设机械轴最高转速为 6000 rpm，即每秒 100 圈；3× 旋变每转产生 3 个角度周期，所以 RDC 输入是每秒 300 个周期。这里的 3 是旋变速比，与后面算电角度的电机极对数无关。</p>
+<dl class="selection-result">
+<div><dt>16 位</dt><dd><b>125 周期/s</b>，小于 300，排除。</dd></div>
+<div><dt>14 位</dt><dd><b>500 周期/s</b>，大于 300，通过这项速率筛选。</dd></div>
+</dl>
+<p>限值来自 AD2S1210 Rev. B 表 1（印刷页 4），<code>CLKIN = 8.192 MHz</code>，不是励磁载波频率。保留 14 位仅表示稳速条件下未超跟踪速率；还需核对最大加速度下的跟踪误差、励磁驱动、SIN/COS 输入幅相及故障阈值。</p>
+<h4>再看电流环在哪一刻用角</h4>
+<p>本例另设电机为 4 极对。6000 rpm 时，电频率是 400 Hz；未补偿的时间差若为 50 µs，稳速电角偏差为 <b>360° × 400 Hz × 50 µs = 7.2°</b>；如果只为时间差分配 2° 电角误差，允许约 <b>13.9 µs</b>。14 位的码宽是 360°/16384 ≈ 0.022° <em>旋变角</em>，不是 3× 旋变的轴角，也不是整套测量精度。</p>
+<p>固件追踪时至少标三处：AD2S1210 的 <code>SAMPLE</code> 下降沿（把跟踪值锁存到位置/速度寄存器）、SPI 读完、电流 ADC 的实际取样时刻。读完时刻不能代替角度锁存时刻；跟踪环本身也有动态误差。</p>
+<div class="selection-bridge"><a href="../lab/position-sensors.html#angles">看 3× 旋变为何有多个轴角候选 ↗</a><a href="./atlas.html#learning-tick">用同一拍的 Park 算例看旧角影响 ↗</a><a href="./implement.html#manual-ad2s1210">原厂手册：表 1 · 原厂资料索引 →</a></div>
+</div>
+<details class="selection-card-note" id="tle5012b-timing"><summary>TLE5012B：选型时怎么核对角度时延？</summary>
+<p>以 <code>FIR_MD=2</code> 为例，内部滤波刷新周期典型为 85.3 µs。SSC 路径的角度计算延迟：关闭预测时典型 150 µs（表列最大 165 µs），<code>PREDICT=1</code> 时典型 65 µs（表列最大 70 µs）。条件是恒速、内部振荡频率按理想 24 MHz；数据表注明这些行由设计或特性测试验证，并非生产全检。刷新周期和角度延迟是两项参数，不能直接作为两个固定延时相加。</p>
+<p>沿用 6000 rpm、4 极对（400 Hz 电频率）的工况，把这两项典型角度延迟分别换算，得到 21.6° 和 9.36° 电角。两者都<strong>只算传感器内部角度延迟</strong>；不含主机侧 SSC 传输、等待或因读取时机造成的额外样本年龄。若芯片已预测，主机不应再按未预测值重复补偿。</p>
+<p>按图 24，可用无 SCK 脉冲的 CSQ 上升沿缓存当前处理结果，之后用 <code>UPD=1</code> 读快照。把快照时刻、SSC 读完和电流 ADC 取样分别打点。所用读模式如返回 Safety Word，可检查状态和 CRC，但仍须按时间戳核对该角度能否用于当前拍。</p>
+<div class="selection-bridge"><a href="./timing.html#angle-timing">对照电流取样与用角时刻 ↗</a></div></details>
+</section><section class="selection-section" id="select-current" aria-labelledby="select-heading-current">
+        <h2 id="select-heading-current">电流采集</h2><p>先定测点与共模，再按峰值量程、有效采样窗、误差和隔离要求收敛。</p>
+        <div class="selection-bridge"><a href="./hw-current-chain.html">先看接口与时序 ↗</a><a href="../lab/hardware-chain.html#chain-checks">对照零偏、削顶与采样窗 ↗</a></div>
+        <div class="selection-grid"><article class="selection-device">
+      <h3>INA240 <small>TI</small></h3><p class="selection-role">非隔离分流电流检测放大器</p>
+      <dl><dt>接口或量程</dt><dd>规定输入共模 −4 至 80 V；增益后缀为 20/50/100/200 V/V。</dd><dt>设计审查</dt><dd>共模范围不是母线额定值。用测点的实际尖峰、输入差模和输出摆幅核对；PWM 抑制不保证采样瞬间已稳定。</dd></dl>
+      <div class="device-manuals"><a class="selection-pdf" href="./implement.html#manual-ina240">查原厂资料 →</a></div>
+      </article><article class="selection-device">
+      <h3>AMC1300B <small>TI</small></h3><p class="selection-role">隔离分流放大器</p>
+      <dl><dt>接口或量程</dt><dd>额定差分输入范围 ±250 mV，隔离侧输出为差分模拟量。</dd><dt>设计审查</dt><dd>要配分流、两侧电源和接收端 ADC 接口。按实际器件后缀核对隔离规格和 CMTI；检测通道的模拟输出不等同于保护信号。</dd></dl>
+      <div class="device-manuals"><a class="selection-pdf" href="./implement.html#manual-amc1300b">查原厂资料 →</a></div>
+      </article><article class="selection-device">
+      <h3>TMCS1100 <small>TI</small></h3><p class="selection-role">集成导体霍尔电流传感器</p>
+      <dl><dt>接口或量程</dt><dd>模拟输出，外部参考设零点；不同后缀的灵敏度不同。</dd><dt>设计审查</dt><dd>基本隔离不是加强隔离。电流量程须同时满足输出摆幅、导体温升及 PCB 散热；带宽和典型延时要放进采样及电流环预算。</dd></dl>
+      <div class="device-manuals"><a class="selection-pdf" href="./implement.html#manual-tmcs1100">查原厂资料 →</a></div>
+      </article></div><div class="selection-example" id="current-selection">
+<p class="atlas-kicker">算例 02 / 先留峰值余量，再算每码电流</p>
+<h3>±25 A 相电流：增益从 20 提到 50，为什么反而看不见峰值？</h3>
+<p>本例用 2 mΩ 分流电阻、1.50 V 输出零点和 3.3 V 放大器电源，接 F28335 的 12 位 ADC（标称转换范围 0–3 V）。这是教学配置，不代表实物板的电路，也不能把 ADC 转换范围当成引脚耐压。</p>
+<p>理想线性输出 <code>Vout = V0 + G × Rs × I</code>。<code>V0</code> 是零电流输出（V），<code>G</code> 是固定增益（V/V），<code>Rs</code> 是分流电阻（Ω），<code>I</code> 是瞬时电流（A），其正方向定义为使输出上升的方向。实际输出还受供电和负载条件限制。</p>
+<figure class="selection-range">
+<svg viewBox="0 0 420 154" role="img" aria-labelledby="cs-range-title cs-range-desc">
+<title id="cs-range-title">同一峰值电流下的两种增益与 ADC 量程</title><desc id="cs-range-desc">灰色区是 ADC 的 0 到 3 V。A1 所需输出 0.50 到 2.50 V，在区间内；A2 所需输出负 1.00 到 4.00 V，两端均越界，不是实际输出电压。</desc>
+<rect x="120" y="9" width="180" height="100" rx="5" fill="#dbe6df"/>
+<path d="M60 114H360M120 111v9M210 111v9M300 111v9" stroke="#577065" fill="none"/>
+<path d="M150 42H270" stroke="#126b53" stroke-width="7" stroke-linecap="round"/>
+<path d="M60 83H360" stroke="#a24b27" stroke-width="7" stroke-dasharray="5 4"/>
+<path d="M120 83H300" stroke="#a24b27" stroke-width="7"/>
+<g fill="#234738" font-family="system-ui,sans-serif" font-size="16"><text x="5" y="48">A1</text><text x="5" y="89">A2</text><text x="120" y="140" text-anchor="middle">0 V</text><text x="210" y="140" text-anchor="middle">1.5 V</text><text x="300" y="140" text-anchor="middle">3 V</text></g>
+</svg>
+<figcaption>灰色为 ADC 标称转换范围；线段是线性模型所需的输出范围，虚线部分超出 ADC 量程，并非实测波形。</figcaption>
+</figure>
+<dl class="selection-result">
+<div><dt>INA240A1 · 20 V/V</dt><dd><b>0.50–2.50 V</b>。对标称 ADC 两端各有 0.50 V 余量；理想约 18.3 mA/码。</dd></div>
+<div><dt>INA240A2 · 50 V/V</dt><dd><b>−1.00–4.00 V（所需）</b>。±15 A 已到 ADC 两端；理想约 7.32 mA/码，只在有效线性区有意义。</dd></div>
+</dl>
+<p>理想码宽按（3 V/4096）÷（G × Rs）算，不是测量精度。若该工况的有效值另测得 15 A，分流电阻平均耗散为（15 A）² × 2 mΩ = 0.45 W；同时查脉冲额定、PCB 热条件、阻值温漂和 Kelvin 取样。量程初筛通过后，还要核对输出摆幅及误差的手册测试条件、PWM 共模跃变后建立时间、ADC 输入负载和偏置余量。</p>
+<h4>同一触发下，对照放大器输出和 ADC 原始码</h4>
+<p>若放大器输出先在峰值附近变平，先查放大器输出摆幅和增益；若输出还在变化但原始码已顶住，先查 ADC 量程。若误差只集中在开关沿附近，就检查从切换到 ADC 采集窗结束的整段波形：看前端何时进入允许误差带，再确认采集窗是否完整落在稳定区。单分流还须单独满足开关状态下相电流可重构。</p>
+<div class="selection-bridge"><a href="current-sensing.html#common-mode-step">看两路 RC 不匹配怎样留下差分尖峰 ↗</a><a href="../lab/hardware-chain.html#bench-title">对照「边沿扰动」与「放大器削顶」 ↗</a><a href="../lab/sampling-window.html">再检查单分流可观测窗口 ↗</a><a href="./implement.html#manual-ina240">INA240 原厂手册：表 5-1 · 原厂资料索引 →</a><a href="./implement.html#manual-ref-f28335-datasheet">F28335 原厂手册：§8.2.7 · 原厂资料索引 →</a></div>
+</div>
+</section><section class="selection-section" id="select-power" aria-labelledby="select-heading-power">
+        <h2 id="select-heading-power">母线与门极驱动</h2><p>先核对母线稳态、回馈过压和开关尖峰，再查驱动电源、门极电荷与热。</p>
+        <div class="selection-bridge"><a href="./hw-gate-drive.html">先看接口与时序 ↗</a><a href="./hw-dc-link.html#visual-demo">看母线变化与能量去向 ↗</a></div>
+        <div class="selection-grid"><article class="selection-device">
+      <h3>AMC1311 <small>TI</small></h3><p class="selection-role">隔离母线电压检测放大器</p>
+      <dl><dt>接口或量程</dt><dd>高阻、0 至 2 V 输入接口，输出为差分模拟量；高压母线先经分压。</dd><dt>设计审查</dt><dd>按最高允许母线及容差核算分压，不将母线直接接输入；分压链的单颗耐压、功耗、爬电和动态响应须单独验证。</dd></dl>
+      <div class="device-manuals"><a class="selection-pdf" href="./implement.html#manual-amc1311">查原厂资料 →</a></div>
+      </article><article class="selection-device">
+      <h3>DRV8353 <small>TI</small></h3><p class="selection-role">三相门极驱动器</p>
+      <dl><dt>接口或量程</dt><dd>面向外置 MOSFET，带电流分流放大器；SPI 与硬件接口为不同版本。</dd><dt>设计审查</dt><dd>先对工作条件和绝对最大额定分别留裕量，再选具体后缀。审查门极电荷、驱动设置、异常关断及稳态高侧供电。</dd></dl>
+      <div class="device-manuals"><a class="selection-pdf" href="./implement.html#manual-drv8353">查原厂资料 →</a></div>
+      </article><article class="selection-device">
+      <h3>UCC21520 <small>TI</small></h3><p class="selection-role">双通道隔离门极驱动器</p>
+      <dl><dt>接口或量程</dt><dd>单颗是两路；数据表给出典型峰值拉/灌电流 4/6 A。</dd><dt>设计审查</dt><dd>不是三相集成门驱，典型峰值不是连续电流或保证最小值。核对高低侧供电、欠压锁定、传播时差和实际门极波形。</dd></dl>
+      <div class="device-manuals"><a class="selection-pdf" href="./implement.html#manual-ucc21520">查原厂资料 →</a></div>
+      </article></div></section><section class="selection-section" id="select-protection" aria-labelledby="select-heading-protection">
+        <h2 id="select-heading-protection">保护与测温</h2><p>先规定哪个观测量达到什么判据才算关断，再把传感、判决、动作和日志分开。</p>
+        <div class="selection-bridge"><a href="./hw-protection.html">先看接口与时序 ↗</a><a href="./hw-protection.html#visual-demo">核对硬件动作与锁存 ↗</a></div>
+        <div class="selection-grid"><article class="selection-device">
+      <h3>AMC23C12 <small>TI</small></h3><p class="selection-role">隔离窗口比较器</p>
+      <dl><dt>接口或量程</dt><dd>门限可调，开漏输出并支持锁存，用于独立跨隔离域判定。</dd><dt>设计审查</dt><dd>从分流到比较器、跳闸端和门驱的总延迟需要核对。器件的传播延时不是整机保证，更不能代替允许的短路耐受时间。</dd></dl>
+      <div class="device-manuals"><a class="selection-pdf" href="./implement.html#manual-amc23c12">查原厂资料 →</a></div>
+      </article><article class="selection-device">
+      <h3>TMP235 <small>TI</small></h3><p class="selection-role">板级模拟温度传感器</p>
+      <dl><dt>接口或量程</dt><dd>标称斜率为 10 mV/°C，点温由 ADC 换算。</dd><dt>设计审查</dt><dd>板上传感点温度不能直接当作 MOSFET 结温或绕组温度；先核对安装点、热滞后和参考电压。</dd></dl>
+      <div class="device-manuals"><a class="selection-pdf" href="./implement.html#manual-tmp235">查原厂资料 →</a></div>
+      </article></div><div class="selection-example" id="trip-selection">
+<p class="atlas-kicker">工程核对 03 / 报警位不等于输出状态</p>
+<h3>一次短暂跳闸，从触发看到上位机红灯</h3>
+<p>例：F28335 的 ePWM 配置为逐周期跳闸（CBC）。假设跳闸信号在本周期内撤销，硬件直到下一次 <code>TBCTR=0</code> 才解除本次引脚强制动作；事件标志 <code>TZFLG[CBC]</code> 可继续保持置位，直至软件清标志。解除强制动作是把控制权还给 ePWM，不保证引脚当时恰好出现一个 PWM 边沿。若同一来源改为一次性跳闸（OST），则不会仅因为计数器归零而解除引脚强制动作。</p>
+<figure class="selection-range">
+<svg viewBox="0 0 420 180" role="img" aria-labelledby="trip-fig-title trip-fig-desc">
+<title id="trip-fig-title">逐周期跳闸的来源、引脚强制状态和历史标志</title><desc id="trip-fig-desc">跳闸发生后引脚被强制，来源先撤销，然后在下一次计数器归零时解除引脚强制。没手工清除时，CBC 事件标志保持置位。</desc>
+<rect x="225" y="7" width="45" height="136" rx="5" fill="#e2ebe6"/>
+<path d="M247 8V145" stroke="#365e51" stroke-dasharray="4 5"/>
+<g fill="#234738" font-family="system-ui,sans-serif" font-size="14">
+<text x="4" y="37">跳闸信号</text><text x="4" y="75">引脚强制中</text><text x="4" y="113">CBC 事件标志</text><text x="247" y="165" text-anchor="middle">下一次 TBCTR=0</text><text x="388" y="165" text-anchor="middle">时间 →</text>
+</g>
+<path d="M111 38H153V22H201V38H407" fill="none" stroke="#a24b27" stroke-width="3"/>
+<path d="M111 76H153V60H247V76H407" fill="none" stroke="#126b53" stroke-width="3"/>
+<path d="M111 114H153V98H407" fill="none" stroke="#4f5d97" stroke-width="3"/>
+</svg>
+<figcaption>高电平绘作“该状态有效”，不是实际引脚极性。未画清标志、普通 PWM、门极电压和上位机刷新延迟。假设没有其他来源同时覆盖输出。</figcaption>
+</figure>
+<p>另一种情况：DRV8353 的 SPI 型号在 VDS 过流的仅报告模式下会拉低 <code>nFAULT</code> 并记录标志，但门驱本地不因该事件停止驱动。是否随后关断，要查外部保护连线和控制逻辑。排查时分别记录：跳闸来源、ePWM 引脚及门极响应、软件锁存/报文、界面指示。看到红灯或故障位，只能按映射确认对应的报告状态。</p>
+<div class="selection-bridge"><a href="./hw-protection.html">回到响应时间与锁存演示 ↗</a><a href="./implement.html#manual-ref-f28335-trm">F28335 手册：§3.2.7.3、表 3-19 · 原厂资料索引 →</a><a href="./implement.html#manual-drv8353">DRV8353 手册：§8.3.6.3.3 · 原厂资料索引 →</a></div>
+</div>
+</section><section class="selection-section" id="select-interface" aria-labelledby="select-heading-interface">
+        <h2 id="select-heading-interface">控制器与通信</h2><p>先把 ADC、PWM、位置捕获和故障输入排进时序，再核对封装引脚和总线。</p>
+        <div class="selection-bridge"><a href="./integration.html">先看接口与时序 ↗</a><a href="./timing.html#angle-timing">沿时间轴核对采样与装载 ↗</a></div>
+        <div class="selection-grid"><article class="selection-device">
+      <h3>TMS320F280049C <small>TI</small></h3><p class="selection-role">实时控制 MCU</p>
+      <dl><dt>接口或量程</dt><dd>C28x/CLA、ePWM、ADC、eQEP；CAN 外设不是 CAN FD 控制器。</dd><dt>设计审查</dt><dd>器件数据手册查芯片资源、封装与引脚；动作限定、SOC 路由和跳闸要查 F28004x 技术参考手册，不能照抄 F28335 的寄存器。</dd></dl>
+      <div class="device-manuals"><a class="selection-pdf" href="./implement.html#manual-tms320f280049c">查原厂资料 →</a></div>
+      </article><article class="selection-device">
+      <h3>STM32G431CB <small>STMicroelectronics</small></h3><p class="selection-role">实时控制 MCU</p>
+      <dl><dt>接口或量程</dt><dd>两路 12 位 ADC、面向电机的 PWM 定时器及 FDCAN 控制器。</dd><dt>设计审查</dt><dd>先查封装引脚复用、ADC 触发、刹车输入和 DMA；FDCAN 仍要外置收发器，系统量程和总线速率不由 MCU 型号直接决定。</dd></dl>
+      <div class="device-manuals"><a class="selection-pdf" href="./implement.html#manual-stm32g431cb">查原厂资料 →</a></div>
+      </article><article class="selection-device">
+      <h3>MCP2562FD <small>Microchip</small></h3><p class="selection-role">非隔离 CAN FD 收发器</p>
+      <dl><dt>接口或量程</dt><dd>独立 VIO 适配逻辑电平；收发器电源与 VIO 要分别核对。</dd><dt>设计审查</dt><dd>器件负责物理层；CAN FD 帧能力取决于控制器，任何速率还受布线、终端和节点约束。MCP2562 与 MCP2562FD 不按引脚名盲换。</dd></dl>
+      <div class="device-manuals"><a class="selection-pdf" href="./implement.html#manual-mcp2562fd">查原厂资料 →</a></div>
+      </article><article class="selection-device">
+      <h3>ISO1042 <small>TI</small></h3><p class="selection-role">隔离 CAN FD 收发器</p>
+      <dl><dt>接口或量程</dt><dd>带信号隔离，数据表给出 CAN FD 数据相最高 5 Mbit/s。</dd><dt>设计审查</dt><dd>两侧电源仍需设计；总线可达速率和系统隔离由线束、终端、隔离电源、PCB 和封装一起决定。</dd></dl>
+      <div class="device-manuals"><a class="selection-pdf" href="./implement.html#manual-iso1042">查原厂资料 →</a></div>
+      </article></div></section>
+    <section class="selection-section" id="design-record"><h2>评审记录至少留五项</h2><ol>
+    <li><b>工况：</b>母线范围、峰值/有效值、开关频率、温度、转速与安装公差。</li>
+    <li><b>接口：</b>数据格式、电源、逻辑电平、测点及共模；绝对角和增量计数分别记录。</li>
+    <li><b>余量：</b>用手册中保证值核对最坏工况，典型值只用来理解曲线。耐压试验额定与长期工作电压分开。</li>
+    <li><b>时序：</b>传感器输出有效、ADC 保持、控制任务结束、PWM 生效和故障关断各记一个时间。</li>
+    <li><b>证据：</b>保留完整型号后缀、数据手册修订号、假设和拟查看的波形；规定缺测时如何判读。</li></ol></section>
+    <p class="learn-note">上面的动画用于解释选型条件。实物型号的额定值和引脚定义可在实施页查阅。<a href="./implement.html#manuals">打开硬件手册 →</a></p></div></main></div>
+<footer><div class="wrap foot"><strong>电机百宝箱 · 工程手册</strong></div></footer></body></html>

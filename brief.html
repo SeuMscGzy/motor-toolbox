@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>答辩速查 · 电机百宝箱</title><meta name="description" content="电机百宝箱PI 积分饱和案例的两分钟答辩流程、证据与演示前检查。">
+<link rel="icon" href="./mark.svg" type="image/svg+xml"><link rel="stylesheet" href="./brief.css"><link rel="stylesheet" href="./mobile.css"><link rel="stylesheet" href="./entry-desktop.css"><link rel="stylesheet" href="./nav.css"><script defer src="./desktop.js"></script></head>
+<body class="brief-mobile"><a href="#main" class="skip">跳到答辩速查</a>
+<header class="header site-shell" data-site="./"><div class="wrap nav">
+<a class="logo" href="./index.html" aria-label="电机百宝箱首页"><img src="./mark.svg" width="36" height="36" alt=""><span>电机百宝箱<small>MOTOR TOOLBOX</small></span></a>
+<nav class="site-nav" aria-label="主导航"><a href="./guide/learn.html" aria-current="location">原理学习</a><a href="./guide/implement.html">具体实施</a><a href="./guide/diagnose.html">分析工具</a></nav>
+<div class="site-actions">
+<button type="button" class="site-find" aria-label="站内搜索" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.2"/><path d="m16 16 5 5"/></svg>搜索<kbd>Ctrl K</kbd></button>
+<a class="ask-top" href="./assistant.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 3v-3a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2z"/><path d="M8 9h8m-8 4h5"/></svg>问百宝箱</a>
+</div></div></header>
+<main id="main" class="shell">
+<section class="cover"><div><p class="folio"><i></i> 答辩速查 / PRESENTER'S CARD</p><h1>两分钟复核 PI 积分饱和</h1>
+<p class="lede">在增益不变的条件下，暂停会加深饱和的积分更新，能否减小给定下降后两秒的累计误差？以下数字均来自一阶离散教学模型。</p><p><a href="./guide/pi.html#steps">阅读积分饱和原理</a></p></div>
+<aside><p>适合现场</p><strong>2 分钟</strong><span>浏览器演示 · 无需连接实机</span>
+<a href="./present.html">打开大屏投影 <span aria-hidden="true">→</span></a></aside></section>
+
+<section class="run" aria-labelledby="run-title"><div class="rule-title"><span>01 / RUN OF SHOW</span><h2 id="run-title">先判断原因，再检验判断</h2></div>
+<ol>
+ <li><div class="time">00:00–00:40</div><div><h3>定位给定下降沿</h3><p>选 ±0.65，指出 4 s 的给定下降沿。两组当时的转速都是 0.649 p.u.；误差已反向，但普通 PI 因先前积分累积，实际输出仍为 +0.65。</p></div><a href="./showcase.html#run">核对下降沿 →</a></li>
+ <li><div class="time">00:40–01:20</div><div><h3>切到 ±0.85，按同一限幅读图</h3><p>点「改变约束 · 0.85」。解释每一档内部使用相同模型、PI 增益、输出限幅与给定，两条曲线只改变积分策略。</p></div><a href="./present.html">大屏投影 →</a></li>
+ <li><div class="time">01:20–02:00</div><div><h3>导出记录，复算 4–6 s 误差</h3><p>比较阴影区间 4–6 s 的绝对误差积分，最后下载当前工况 CSV。结果只对应此合成模型与所选工况。</p></div><a href="./showcase.html#run">完整工作台 →</a></li>
+</ol></section>
+
+<section class="proof" aria-labelledby="proof-title"><div class="rule-title"><span>02 / WHAT TO READ</span><h2 id="proof-title">同一指标，两个工况</h2></div>
+<p>IAE 是 4–6 s 内归一化转速绝对误差的积分，单位为 p.u.·s。数值越小表示在这个时间窗内累积误差越小，不等于所有工况更优。</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="两种输出限幅下的 4 至 6 秒绝对误差积分">
+<table><caption>教学合成记录，显示到小数点后三位</caption><thead><tr><th scope="col">对称输出限幅</th><th scope="col">普通 PI</th><th scope="col">PI + 条件积分</th></tr></thead>
+<tbody><tr><th scope="row">±0.65</th><td>0.659</td><td>0.156</td></tr><tr><th scope="row">±0.85</th><td>0.515</td><td>0.135</td></tr></tbody></table>
+</div></section>
+
+<div class="support">
+<section aria-labelledby="fallback"><div class="rule-title"><span>03 / BACKUP</span><h2 id="fallback">演示前检查</h2></div><ul>
+<li>检查网络连接，提前打开首页和投影页，确认图表已载入。</li><li>用现场电脑演练一次。选择 0.85，观察波形变化并下载 CSV。</li><li>若网页全屏按钮不可用，在 Windows 浏览器试 F11；若脚本被限制，打开完整演示页看静态基准快照。</li></ul>
+</section>
+<section aria-labelledby="limits"><div class="rule-title"><span>04 / Q&amp;A</span><h2 id="limits">现场问答</h2></div><dl>
+<dt>如何从另一个问题找到资料？</dt><dd>用<a href="./guide/request.html">工程问题检索</a>，写明“何时出现、什么量异常、需要判断什么”。进入对应材料后，核对模型假设、观察信号与验证步骤。</dd>
+<dt>条件积分也有下冲，为什么 IAE 更小？</dt><dd>绝对误差积分同时计算高于和低于给定的偏差。本例中，条件积分在下降沿后更快接近新给定，因此即使随后短暂低于给定，整个窗口的累计偏差仍较小。</dd>
+<dt>如何在台架上核对这个推断？</dt><dd>同步记录给定、转速、积分状态和限幅前后的输出。给定下降时，先判断误差是否反向，再看积分是否仍让指令超出正限幅。</dd></dl>
+</section></div>
+<footer class="end"><span>电机百宝箱 · PI 积分饱和案例</span><a href="./troubleshoot/startup.html">评委追问时：打开无感起动排查 ↗</a></footer>
+</main></body></html>

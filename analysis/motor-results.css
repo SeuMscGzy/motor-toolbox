@@ -1,0 +1,46 @@
+.measurement-content { max-width: 71rem; margin-block: 2rem 4rem; }
+.measurement-head { margin-bottom: 1.3rem; }
+.measurement-head a, .measurement-help a { color: #205e50; text-decoration: underline; text-underline-offset: .22em; }
+.measurement-head h1 { margin: .42rem 0 .2rem; color: #164139; font-size: 2.5rem; line-height: 1.2; letter-spacing: -.038em; }
+.measurement-head p { color: #445950; margin-block: .4rem .8rem; }
+.measurement-form { padding: .85rem 1.15rem; background: #fcfcf8; border: 1px solid #c4d1ca; border-radius: .55rem; }
+.measurement-source, .measurement-actions { display: flex; align-items: center; gap: .85rem; flex-wrap: wrap; }
+.measurement-source { justify-content: space-between; border-bottom: 1px solid #cbd7d0; padding-bottom: .65rem; }
+.measurement-source label { font-size: .95rem; font-weight: 650; color: #264d42; }
+.measurement-source input { margin-inline-start: .55rem; max-width: 22rem; }
+.measurement-source span { color: #456157; font-size: .88rem; overflow-wrap: anywhere; }
+.measurement-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.25rem, 1fr)); gap: .7rem; margin-block: .75rem; }
+.measurement-fields label { min-width: 0; color: #2d4d45; font-size: .91rem; font-weight: 620; }
+.measurement-fields :is(input,select) { display: block; width: 100%; min-width: 0; min-height: 2.35rem; border: 1px solid #a5b8af; border-radius: .32rem; color: #183a32; background: white; padding: .27rem .42rem; margin-top: .3rem; font: inherit; }
+.measurement-content button { border: 1px solid #a3b8af; border-radius: .32rem; padding: .35rem .75rem; background: #f5f7f3; color: #244e43; cursor: pointer; font-size: .91rem; font-weight: 680; }
+.measurement-content button:hover { background: #e4eee5; }
+.measurement-content .measure-primary { background: #245e50; border-color: #245e50; color: #fff; }
+.measurement-content .measure-primary:hover { background: #19493c; }
+.measurement-content button:disabled { opacity: .57; cursor: default; }
+.measurement-status { color: #3a594f; font-size: .9rem; margin: .6rem .15rem 1rem; min-height: 1.5em; }
+.measurement-status.is-error { color: #9a372d; }
+.measurement-results { border-top: 2px solid #75968a; padding-top: .66rem; }
+.measurement-results h2 { margin: 0 0 .55rem; font-size: 1.25rem; color: #264b40; }
+.measurement-metrics { display: grid; gap: .6rem; grid-template-columns: repeat(auto-fit,minmax(9rem,1fr)); margin: 0 0 .8rem; }
+.measurement-metrics div { min-width: 0; padding: .42rem .6rem; background: #eaf1eb; border-radius: .25rem; }
+.measurement-metrics dt { color: #36594f; font-size: .82rem; }
+.measurement-metrics dd { margin: .12rem 0 0; font-size: 1.07rem; color: #163f34; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.measurement-detail { display: grid; grid-template-columns: minmax(0,1.62fr) minmax(0,1fr); align-items: start; gap: 1rem; }
+.measurement-chart { margin: 0; padding: .7rem .75rem .1rem; border-radius: .48rem; color: #dde9ef; background: #122338; min-width: 0; }
+.measurement-chart figcaption { font-weight: 670; font-size: .92rem; margin: .12rem .32rem .25rem; }
+.measurement-chart svg { width: 100%; }
+.measurement-chart svg text { fill: #c5d6e2; font: 14px system-ui, sans-serif; }
+.measurement-chart .measure-grid { stroke: #496481; stroke-width: 1; }
+.measurement-chart p { margin: .05rem .32rem .55rem; color: #c5d6e2; font-size: .82rem; overflow-wrap: anywhere; }
+.measurement-detail table { width: 100%; border-collapse: collapse; font-size: .9rem; background: #fdfdf8; }
+.measurement-detail caption { text-align: start; font-weight: 700; margin-bottom: .3rem; }
+.measurement-detail :is(td,th) { text-align: start; padding: .44rem .48rem; border-bottom: 1px solid #cad8d0; overflow-wrap: anywhere; }
+.measurement-detail th { background: #e5eee7; color: #234d41; }
+.measurement-detail td { font-variant-numeric: tabular-nums; }
+.measurement-help { margin: 1.7rem 0 0; border-top: 1px solid #b9cac0; padding-top: .7rem; color: #365349; }
+.measurement-help summary { font-weight: 670; cursor: pointer; }
+.measurement-help p { max-width: 65rem; margin: .55rem 0; }
+@media (max-width: 800px) {
+  .measurement-detail { grid-template-columns: minmax(0,1fr); }
+  .measurement-source input { display: block; margin-inline-start: 0; max-width: 100%; }
+}

@@ -1,0 +1,99 @@
+/* Keep the desktop overview, the comparison chart and the printed cue sheet
+   independent of the common article stylesheet. */
+.toolbox-home .lesson-progression h3 a,
+.toolbox-home .home-search a,
+.toolbox-home .module-faq a {color:#18594e}
+.toolbox-home .home-search a,
+.toolbox-home .module-faq a {text-decoration:underline;text-underline-offset:.22em}
+.toolbox-home .lesson-progression li {
+  padding:1.05rem 1.3rem;border:1px solid #bdcdc2;border-top:3px solid #37705d;
+  border-radius:.35rem;background:#fffdf6;color:#324c44;
+}
+.toolbox-home .lesson-progression h3 {font-size:1.27rem}
+.toolbox-home .lesson-progression h3 a:hover {text-decoration:underline;text-underline-offset:.2em}
+.toolbox-home .module-faq {border-top:1px solid #bccac0;padding-top:1.4rem}
+.toolbox-home .motor-extra {margin:0;padding:4px 16px 6px;border-top:1px solid #304563}
+.toolbox-home .motor-extra>summary {width:max-content;max-width:100%}
+.toolbox-home .motor-extra .motor-stops {padding-inline:0;border:none}
+.toolbox-home .motor-controls:not([hidden]) {grid-template-columns:auto auto 1fr 3rem}
+.toolbox-home .motor-hero figcaption>span:first-child {line-height:1.65;font-weight:500}
+.showcase .show-chart-scroll #chart {cursor:crosshair}
+.showcase .lab-story .show-compare>summary {cursor:pointer;color:#d9e9de;font-weight:650}
+.showcase .next-lab a {color:#18594e}
+.showcase .compare-principle h3 {font-size:1.35rem;line-height:1.4;margin:0 0 .7rem;color:#f1f5ed}
+.showcase .compare-principle p {color:#d3dfe3;line-height:1.85;margin:.7rem 0}
+.showcase #case-live-samples {border-left:3px solid #e2a772;padding-left:12px;color:#ffe4bf;font-size:.92rem}
+.showcase .compare-notes {margin-block:1rem;color:#d0e1d8}
+.showcase .compare-notes>summary {cursor:pointer;font-weight:640;font-size:.9rem}
+.showcase .compare-notes[open]>.steps {margin-top:.75rem}
+
+@media screen and (min-width:1000px) {
+  .toolbox-home .nav {min-height:62px}
+  .toolbox-home .hero {
+    min-height:0;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);
+    padding-block:clamp(18px,2.3vh,30px);column-gap:clamp(42px,5vw,88px);
+  }
+  .toolbox-home .hero-copy h1 {font-size:clamp(48px,4.6vw,74px);margin:0 0 1.1rem}
+  .toolbox-home .hero-copy .lede {max-width:25em;margin-bottom:1rem;font-size:clamp(16px,1.15vw,20px)}
+  .toolbox-home .hero-art {margin:0}
+  .toolbox-home .motor-card {display:grid;grid-template-columns:minmax(0,2.1fr) minmax(178px,1fr);border-radius:10px;box-shadow:0 8px 25px #0a162c65}
+  .toolbox-home .motor-card>:is(.motor-head,.motor-controls,.motor-extra) {grid-column:1/-1}
+  .toolbox-home .motor-head {padding:9px 17px}
+  .toolbox-home .motor-head strong {font-size:1rem}
+  .toolbox-home .motor-drawing {width:100%;height:clamp(266px,32vh,345px);aspect-ratio:auto}
+  .toolbox-home .motor-telemetry {display:grid;grid-template-columns:1fr;align-content:center;gap:16px;padding:12px 14px;border:0;border-left:1px solid #304563}
+  .toolbox-home .motor-phase-values>div {grid-template-columns:1fr;gap:8px}
+  .toolbox-home .motor-phase-values>div>span {display:flex;justify-content:space-between;flex-wrap:wrap;gap:2px 8px}
+  .toolbox-home .motor-phase-values>div>span::after {
+    content:"";width:100%;height:6px;background:
+      linear-gradient(90deg,transparent calc(50% - .5px),#e5edf2 50%,transparent calc(50% + .5px)),
+      linear-gradient(90deg,transparent var(--current-start,50%),var(--phase) var(--current-start,50%) var(--current-end,50%),transparent var(--current-end,50%)),#293d52;
+  }
+  .toolbox-home .motor-phase-values b {color:var(--phase)}
+  .toolbox-home .motor-panel-title {margin-bottom:12px;font-size:13px}
+  .toolbox-home .motor-signal {width:100%;max-height:76px;cursor:ew-resize;touch-action:none}
+  .toolbox-home .motor-controls:not([hidden]) {padding:5px 14px}
+  .toolbox-home .motor-toggle {min-height:32px}
+  .toolbox-home .motor-hero figcaption {margin:8px 0 0;font-size:13px}
+  .toolbox-home .lesson-progression {margin-block:clamp(22px,3vh,38px) 1rem}
+  .toolbox-home .lesson-progression h2 {margin:0 0 .7rem;font-size:1.75rem}
+  .toolbox-home .lesson-progression ol {margin:0}
+  .toolbox-home .module-faq {max-width:none}
+  .toolbox-home .faq-index {max-width:54rem;line-height:1.75}
+  .showcase .show-top {align-items:center}
+  .showcase .show-hero h1 {font-size:clamp(46px,4.3vw,70px)}
+  .showcase .show-bench {padding-block:2.3rem}
+  .showcase .show-bench>.wrap>.eyebrow {margin:0}
+  .showcase .show-bench .section-heading {margin-bottom:.8rem}
+  .showcase .show-bench .lab-layout {grid-template-columns:minmax(290px,.78fr) minmax(0,1.5fr);gap:clamp(22px,2.8vw,44px)}
+  .showcase .lab-story .show-compare {margin-block:10px}
+  .showcase .lab-story .show-evidence:not([hidden]) {
+    grid-template-columns:1fr 1fr;margin:16px 0 0;padding:12px 0 0;gap:9px;
+  }
+  .showcase .lab-story .show-evidence>div:first-child {grid-column:1/-1}
+  .showcase .lab-story .show-evidence h3 {font-size:18px;margin:0}
+  .showcase .lab-story .show-evidence p {font-size:13px;margin:4px 0 3px}
+  .showcase .lab-story .show-stat {padding:10px 12px;gap:5px}
+  .showcase .lab-story .show-stat strong {font-size:clamp(27px,2.35vw,40px)}
+  .showcase .lab-story .show-stat small span {display:inline}
+  .showcase .show-control-deck {margin:10px 0;padding:11px 15px}
+  .showcase .slider-row {display:grid;grid-template-columns:max-content minmax(50px,1fr) 4.8rem;gap:10px}
+  .showcase .slider-row input {width:100%;min-width:0}
+  .showcase .slider-row output {justify-self:end;font-variant-numeric:tabular-nums}
+  .showcase .show-control-label {margin:0 0 4px}
+  .showcase .show-chart-scroll #chart {max-height:clamp(290px,42vh,470px)}
+  .showcase .plot figcaption {font-size:13px;color:#c5d6df}
+  .brief-mobile main.shell {display:grid;grid-template-columns:minmax(0,1.32fr) minmax(0,1fr);column-gap:36px}
+  .brief-mobile :is(.cover,.support,.end) {grid-column:1/-1}
+  .brief-mobile .cover {padding:25px 34px;margin-top:25px}
+  .brief-mobile .cover div>p>a {color:#b7f3d9;text-decoration:underline;text-underline-offset:.2em}
+  .brief-mobile .run li {grid-template-columns:88px minmax(0,1fr);gap:5px 12px}
+  .brief-mobile .run li>a {grid-column:2;justify-self:start}
+  .brief-mobile :is(.run,.proof,.support) {margin-top:28px}
+  .brief-mobile .rule-title {display:grid;gap:5px}
+  .brief-mobile .rule-title h2 {font-size:1.55rem}
+  .present-mobile .p-stage {grid-template-columns:minmax(0,2.05fr) minmax(300px,1fr)}
+  .present-mobile .p-title {padding-block:clamp(14px,2.6vh,30px)}
+  .present-mobile .p-title h1 {font-size:clamp(36px,3.5vw,60px)}
+  .present-mobile #chart {max-height:clamp(260px,40vh,470px)}
+}

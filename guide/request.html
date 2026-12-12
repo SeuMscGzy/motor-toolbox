@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>检索原理与演示 · 电机百宝箱</title>
+<meta name="description" content="离线查找电机原理专题和教学演示。">
+<link rel="icon" href="../mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="./guide.css">
+
+<link rel="stylesheet" href="./request.css">
+<script defer src="./request-data.js"></script>
+<script defer src="./request.js"></script>
+<link rel="stylesheet" href="../nav.css"><script defer src="../desktop.js"></script></head>
+<body class="request-page">
+<a class="skip" href="#main">跳到正文</a>
+<header class="header site-shell" data-site="../"><div class="wrap nav">
+<a class="logo" href="../index.html" aria-label="电机百宝箱首页"><img src="../mark.svg" width="36" height="36" alt=""><span>电机百宝箱<small>MOTOR TOOLBOX</small></span></a>
+<nav class="site-nav" aria-label="主导航"><a href="./learn.html" aria-current="location">原理学习</a><a href="./implement.html">具体实施</a><a href="./diagnose.html">分析工具</a></nav>
+<div class="site-actions">
+<button type="button" class="site-find" aria-label="站内搜索" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.2"/><path d="m16 16 5 5"/></svg>搜索<kbd>Ctrl K</kbd></button>
+<a class="ask-top" href="../assistant.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 3v-3a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2z"/><path d="M8 9h8m-8 4h5"/></svg>问百宝箱</a>
+</div></div></header>
+<main id="main" class="wrap request-wrap">
+<div class="request-crumb"><a href="./learn.html">学习路线</a><span aria-hidden="true">/</span>检索</div>
+<section class="request-hero" aria-labelledby="request-title">
+<h1 id="request-title">检索原理与演示</h1>
+<p>按术语或想理解的现象查找专题，选中结果即可打开正文或教学演示。</p>
+<form class="request-form" id="request-form" action="./request.html" method="get">
+<label for="request-q">术语或现象</label>
+<div class="request-input"><input type="search" id="request-q" name="q" maxlength="200" autocomplete="off" placeholder="例如：电流环延迟一拍" required><button type="submit">搜索</button></div>
+</form>
+<div class="request-examples" id="request-examples" aria-label="试用问题"><span>试一下：</span><button type="button">低速转速抖动</button><button type="button">PWM 在 ZERO 写完哪拍生效</button><button type="button">FFT 峰变宽，怎么看是不是泄漏</button><button type="button">CAN 收到但参数没生效</button></div>
+</section>
+<section class="request-results" aria-labelledby="result-title">
+<div class="result-bar"><h2 id="result-title">查阅结果</h2><a href="./index.html#catalog">按术语浏览完整目录</a></div>
+<div class="request-filters" aria-label="按资料类型筛选" role="group"><button type="button" data-type="all" aria-pressed="true">全部</button><button type="button" data-type="topic" aria-pressed="false">原理专题</button><button type="button" data-type="experiment" aria-pressed="false">教学演示</button></div>
+<p id="request-status" role="status">可以搜「死区」「MPC」等术语。</p>
+<div id="request-results"></div>
+</section>
+<noscript><p>检索需要浏览器启用 JavaScript。也可以<a href="./learn.html#study-outline">按学习路线浏览专题</a>。</p></noscript>
+</main>
+<footer><div class="wrap foot"><strong>电机百宝箱 · 工程手册</strong></div></footer>
+</body>
+</html>

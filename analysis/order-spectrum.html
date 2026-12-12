@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>转速阶次谱 · 电机百宝箱</title><link rel="icon" href="../mark.svg"><link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="./motor-results.css"><link rel="stylesheet" href="./csv-desk.css">
+<script defer src="./record-spectrum-core.js"></script><script defer src="./motor-results-core.js"></script><script defer src="./motor-results.js"></script><link rel="stylesheet" href="../nav.css"><script defer src="../desktop.js"></script></head>
+<body class="measurement-page" data-measurement="order"><a class="skip" href="#main">跳到分析工具</a>
+<header class="header site-shell" data-site="../"><div class="wrap nav">
+<a class="logo" href="../index.html" aria-label="电机百宝箱首页"><img src="../mark.svg" width="36" height="36" alt=""><span>电机百宝箱<small>MOTOR TOOLBOX</small></span></a>
+<nav class="site-nav" aria-label="主导航"><a href="../guide/learn.html">原理学习</a><a href="../guide/implement.html">具体实施</a><a href="../guide/diagnose.html" aria-current="location">分析工具</a></nav>
+<div class="site-actions">
+<button type="button" class="site-find" aria-label="站内搜索" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.2"/><path d="m16 16 5 5"/></svg>搜索<kbd>Ctrl K</kbd></button>
+<a class="ask-top" href="../assistant.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 3v-3a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2z"/><path d="M8 9h8m-8 4h5"/></svg>问百宝箱</a>
+</div></div></header>
+<main id="main" class="wrap measurement-content">
+<header class="measurement-head"><a href="../guide/diagnose.html">← 分析工具</a><h1>转速阶次谱</h1><p>用同步轴角或转速查看随轴转动重复的分量。1 阶表示轴每转一圈重复一次。</p></header>
+<form id="measure-form" class="measurement-form" novalidate>
+<div class="measurement-source csv-source"><label class="csv-open">打开本机 CSV<input id="measure-file" type="file" accept=".csv,text/csv"></label>
+<button type="button" id="measure-sample">载入合成样例</button><button type="button" id="measure-sample-export">下载样例 CSV</button>
+<span id="measure-origin" class="csv-origin">内置合成样例</span></div>
+<div class="measurement-fields"><label>信号列<select id="measure-signal" name="signal" required></select></label><label>轴角或转速列<select id="measure-shaft" name="shaft" required></select></label><label>轴数据单位<select id="measure-kind" name="kind" required><option value="rpm">机械转速 / rpm</option><option value="rev">累计机械转数 / rev</option><option value="deg">累计机械轴角 / °</option></select></label><label>起始时间（s）<input id="measure-start" name="start" type="number" step="any" required ></label><label>结束时间（s）<input id="measure-end" name="end" type="number" step="any" required ></label><label>窗函数<select id="measure-window" name="window" required><option value="hann">Hann</option><option value="rect">矩形</option></select></label></div>
+<div class="measurement-actions"><button class="measure-primary" type="submit">计算结果</button><button type="button" id="measure-export" disabled>导出结果 CSV</button><p id="measure-status" class="measurement-status" role="status"></p></div>
+</form>
+<section id="measure-results" class="measurement-results" hidden aria-labelledby="measure-summary">
+<h2 id="measure-summary">结果</h2><dl id="measure-metrics" class="measurement-metrics"></dl>
+<div class="measurement-detail"><figure class="measurement-chart"><figcaption>等角重采样后的单边峰值谱</figcaption><svg id="measure-plot" viewBox="0 0 820 300" role="img" aria-label="等角重采样后的单边峰值谱"></svg><p id="measure-legend"></p></figure>
+<div id="measure-table"></div></div></section>
+<details class="measurement-help"><summary>CSV 格式与读数口径</summary>
+<p>首列 time_s，后接振动或电流信号和同时间戳的机械转速 rpm，或不在一圈处取模的累计机械轴角（圈或度）。选取至少 64 点、累计至少两圈且连续同向旋转的区间。 文件最多 2 MiB、20,000 点。</p><p>转速列先积分成累计转角，再等角度线性插值并计算单边峰值谱。等角网格至少与原记录最密处一样密，最多 65,536 点。可读阶次仍由原记录中最大的转角间隔限制。插值会影响幅值，停转或反转应分段。峰值保持同阶只提示它与轴角同步，识别激励还需核对测点、载荷与转速条件。</p>
+<p><a href="./order-ramp.html#ramp-method">原理学习 · 等时间与等角度频谱的区别 →</a></p></details>
+<noscript><p>需要在浏览器中启用 JavaScript 才能计算 CSV。</p></noscript></main></body></html>

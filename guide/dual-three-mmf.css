@@ -1,0 +1,10 @@
+.hh-mmf{margin:1rem 0;padding:.9rem;border:1px solid #a6b9b0;border-radius:.8rem;background:#f8fcf9;color:#25463b}
+.hh-mmf-controls,.hh-mmf-plots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.65rem}
+.hh-mmf-controls label{display:block;font-weight:700;font-size:.9rem}
+.hh-mmf-controls select{display:block;width:100%;margin-top:.25rem;min-height:44px;background:#fff;color:#25463b;border:1px solid #8da99c;border-radius:.4rem}
+.hh-mmf-plots{grid-template-columns:minmax(0,1fr) minmax(0,1.85fr)}
+.hh-mmf figure{margin:.65rem 0;min-width:0}
+.hh-mmf svg{display:block;width:100%;height:auto;max-height:240px;color:#25463b;fill:currentColor}
+.hh-mmf figcaption{font-size:.78rem;color:#3d5850}
+.hh-mmf output{font-weight:750;color:#25463b}
+@media(max-width:600px){.hh-mmf-controls,.hh-mmf-plots{grid-template-columns:1fr}}

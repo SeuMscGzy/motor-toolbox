@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 710 223" role="img" aria-labelledby="title desc">
+  <title id="title">永磁转子的磁极与鼠笼转子的导电回路</title>
+  <desc id="desc">左侧横截面中，定子绕组围着带四个交替磁极的永磁转子。右侧抽出鼠笼转子单画导体，轴向导条在轴的两端分别由导电端环连接。</desc>
+  <defs>
+    <rect id="coil" x="-4" y="-68" width="8" height="14" rx="2" fill="#b87935"/>
+    <path id="magnet" d="M-19 -28 Q0 -41 19 -28 L15 -22 Q0 -32 -15 -22Z"/>
+  </defs>
+  <rect width="710" height="223" rx="7" fill="#f3f6f1"/>
+  <g font-family="system-ui, sans-serif" fill="#213e36">
+    <text x="22" y="28" font-weight="650" font-size="17">永磁同步电机 · 横截面</text>
+    <text x="372" y="28" font-weight="650" font-size="17">鼠笼转子 · 单画导电笼</text>
+    <path d="M354 18V203" stroke="#c8d4cb"/>
+    <g transform="translate(125 124)">
+      <circle r="62" fill="none" stroke="#9cac9e" stroke-width="21"/>
+      <use href="#coil"/><use href="#coil" transform="rotate(30)"/><use href="#coil" transform="rotate(60)"/>
+      <use href="#coil" transform="rotate(90)"/><use href="#coil" transform="rotate(120)"/><use href="#coil" transform="rotate(150)"/>
+      <use href="#coil" transform="rotate(180)"/><use href="#coil" transform="rotate(210)"/><use href="#coil" transform="rotate(240)"/>
+      <use href="#coil" transform="rotate(270)"/><use href="#coil" transform="rotate(300)"/><use href="#coil" transform="rotate(330)"/>
+      <circle r="45" fill="#d4ddd5" stroke="#738e83" stroke-width="1.5"/>
+      <use href="#magnet" fill="#b96447"/><use href="#magnet" transform="rotate(90)" fill="#407889"/>
+      <use href="#magnet" transform="rotate(180)" fill="#b96447"/><use href="#magnet" transform="rotate(270)" fill="#407889"/>
+      <circle r="9" fill="#f7faf7" stroke="#698176"/>
+      <g font-size="11" text-anchor="middle" font-weight="650">
+        <text y="-37">N</text><text y="44">N</text><text x="39" y="4">S</text><text x="-39" y="4">S</text>
+      </g>
+    </g>
+    <g fill="none" stroke="#607a6e" stroke-width="1.4">
+      <path d="M184 94l25 -26h14"/><path d="M173 126l32 -12h18"/><path d="M153 142l54 19h16"/>
+    </g>
+    <g font-size="14">
+      <text x="228" y="72">槽内的绕组</text><text x="228" y="118">气隙</text><text x="228" y="166">转子永磁体</text>
+    </g>
+    <g transform="translate(0 4)" fill="none" stroke-linecap="round">
+      <path d="M430 71H580M430 157H580" stroke="#c0b59b" stroke-width="3"/>
+      <ellipse cx="580" cy="114" rx="15" ry="43" stroke="#a17740" stroke-width="6"/>
+      <g stroke="#c48a46" stroke-width="5">
+        <path d="M420 82H570M416 100H566M415 119H565M418 139H568M425 154H575"/>
+      </g>
+      <ellipse cx="430" cy="114" rx="15" ry="43" stroke="#976730" stroke-width="6"/>
+    </g>
+    <g fill="none" stroke="#607a6e" stroke-width="1.4">
+      <path d="M497 105l22 -41h16"/><path d="M590 145l20 28h12"/>
+    </g>
+    <g font-size="14"><text x="541" y="68">轴向导条</text><text x="627" y="179">端环</text></g>
+    <text x="372" y="205" font-size="13" fill="#486156">两端各一圈，把不同导条连成闭合回路。</text>
+  </g>
+</svg>

@@ -1,0 +1,152 @@
+<!doctype html>
+<html data-workbench="lab-position-sensors" lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="旋变、霍尔、增量 ABZ、磁绝对、光学绝对和 PCB 电感式位置传感器的结构、波形、解码和误差诊断。">
+<title>电机位置传感器拆解实验 · 电机百宝箱</title>
+<link rel="stylesheet" href="position-sensors.css">
+<script defer src="position-sensors.js"></script>
+<link rel="stylesheet" href="../walkthrough.css"><script defer src="../walkthrough.js"></script><script defer src="../walkthrough-motor.js"></script><script defer src="position-time.js"></script><link rel="stylesheet" href="../workbench-reading.css"><link rel="stylesheet" href="../nav.css"><script defer src="../desktop.js"></script></head>
+<body>
+<a class="ps-skip" href="#main">跳至内容</a>
+<header class="header site-shell" data-site="../"><div class="wrap nav">
+<a class="logo" href="../index.html" aria-label="电机百宝箱首页"><img src="../mark.svg" width="36" height="36" alt=""><span>电机百宝箱<small>MOTOR TOOLBOX</small></span></a>
+<nav class="site-nav" aria-label="主导航"><a href="../guide/learn.html" aria-current="location">原理学习</a><a href="../guide/implement.html">具体实施</a><a href="../guide/diagnose.html">分析工具</a></nav>
+<div class="site-actions">
+<button type="button" class="site-find" aria-label="站内搜索" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.2"/><path d="m16 16 5 5"/></svg>搜索<kbd>Ctrl K</kbd></button>
+<a class="ask-top" href="../assistant.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 3v-3a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2z"/><path d="M8 9h8m-8 4h5"/></svg>问百宝箱</a>
+</div></div></header>
+<main id="main" class="ps-main">
+<section class="ps-intro" aria-labelledby="ps-title">
+<p class="ps-kicker">信号链实验 / ROTOR FEEDBACK</p>
+<h1 id="ps-title">电机位置传感器拆解实验</h1>
+<p>驱动器需要知道转轴走到哪里，才能在合适的时刻给绕组通电。转子运动本身不会直接变成软件里的角度。磁极经过敏感元件、码盘经过光路、金属目标经过线圈，分别引起不同的电信号。先固定真实轴角，看各传感器在这个位置给出什么，再转动轴，分辨哪些输出能给出连续角度，哪些只能确定所在扇区。</p><p class="workbench-origin"><span>原理正文</span> <a href="../guide/hw-position.html#steps">不同传感器怎样测到位置</a></p>
+<div class="ps-tags"><span>六种结构</span><span>逐角度可暂停</span><span>可注入教学故障</span><span>全程离线</span></div>
+</section>
+<section class="ps-section" id="sensor-bench">
+<h2>1. 从结构到读数</h2>
+<div aria-hidden="true"><span id="resolver"></span><span id="resolver-gain"></span><span id="hall"></span><span id="abz"></span><span id="magnetic"></span><span id="optical"></span><span id="inductive"></span></div>
+<p>先固定机械角，再换传感器。结构图、波形游标和解码读数都跟随同一根轴，便于区分共同的机械位置和各传感器独有的码位、周期数或扇区。</p>
+<div class="ps-switch" role="group" aria-label="选择位置传感器" id="ps-choices">
+<button type="button" data-ps="resolver" aria-pressed="true">旋转变压器</button>
+<button type="button" data-ps="hall" aria-pressed="false">三路霍尔</button>
+<button type="button" data-ps="abz" aria-pressed="false">增量式 ABZ</button>
+<button type="button" data-ps="magnetic" aria-pressed="false">磁绝对编码器</button>
+<button type="button" data-ps="optical" aria-pressed="false">光学绝对编码器</button>
+<button type="button" data-ps="inductive" aria-pressed="false">PCB 电感式</button>
+</div>
+<section class="walk-panel" id="walk-position" data-walk="position" aria-labelledby="walk-position-title">
+<h3 id="walk-position-title">同一根轴，传感器各自读到了什么？</h3>
+<p class="walk-intro">先让轴停在 45°，沿游标对照旋变的两路包络和解码角，再比较其它传感器输出的是连续量、扇区还是计数。</p>
+<div class="walk-nav" data-walk-nav hidden role="group" aria-label="逐步浏览"><button type="button" data-walk-prev>上一步</button><span data-walk-progress></span><button type="button" data-walk-next>开始演示</button></div>
+<p data-walk-out role="status"></p><a data-walk-target href="#walk-position" hidden>查看本步图表或读数 ↓</a>
+<details class="walk-catalog"><summary>选步骤或读完整讲解</summary><div class="walk-steps" role="group" aria-label="选择演示步骤"><button type="button" aria-pressed="false" data-walk-step><b aria-hidden="true">01</b>轴停在 45°</button><button type="button" aria-pressed="false" data-walk-step><b aria-hidden="true">02</b>SIN 增益偏高</button><button type="button" aria-pressed="false" data-walk-step><b aria-hidden="true">03</b>三速旋变</button><button type="button" aria-pressed="false" data-walk-step><b aria-hidden="true">04</b>换成三霍尔</button><button type="button" aria-pressed="false" data-walk-step><b aria-hidden="true">05</b>跟踪 ABZ 边沿</button><button type="button" aria-pressed="false" data-walk-step><b aria-hidden="true">06</b>磁式偏心误差</button><button type="button" aria-pressed="false" data-walk-step><b aria-hidden="true">07</b>光学码位卡低</button><button type="button" aria-pressed="false" data-walk-step><b aria-hidden="true">08</b>电感式三周期</button></div></details>
+<div class="walk-library" aria-label="逐步讲解"><details class="walk-frame" data-walk-frame><summary>01 轴停在 45°</summary><p>单速旋变的原始输出带激励载波，图用同步解调后的归一化 S、C 包络。在模型中 S=sin θₘ、C=cos θₘ；θₘ 是机械轴角。轴停 45° 时两路应同为约 0.707。</p><p>atan2(S,C) 会同时检查符号和象限。单独看 S 不能分辨 45° 与 135°；R=1 且零位已校准时，S/C 对可以给单圈位置。</p><p class="walk-observation">结构转轴、包络和机械角读数应取同一帧；电机 p=4，所以同一机械角对应理想电角 180°。</p></details><details class="walk-frame" data-walk-frame><summary>02 SIN 增益偏高</summary><p>轴仍停在 45°，仅让 SIN 解调增益偏高 25%。此时 S 比 C 大，atan2 得出的角度偏大；由 atan2(1.25,1)−45° 得到此处残差约 6.34°。</p><p>当 S 或 C 为零时，正增益不会转动向量。因此偏差在每个象限的轴线上回到零，在相邻象限改变符号。沿完整的感测周期，角度误差主要重复两次。</p><p class="walk-observation">结构图的机械轴仍在 45°。解码机械角约 51.34°，所以机械偏差约 +6.34°。面板把它乘以电机的 4 对极，故电角残差显示 25.4°。</p></details><details class="walk-frame" data-walk-frame><summary>03 三速旋变</summary><p>三速旋变每机械转输出三次正余弦，ψ=3θₘ mod 360°。机械角 25° 的感测相位为 75°；只知道 75° 时，25°、145°、265° 都满足。</p><p>电机 p=4 与旋变速比 R=3 无关；候选机械角乘 4 后，电机电角为 100°、220° 和 340°。需要独立扇区信息才能在上电时排除歧义。</p><p class="walk-observation">工作台同时标理想轴角、感测相位及可行的机械角候选；模拟器显示的真值不是传感器单独给出的额外信息。</p></details><details class="walk-frame" data-walk-frame><summary>04 换成三霍尔</summary><p>三个 Hall 通道产生离散码。在示意六扇区模型里，25° 机械角乘 4，电角为 100°，落在 60° 至 120° 的扇区。扇区中心 90° 不等于精确真值。</p><p>三路码能在零速给出一段位置区间；要估连续角须结合边沿时间或别的观测。相序接反仍可能输出合法码，所以合法码不足以确认接线正确。</p><p class="walk-observation">看图上的三路电平、当前扇区和角度估计，不用正余弦解码的读法解释 Hall 码。</p></details><details class="walk-frame" data-walk-frame><summary>05 跟踪 ABZ 边沿</summary><p>增量 ABZ 的 A、B 两路相差四分之一周期；同一方向上读到的边沿顺序决定计数增减。Z 是每圈索引，在模型里不自动清零。</p><p>计数从当前参考原点起算；在没找 Z 或没做对齐之前，编码器只知道位移，不知道绝对上电角。以一圈 32 个示意四倍频边沿为例，90° 相对位移约为 8 个边沿。</p><p class="walk-observation">看 A/B 哪个边沿先到。找两条相邻边沿做关闭动画时的逐步验证，不把计数当成绝对角。</p></details><details class="walk-frame" data-walk-frame><summary>06 磁式偏心误差</summary><p>磁式绝对编码器用磁场分量估计方位；示意故障在理想机械角上叠加随轴角变化的偏心误差。</p><p>这种误差会随角度变化，不是加一个常量就能校正。模型里的误差形状只用来理解重复性；实际幅值取决于磁体、同轴度、间隙和芯片。</p><p class="walk-observation">对比同一帧机械真值、读出的单圈角和角误差，观察误差是否随轴角变化。</p></details><details class="walk-frame" data-walk-frame><summary>07 光学码位卡低</summary><p>光学绝对编码器在码盘不同角位置读出不同二进制组合；示例采用 Gray 编码，近邻理想码仅一个位变化。</p><p>单个位卡低时仍可能得到另一个合法位置码。Gray 编码减小理想边界处多位同时变化的风险，但不是所有数据链错误的检测码。</p><p class="walk-observation">打开最低码位卡低，对照原始码位与解码角。切回理想码可检查该角度受不受影响。</p></details><details class="walk-frame" data-walk-frame><summary>08 电感式三周期</summary><p>PCB 电感式通过发射与接收线圈对导电靶片的耦合变化得到正交分量；此帧选单轨三周期。</p><p>三周期轨的局部相位和三速旋变一样会重复，但传感机理和前端不同。不能把感测角除以三就当作唯一机械角。</p><p class="walk-observation">看三条扇区候选；图只画理想解调信号，不能据此选接线或标定参数。</p></details></div>
+</section>
+<div class="ps-lab">
+<div class="ps-controls">
+<div class="ps-control"><label for="ps-angle">机械角 θₘ <output id="ps-angle-out" for="ps-angle">37.0°</output></label><input type="range" id="ps-angle" min="0" max="360" value="37" step=".1"></div>
+<div class="ps-control"><label for="ps-poles">电机极对数 p</label><select id="ps-poles"><option>1</option><option>2</option><option selected>4</option><option>6</option><option>8</option></select></div>
+<div class="ps-control"><label for="ps-offset">示意换相零偏 θ₀ <output id="ps-offset-out" for="ps-offset">0°</output></label><input type="range" id="ps-offset" min="-60" max="60" value="0"></div>
+<div class="ps-control" id="ps-r-control"><label for="ps-resolver-r">旋变速比 R</label><select id="ps-resolver-r"><option value="1" selected>1 · 单速</option><option value="2">2 · 双速</option><option value="3">3 · 三速</option></select></div>
+<div class="ps-control"><label for="ps-fault">信号与故障工况</label><select id="ps-fault"></select></div>
+<div class="ps-control ps-motion"><button type="button" id="ps-run" aria-pressed="false">播放</button><button type="button" id="ps-reverse" aria-pressed="false">反向</button><button type="button" id="ps-zero" hidden>当前计数清零</button></div>
+</div>
+<p class="ps-operate">键盘：聚焦角度滑块后，用方向键逐步查看，Home / End 到一圈两端。播放不会自动开启；反向按钮设定播放方向，也决定磁编码器时延算例的速度符号。</p>
+<div class="ps-plots">
+<figure><figcaption>信号从哪里来 <small>结构示意</small></figcaption><svg id="ps-structure" viewBox="0 0 500 300" role="img" aria-label="传感器结构示意"></svg><p class="ps-arrow-key">黄直箭头：轴的位置，不是速度。青弧箭头：播放方向，暂停仍会显示所选方向。</p></figure>
+<figure><figcaption>轴转动时读到什么 <small id="ps-wave-type">旋变包络</small></figcaption><svg id="ps-wave" viewBox="0 0 500 300" role="img" aria-label="可同步读出位置的传感器波形"></svg></figure>
+</div>
+<div class="ps-readouts" role="group" aria-label="当前读数">
+<div><small>1 / 机械角 · 轴</small><strong id="ps-read-mech">37.0°</strong></div>
+<div><small>2 / 理想电角 · 电机</small><strong id="ps-read-elec">148.0°</strong></div>
+<div><small id="ps-read-label">3 / 传感器解码</small><strong id="ps-read-sensor">37.0°</strong></div>
+<div><small id="ps-cell-label">4 / 相角残差</small><strong id="ps-read-err">0.0°</strong></div>
+</div>
+<p class="ps-note" id="ps-current">播放前先读固定角度，例如 37°。</p>
+<p class="ps-resolver-detail" id="ps-resolver-detail" hidden></p>
+<p class="ps-sr" id="ps-status" role="status"></p>
+</div>
+<article id="ps-card" class="ps-card" aria-label="当前传感器的拆解及诊断"></article>
+<noscript><p>交互图需要启用浏览器 JavaScript。下方的选型表、角度公式和参考资料仍可阅读。</p></noscript>
+</section>
+<section class="ps-section" id="angles">
+<h2>2. 机械角、电角和传感器角是三件事</h2>
+<div class="ps-formula"><b>θₑ = wrap₃₆₀(p·θₘ + θ₀)</b><br><small>θₘ 是机械轴角（°）；P 是电机磁极总数，p=P/2 是电机极对数（均无量纲；两极电机 p=1）；θ₀ 是示意换相零偏（电角度 °，实际由校准确定）；wrap₃₆₀ 把角度归入 [0°, 360°)。</small></div>
+<p>极对数为 4 时，机械转过 90°，电周期正好走一圈。多速旋变或多周期电感轨每机械圈可重复若干次；那是<strong>传感器自身周期</strong>，不等于电机极对数。已知 p 也不能从一个包裹电角唯一反推整圈机械角。</p>
+<div class="ps-formula"><b>θᵣ = wrap₃₆₀(R·θₘ)；θₘ,ₖ = (θᵣ + 360°·k) / R</b><br><small>θᵣ 为旋变单轨感测相位（°）；R 为每机械圈的感测周期数（无量纲整数），不是电机极对数 p；候选编号 k = 0, …, R−1。为便于比较，公式省略了独立的旋变安装零偏。</small></div>
+<section class="ps-map-story" id="resolver-branches" aria-labelledby="ps-map-title">
+<h3 id="ps-map-title">轴还没动，三个电角为什么会合到一起？</h3>
+<p>把三速旋变的单轨感测相位固定在 30°。只凭这一帧正余弦，轴可能在 10°、130° 或 250°。先猜：如果电机从四对极换成六对极，而轴和旋变都不动，Park 变换要用的电角还会有三个候选吗？</p>
+<div class="ps-map-controls" id="ps-map-controls" hidden><button type="button" data-ps-p="4" aria-pressed="false">四对极 · 从这里开始</button><button type="button" data-ps-p="6" aria-pressed="false">只换成六对极</button></div>
+<figure id="ps-map-figure" hidden><svg id="ps-map-diagram" viewBox="0 0 460 188" role="img" aria-label="机械角候选到电角候选的对应关系"></svg><figcaption id="ps-map-key"></figcaption></figure>
+<p id="ps-map-reading" role="status" hidden></p>
+<p>沿一条线从上往下看：先取一个机械轴角，乘以电机极对数，再折回到 [0°, 360°)，就是下方的电角。以 130° 这条为例：四对极时 4 × 130° = 520°，折回是 160°；六对极时 6 × 130° = 780°，折回是 60°。此时下排三个落点重合，上排的三个机械位置仍各自独立。</p>
+<details><summary>为什么是这样？从两个相邻的候选算一遍</summary><p>相邻机械位置差 360°/R，乘 p 后电角差 360°·p/R。若从某个候选往后数 m 步（m 为正整数），恰好又得到同一电角，说明累计电角差 360°·mp/R 是 360° 的整数倍，也就是 R 整除 mp。因此不同电角的个数为 R/gcd(R,p)，gcd 是最大公约数。取 R=3，p=4 时有 3 个，p=6 时只有 1 个。这里仅讨论理想单轨、已标定的相序与零位；「电角唯一」不能当成「机械角唯一」。</p></details>
+<p><strong>下一问：60° 对应哪个时刻？</strong> 若这个值对应旋变锁存时刻，而电流有效取样又晚 50 μs，在六对极、正转 6000 rpm、区间内恒速的教学工况下，电频率为 600 Hz，期间增加 10.8° 电角。取样时刻应对应 70.8°，不是读数里的 60°。<a href="../guide/timing.html#angle-timing">看时间轴怎么对齐 ↗</a>；<a href="../guide/principles.html#park">看旧角如何改变 Park 投影 ↗</a>（后者用 400 Hz，是另一组工况）。实际先核对角度对应时刻、有效采样时刻与速度估计，不能直接用 SPI 读完时刻顶替锁存时刻。</p>
+</section>
+<details><summary>正余弦幅值不匹配为什么容易出现二次角误差？</summary><p>以旋变的一圈感测角 θᵣ 为自变量。若 C=cos θᵣ、S=(1+ε)sin θᵣ，ε 是 SIN 通道的相对增益误差（无量纲），则解码残差 θ̂ᵣ−θᵣ 在 |ε|≪1 时一阶近似为 ε·sin θᵣ·cos θᵣ=(ε/2)sin(2θᵣ)，单位为弧度。因为两路一起同比例放大不会改变 atan2 的方向，但只拉长一个分量会改变方向。实验中 25% 故障便于观察，读数用精确 atan2 而非这个小误差近似。可试 R=1、SIN 增益偏高 25%：轴角 45° 时感测角残差约 +6.34°，135° 时约 −6.34°，0°/90° 附近归零；R=3 后一机械圈重复六次。注意这是每机械圈的 2R 阶，与 2p 不同；若转速变化，优先按同步机械参考角复盘，不把时间 FFT 单峰当作故障定论。</p></details>
+<details><summary>为什么校零不会自动修好接反或延迟？</summary><p>固定偏置只会整体平移。方向或轴序错误会改变转动角度的斜率；时间延迟误差近似与转速成正比。把角度错位、方向、信号幅值和延迟分开确认。若转子角用于电流采样，先按时间戳对齐，不能把通信到达时刻直接当成传感器取样时刻。</p></details>
+</section>
+<p class="ps-caption"><a href="../guide/harmonics.html#duplicate-angle-theory">继续看：接口已给电角却重复乘极对数，为什么会出现 dq 谐波？</a> 角度与速度的接口口径要分别核对。</p>
+<p class="ps-caption"><a href="../guide/hardware-selection.html#resolver-selection">选型算例：6000 rpm、3× 旋变，先查 AD2S1210 跟踪速率，再验电角时间预算 ↗</a></p>
+<section class="ps-section" id="timestamp-angle">
+<h2>角度没对上：是零位偏了，还是读到旧角？</h2>
+<p>下面只对比两种误差。设电机极对数 <strong>p=4</strong>，机械转速为 <strong>n</strong>（rpm，带正负号），电角速度为 <strong>6pn</strong>（°/s）。当前真实电角固定为 1°，有意选在跨零附近。<strong>Δt</strong> 是旧测量时刻到当前判断时刻的间隔（秒）；<strong>b</strong> 是固定电角零偏（°）。模型假设在 Δt 内匀速、零偏不随方向变化、两时刻已用同一时基表示。</p>
+<div class="pt-box">
+<div class="pt-controls"><label>机械转速（rpm）<select id="pt-speed"><option value="-2250">−2250</option><option value="-1500">−1500</option><option value="0">0</option><option value="1500" selected>+1500</option><option value="2250">+2250</option></select></label><label>延迟 <output id="pt-delay-value" for="pt-delay">100 μs</output><input id="pt-delay" type="range" min="0" max="200" step="5" value="100"></label><label>固定零偏 <output id="pt-bias-value" for="pt-bias">+2° 电角</output><input id="pt-bias" type="range" min="-8" max="8" value="2"></label></div>
+<div class="pt-buttons" role="group" aria-label="恢复示例并切换速度"><button type="button" data-pt-speed="0">静止</button><button type="button" data-pt-speed="1500">+1500 rpm</button><button type="button" data-pt-speed="-1500">−1500 rpm</button></div>
+<svg id="pt-diagram" viewBox="0 0 460 462" role="img" aria-label="时间轴与三个电角标记"></svg>
+<p id="pt-live" role="status">当前 1°；+1500 rpm 算例的显示读数为 359.4°，误差 −1.6°。</p>
+<p id="pt-derivative">旧角与当前角的差等于电角速度乘以延迟再取负号。</p>
+</div>
+<ol>
+<li><strong>静止先校固定项：</strong>n=0 时，延迟没有造成转角差，误差就是 b。示例给 +2°，不能拿正转时的误差并入一次固定校零。</li>
+<li><strong>等速正反转再分离：</strong>按“读数减真实角”定义误差，配置 Δt=100 μs、b=+2°。先用 <strong>e=b−6pnΔt</strong> 算，再把差包到 [−180°,180°)。正转 1500 rpm 得 −1.6°，反转得 +5.6°；正反误差的平均回到 +2°，这是两个工况速度幅值和延迟相同的结果。</li>
+<li><strong>跨零先做有符号角差：</strong>显示 359.4°、当前 1°，直接相减是 358.4°；两角实际只差 −1.6°。把两角放在同一个圆上，和时间轴一起读，不要把跨零当成一整圈的故障。</li>
+<li><strong>与实际采样对应：</strong>Δt 不是固定等于 SPI 传输时长。要知道传感器内部生效时刻、读出链路与电流 ADC 触发时刻；加速时不能用一个速度长期外推。位置误差随速度换向是一个线索，不单凭此判定传感器坏了。<a href="../guide/angle-delay.html">继续看采样角预测与时间戳</a>。</li>
+</ol>
+</section>
+<section class="ps-section" id="selection">
+<h2>3. 同一张清单选传感器</h2>
+<p>先明确是否需要上电静止绝对角、最低可用速度、允许的电角误差与响应延迟，再核对机械安装、电源、接收器件与故障检测。表中只给能力分类，不替代具体型号参数和安全判定。</p>
+<div class="ps-table-wrap"><table><thead><tr><th scope="col">类型</th><th scope="col">输出是什么</th><th scope="col">上电静止时</th><th scope="col">容易漏查</th></tr></thead><tbody>
+<tr><th scope="row">旋变</th><td>激励 + SIN/COS 两组差分模拟量</td><td>单速可解单圈；多速单轨须消除整圈内的候选歧义</td><td>激励、相位、极性、公共参考和信号失锁</td></tr>
+<tr><th scope="row">霍尔</th><td>常见三路数字电平</td><td>已标定电角扇区，不是连续精确角</td><td>接线顺序、安装电角偏差、非法/跨扇区跳码</td></tr>
+<tr><th scope="row">增量 ABZ</th><td>A/B 正交计数，可选 Z 索引</td><td>有相对计数，无唯一绝对机械位置</td><td>丢边沿、滤波过强、Z 与 A/B 相位及复位规则</td></tr>
+<tr><th scope="row">磁绝对</th><td>磁角芯片，数字角或兼容输出</td><td>相对其内部零位的单圈角</td><td>磁铁偏心、轴向间隙、附近铁磁件、接口延迟</td></tr>
+<tr><th scope="row">光学绝对</th><td>码盘/码尺读头，通常串行输出</td><td>单圈或多圈由器件决定</td><td>污染、读头安装、供电/协议、帧有效性</td></tr>
+<tr><th scope="row">PCB 电感式</th><td>感应正交量或前端解算结果</td><td>单周期直接单圈；多周期单轨有歧义</td><td>靶片和线圈设计、间隙、解调和周期判定</td></tr>
+</tbody></table></div>
+<details><summary>把这张清单变成一条台架检查顺序</summary><ol><li>断动力后确认型号接线、安装方向、屏蔽、供电和参考零位。没有同型号资料时不猜针脚。</li><li>低能量或手动慢转记录同一时间基上的原始通道、机械参考角、传感器读数/状态和电角。先覆盖正反转和跨零，再观察是否有丢码、误计数、幅值不对称或周期歧义。</li><li>分辨编码器采样时刻、读取完成时刻和 FOC 使用时刻。在两个受控速度下比较角差，固定项、随机械圈重复的误差和与速度相关的部分分开检查。</li><li>保持同一符号与时间口径比较修改前后；比较异常是否能在独立转速与方向下复现，避免仅凭一条 FFT 峰修改保护或启用换相。</li></ol></details>
+</section>
+<section class="ps-section" id="crosslinks">
+<h2>4. 沿工程问题继续查</h2>
+<div class="ps-links">
+<a href="../guide/hw-position.html"><b>先看硬件链路</b><span>电气接口、屏蔽、前端与台架</span></a>
+<a href="../guide/encoder-resolver.html"><b>编码器 / 旋变</b><span>角度接口、零偏与一致性检查</span></a>
+<a href="../guide/angle-delay.html"><b>角度同步与估速</b><span>采样时刻、时延补偿与跨圈展开</span></a>
+<a href="../guide/foc.html"><b>回到 FOC</b><span>角度误差怎样串到 d/q 分量</span></a>
+<a href="../analysis/order-ramp.html#ramp-lab"><b>转速扫频与阶次跟踪</b><span>等角重采样对轴角参考有什么要求</span></a>
+<a href="../analysis/record-spectrum.html"><b>CSV 频谱</b><span>确认异常峰是否随机械转速迁移</span></a>
+<a href="../guide/harmonics.html"><b>倍频谐波</b><span>区分角误差、相电流与 dq 电流的阶次</span></a>
+<a href="../troubleshoot/index.html"><b>故障排查</b><span>先保留原始信号，再逐项排除原因</span></a>
+</div>
+<aside class="ps-card"><h3>与倍频谐波的联系</h3><p>例如理想正余弦解码遇到单通道增益偏差，角误差一阶近似含该传感器测量周期的二次分量。它是<strong>角度误差</strong>的阶次线索，不等同于 abc 电流的二次谐波或逆变器死区的 dq 六倍频。诊断时标明观察量、坐标系和阶次参考，比较圈内重复性，并保留原始两路信号与时间戳。</p></aside>
+</section>
+<section class="ps-section" id="position-references"><h2>资料与模型边界</h2>
+<ul>
+<li><a href="https://www.analog.com/en/resources/analog-dialogue/articles/precision-rtdc-measures-angular-position-and-velocity.html">ADI：旋变载波、跟踪式 RDC 和幅值失配（式 6–9）</a>；<a href="../guide/implement.html#manual-ad2s1210">AD2S1210 故障条件</a></li>
+<li><a href="https://www.ti.com/document-viewer/lit/html/SLVAEG3">TI：三相 BLDC 霍尔电角布置与六步换相</a></li>
+<li><a href="https://www.ni.com/docs/en-US/bundle/cdaq-9179-features/page/measurements-using-quadrature-encoders.html">NI：A/B/Z 与 x1 / x2 / x4 解码</a></li>
+<li><a href="../guide/implement.html#manual-ref-as5047p">ams OSRAM AS5047P 原厂资料 →</a></li>
+<li><a href="https://www.renishaw.com/en/how-optical-encoders-work--36979">Renishaw：光学测量与绝对编码结构实例</a></li>
+<li><a href="https://www.ti.com/product/LDC5072-Q1">TI：PCB 电感位置传感器模拟前端与参考设计</a></li>
+</ul>
+<p>波形、故障模式与延迟值都是教学模型，不是厂家针脚定义、测试数据、器件误差保证或量产诊断阈值。</p>
+</section>
+</main>
+<footer class="ps-footer">电机百宝箱 · 原理、波形与解码同步练习</footer>
+</body>
+</html>

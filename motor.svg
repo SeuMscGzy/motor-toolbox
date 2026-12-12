@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="570" viewBox="0 0 720 570" role="img" aria-labelledby="title desc">
+<title id="title">Exploded permanent magnet motor schematic</title>
+<desc id="desc">Technical illustration of a separated end cover, wound stator, permanent magnet rotor and shaft. A conceptual schematic, not a manufacturing drawing.</desc>
+<defs>
+ <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#d9dfdf" stroke-width=".55"/></pattern>
+ <pattern id="laminations" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 0V6" stroke="#586570" stroke-width=".65"/></pattern>
+ <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#e1e6e7"/><stop offset=".5" stop-color="#f8f9f6"/><stop offset="1" stop-color="#bfcbd0"/></linearGradient>
+ <linearGradient id="blue" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#4175f2"/><stop offset="1" stop-color="#1749c8"/></linearGradient>
+ <marker id="arrow" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto-start-reverse"><path d="M0 0L6 3 0 6Z" fill="#829198"/></marker>
+</defs>
+<rect width="720" height="570" fill="#f1f3ee"/>
+<rect x="24" y="24" width="672" height="522" fill="url(#grid)"/>
+<g stroke="#b9c3c6" stroke-width="1"><path d="M24 45V24H45M675 24H696V45M696 525V546H675M45 546H24V525" fill="none"/></g>
+<g font-family="monospace" font-size="10" fill="#617179" letter-spacing="1.5"><text x="43" y="52">FIG. 01 / MACHINE ANATOMY</text><text x="678" y="52" text-anchor="end">PMSM</text></g>
+<path d="M57 400L664 170" stroke="#9baab2" stroke-width="1" stroke-dasharray="8 5 2 5"/>
+<g transform="translate(12 12)" fill="#21303b" opacity=".055"><ellipse cx="318" cy="399" rx="208" ry="38" transform="rotate(-16 318 399)"/></g>
+<!-- Rear stator shell: two elliptical planes, joined along the machine axis -->
+<path d="M305 181L415 140C455 125 487 179 487 257S455 410 415 425L305 466Z" fill="#d3dcdf" stroke="#22323d" stroke-width="1.5"/>
+<ellipse cx="415" cy="282" rx="72" ry="143" fill="#e1e6e6" stroke="#22323d" stroke-width="1.5"/>
+<ellipse cx="415" cy="282" rx="47" ry="101" fill="#c8d1d6" stroke="#526572"/>
+<path d="M305 181L415 140C455 125 487 179 487 257L377 298C377 219 345 166 305 181Z" fill="url(#steel)" stroke="#22323d" stroke-width="1.5"/>
+<path d="M305 181L415 140C455 125 487 179 487 257L377 298C377 219 345 166 305 181Z" fill="url(#laminations)" opacity=".45"/>
+<ellipse cx="305" cy="324" rx="72" ry="143" fill="#e5eae8" stroke="#1c2d3a" stroke-width="1.7"/>
+<ellipse cx="305" cy="324" rx="47" ry="101" fill="#eef1ed" stroke="#1c2d3a" stroke-width="1.2"/>
+<g transform="translate(364.00 324.00) rotate(90)"><rect x="-10" y="-7" width="20" height="14" rx="3" fill="#1f54d8" stroke="#103d9c" stroke-width=".8"/><path d="M-6 -6V6M-2 -6V6M2 -6V6M6 -6V6" stroke="#8cafff" stroke-width=".8"/></g><g transform="translate(356.10 384.50) rotate(120)"><rect x="-10" y="-7" width="20" height="14" rx="3" fill="#1f54d8" stroke="#103d9c" stroke-width=".8"/><path d="M-6 -6V6M-2 -6V6M2 -6V6M6 -6V6" stroke="#8cafff" stroke-width=".8"/></g><g transform="translate(334.50 428.79) rotate(150)"><rect x="-10" y="-7" width="20" height="14" rx="3" fill="#1f54d8" stroke="#103d9c" stroke-width=".8"/><path d="M-6 -6V6M-2 -6V6M2 -6V6M6 -6V6" stroke="#8cafff" stroke-width=".8"/></g><g transform="translate(305.00 445.00) rotate(180)"><rect x="-10" y="-7" width="20" height="14" rx="3" fill="#1f54d8" stroke="#103d9c" stroke-width=".8"/><path d="M-6 -6V6M-2 -6V6M2 -6V6M6 -6V6" stroke="#8cafff" stroke-width=".8"/></g><g transform="translate(275.50 428.79) rotate(210)"><rect x="-10" y="-7" width="20" height="14" rx="3" fill="#1f54d8" stroke="#103d9c" stroke-width=".8"/><path d="M-6 -6V6M-2 -6V6M2 -6V6M6 -6V6" stroke="#8cafff" stroke-width=".8"/></g><g transform="translate(253.90 384.50) rotate(240)"><rect x="-10" y="-7" width="20" height="14" rx="3" fill="#1f54d8" stroke="#103d9c" stroke-width=".8"/><path d="M-6 -6V6M-2 -6V6M2 -6V6M6 -6V6" stroke="#8cafff" stroke-width=".8"/></g><g transform="translate(246.00 324.00) rotate(270)"><rect x="-10" y="-7" width="20" height="14" rx="3" fill="#1f54d8" stroke="#103d9c" stroke-width=".8"/><path d="M-6 -6V6M-2 -6V6M2 -6V6M6 -6V6" stroke="#8cafff" stroke-width=".8"/></g><g transform="translate(253.90 263.50) rotate(300)"><rect x="-10" y="-7" width="20" height="14" rx="3" fill="#1f54d8" stroke="#103d9c" stroke-width=".8"/><path d="M-6 -6V6M-2 -6V6M2 -6V6M6 -6V6" stroke="#8cafff" stroke-width=".8"/></g><g transform="translate(275.50 219.21) rotate(330)"><rect x="-10" y="-7" width="20" height="14" rx="3" fill="#1f54d8" stroke="#103d9c" stroke-width=".8"/><path d="M-6 -6V6M-2 -6V6M2 -6V6M6 -6V6" stroke="#8cafff" stroke-width=".8"/></g><g transform="translate(305.00 203.00) rotate(360)"><rect x="-10" y="-7" width="20" height="14" rx="3" fill="#1f54d8" stroke="#103d9c" stroke-width=".8"/><path d="M-6 -6V6M-2 -6V6M2 -6V6M6 -6V6" stroke="#8cafff" stroke-width=".8"/></g><g transform="translate(334.50 219.21) rotate(390)"><rect x="-10" y="-7" width="20" height="14" rx="3" fill="#1f54d8" stroke="#103d9c" stroke-width=".8"/><path d="M-6 -6V6M-2 -6V6M2 -6V6M6 -6V6" stroke="#8cafff" stroke-width=".8"/></g><g transform="translate(356.10 263.50) rotate(420)"><rect x="-10" y="-7" width="20" height="14" rx="3" fill="#1f54d8" stroke="#103d9c" stroke-width=".8"/><path d="M-6 -6V6M-2 -6V6M2 -6V6M6 -6V6" stroke="#8cafff" stroke-width=".8"/></g><!-- End cover, separated left -->
+<path d="M148 246L164 240C195 228 220 270 220 334S195 459 164 471L148 477Z" fill="#c8d3d8" stroke="#283b47" stroke-width="1.4"/>
+<ellipse cx="148" cy="361" rx="56" ry="116" fill="url(#steel)" stroke="#283b47" stroke-width="1.5"/>
+<ellipse cx="148" cy="361" rx="38" ry="83" fill="#eef1ed" stroke="#8b9ca6"/>
+<ellipse cx="148" cy="361" rx="17" ry="36" fill="#bdcbd1" stroke="#283b47"/>
+<ellipse cx="148" cy="361" rx="10" ry="23" fill="#eef1ed" stroke="#283b47"/>
+<g fill="#f7f8f3" stroke="#344c5b"><ellipse cx="148" cy="260" rx="4" ry="7"/><ellipse cx="148" cy="461" rx="4" ry="7"/><ellipse cx="101" cy="361" rx="4" ry="7"/><ellipse cx="195" cy="361" rx="4" ry="7"/></g>
+<!-- Rotor, pulled along shaft direction -->
+<path d="M473 191L545 164C568 155 588 192 588 246S568 350 545 359L473 386Z" fill="#8ca3b6" stroke="#253846" stroke-width="1.4"/>
+<ellipse cx="545" cy="261" rx="43" ry="98" fill="#c9d5dd" stroke="#253846" stroke-width="1.4"/>
+<path d="M473 191L545 164C563 158 579 179 585 211L513 238C507 206 491 184 473 191Z" fill="url(#blue)" stroke="#183b7e"/>
+<path d="M516 282L588 255C588 285 581 317 570 338L498 365C509 344 516 313 516 282Z" fill="#2158db" stroke="#183b7e"/>
+<path d="M485 375L557 348" fill="none" stroke="#7e9ce3" stroke-width="3"/>
+<ellipse cx="473" cy="289" rx="43" ry="98" fill="#c8d5de" stroke="#253846" stroke-width="1.5"/>
+<ellipse cx="473" cy="289" rx="28" ry="69" fill="#dde5e8" stroke="#7b929e"/>
+<ellipse cx="473" cy="289" rx="15" ry="35" fill="#a6b9c5" stroke="#253846"/>
+<!-- Shaft is visible through rotor and projects to the right -->
+<path d="M473 267L635 206C642 203 649 213 649 228S642 256 635 259L473 320Z" fill="url(#steel)" stroke="#263a47" stroke-width="1.4"/>
+<ellipse cx="635" cy="233" rx="14" ry="27" fill="#e7ecec" stroke="#263a47" stroke-width="1.4"/>
+<path d="M495 272L625 223" stroke="#f9fbf8" stroke-width="3"/>
+<path d="M594 219L622 209L627 218L599 228Z" fill="#a3b5c0" stroke="#4c6472" stroke-width=".8"/>
+<!-- Registration lines -->
+<g fill="none" stroke="#7c8f99" stroke-width=".9">
+<path d="M148 246L148 115H61"/><circle cx="148" cy="246" r="3" fill="#f1f3ee"/>
+<path d="M295 204L265 91H210"/><circle cx="295" cy="204" r="3" fill="#f1f3ee"/>
+<path d="M391 155L391 112H449"/><circle cx="391" cy="155" r="3" fill="#f1f3ee"/>
+<path d="M554 176L583 99H659"/><circle cx="554" cy="176" r="3" fill="#f1f3ee"/>
+<path d="M610 251L641 352H673"/><circle cx="610" cy="251" r="3" fill="#f1f3ee"/>
+</g>
+<g font-family="Arial, sans-serif" fill="#203541" font-size="12" font-weight="600">
+<text x="61" y="105">01 / END COVER</text><text x="210" y="81">02 / WINDINGS</text><text x="400" y="103">03 / STATOR</text><text x="570" y="89">04 / PM ROTOR</text><text x="584" y="372">05 / SHAFT</text>
+</g>
+<g font-family="monospace" font-size="9" fill="#667d88" letter-spacing=".4"><text x="43" y="512">ELECTROMAGNETICS → CONTROL → MEASUREMENT</text><text x="43" y="529">EXPLODED VIEW · CONCEPTUAL / NOT TO SCALE</text></g>
+<g transform="translate(597 495)" stroke="#35576d" fill="none" stroke-width="1.1"><path d="M0 25H50M0 20V30M25 20V30M50 20V30"/><path d="M25 25V-8" stroke="#2459db"/><path d="M25 25L42 8"/><text x="55" y="29" fill="#35576d" stroke="none" font-family="monospace" font-size="10">d</text><text x="21" y="-13" fill="#2459db" stroke="none" font-family="monospace" font-size="10">q</text></g>
+</svg>

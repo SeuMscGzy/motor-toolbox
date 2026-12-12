@@ -1,0 +1,35 @@
+.fft-inline {
+  --fft-text:#e8f3fa; --fft-muted:#b8ccdb; --fft-teal:#74f0d7;
+  --fft-line:#38536d; --fft-coral:#ffab97; --fft-bg:#102339;
+  background:var(--fft-bg); color:var(--fft-text);
+  border:1px solid var(--fft-line); border-radius:16px;
+  margin:1.35rem 0; padding:clamp(.8rem,3vw,1.4rem); min-width:0;
+}
+.fft-inline h3{color:var(--fft-text);margin:.22rem 0 .5rem}
+.fft-inline p{color:var(--fft-muted);line-height:1.66;margin:.5rem 0}
+.fft-inline .fft-inline-kicker{color:var(--fft-teal);margin:0;font-size:.8rem;font-weight:700;letter-spacing:.06em}
+.fft-inline-controls{min-inline-size:0;border:0;padding:0;margin:.9rem 0 .65rem}
+.fft-inline-controls legend{margin-bottom:.38rem;font-size:.87rem;color:var(--fft-muted)}
+.fft-inline-modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:.45rem;margin-bottom:.6rem}
+.fft-inline-modes button{display:grid;align-content:start;gap:.18rem;min-height:44px;min-width:0;padding:.5rem .65rem;text-align:left;font:inherit;color:var(--fft-text);background:#182e45;border:1px solid var(--fft-line);border-radius:.55rem;cursor:pointer}
+.fft-inline-modes button span{color:var(--fft-muted);font-size:.76rem}
+.fft-inline-modes button[aria-pressed=true]{background:#153b43;border-color:var(--fft-teal)}
+.fft-inline-modes button:hover{border-color:var(--fft-teal)}
+.fft-inline :is(button,input):focus-visible{outline:2px solid var(--fft-teal);outline-offset:3px}
+.fft-inline-controls label{display:inline-flex;align-items:center;gap:.5rem;font-size:.84rem;min-height:44px;color:var(--fft-muted);cursor:pointer}
+.fft-inline-controls input{accent-color:var(--fft-teal)}
+.fft-inline-readout{display:flex;flex-wrap:wrap;gap:.35rem .65rem;margin:.48rem 0 .7rem}
+.fft-inline-readout span{background:#192f47;border-radius:.4rem;font-size:.82rem;padding:.26rem .48rem;color:var(--fft-text)}
+.fft-inline-plot{display:block;width:100%;height:auto;max-width:680px;margin:auto;background:#0a1b2e;border-radius:.55rem}
+.fft-inline-plot text{fill:var(--fft-muted);font:13px system-ui,sans-serif}
+.fft-inline-plot .fft-inline-target{fill:var(--fft-coral)}
+.fft-inline-grid{stroke:var(--fft-line);stroke-width:1}
+.fft-inline-truth{stroke:var(--fft-coral);stroke-width:1.5;stroke-dasharray:2 5}
+.fft-inline-envelope{fill:none;stroke:#adbeed;stroke-width:2;stroke-dasharray:5 4}
+.fft-inline-stem{fill:none;stroke:var(--fft-teal);stroke-width:1.5}
+.fft-inline-dot{fill:var(--fft-teal)}
+.fft-inline .fft-inline-caption{font-size:.83rem}
+@media(max-width:520px){
+  .fft-inline-plot text{font-size:17px}
+  .fft-inline .fft-inline-caption{font-size:.82rem}
+}

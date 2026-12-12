@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>三相电流分析 · 电机百宝箱</title><link rel="icon" href="../mark.svg"><link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="./motor-results.css"><link rel="stylesheet" href="./csv-desk.css">
+<script defer src="./record-spectrum-core.js"></script><script defer src="./motor-results-core.js"></script><script defer src="./motor-results.js"></script><link rel="stylesheet" href="../nav.css"><script defer src="../desktop.js"></script></head>
+<body class="measurement-page" data-measurement="phase"><a class="skip" href="#main">跳到分析工具</a>
+<header class="header site-shell" data-site="../"><div class="wrap nav">
+<a class="logo" href="../index.html" aria-label="电机百宝箱首页"><img src="../mark.svg" width="36" height="36" alt=""><span>电机百宝箱<small>MOTOR TOOLBOX</small></span></a>
+<nav class="site-nav" aria-label="主导航"><a href="../guide/learn.html">原理学习</a><a href="../guide/implement.html">具体实施</a><a href="../guide/diagnose.html" aria-current="location">分析工具</a></nav>
+<div class="site-actions">
+<button type="button" class="site-find" aria-label="站内搜索" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.2"/><path d="m16 16 5 5"/></svg>搜索<kbd>Ctrl K</kbd></button>
+<a class="ask-top" href="../assistant.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 3v-3a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2z"/><path d="M8 9h8m-8 4h5"/></svg>问百宝箱</a>
+</div></div></header>
+<main id="main" class="wrap measurement-content">
+<header class="measurement-head"><a href="../guide/diagnose.html">← 分析工具</a><h1>三相电流分析</h1><p>比较 A、B、C 相的有效值、区间均值和基波相位，并查看三相相加后的有效值及负序比。</p></header>
+<form id="measure-form" class="measurement-form" novalidate>
+<div class="measurement-source csv-source"><label class="csv-open">打开本机 CSV<input id="measure-file" type="file" accept=".csv,text/csv"></label>
+<button type="button" id="measure-sample">载入合成样例</button><button type="button" id="measure-sample-export">下载样例 CSV</button>
+<span id="measure-origin" class="csv-origin">内置合成样例</span></div>
+<div class="measurement-fields"><label>A 相列<select id="measure-a" name="a" required></select></label><label>B 相列<select id="measure-b" name="b" required></select></label><label>C 相列<select id="measure-c" name="c" required></select></label><label>起始时间（s）<input id="measure-start" name="start" type="number" step="any" required ></label><label>结束时间（s）<input id="measure-end" name="end" type="number" step="any" required ></label><label>电气基波（Hz）<input id="measure-frequency" name="frequency" type="number" step="any" required min="0"></label></div>
+<div class="measurement-actions"><button class="measure-primary" type="submit">计算结果</button><button type="button" id="measure-export" disabled>导出结果 CSV</button><p id="measure-status" class="measurement-status" role="status"></p></div>
+</form>
+<section id="measure-results" class="measurement-results" hidden aria-labelledby="measure-summary">
+<h2 id="measure-summary">结果</h2><dl id="measure-metrics" class="measurement-metrics"></dl>
+<div class="measurement-detail"><figure class="measurement-chart"><figcaption>基波电流相量 · A 相作参考</figcaption><svg id="measure-plot" viewBox="0 0 820 300" role="img" aria-label="基波电流相量 · A 相作参考"></svg><p id="measure-legend"></p></figure>
+<div id="measure-table"></div></div></section>
+<details class="measurement-help"><summary>CSV 格式与读数口径</summary>
+<p>首列 time_s，后接同步、同单位且极性一致的三相电流。选择基波频率基本稳定的区间，填写实际电气频率。至少覆盖一个基波周期，相邻时刻的最大间隔不能超过该周期的 1/8。 文件最多 2 MiB、20,000 点。</p><p>均值与有效值按采样时间加权。偏差率取最偏离三相平均有效值的一相，除以该平均值。基波相量用填写的频率拟合，幅度为有效值，角度以 A 相为零。按 A→B→C 相序计算正序与负序，负序比以正序幅值为分母。区间均值同时受直流分量和取窗影响，校零应另查零电流记录。判断三相瞬时和时应使用三路独立测量，由另外两相重建的第三相会把相和人为限制为零。</p>
+<p><a href="../guide/harmonics.html#walk-sequence">原理学习 · 相序与序分量 →</a></p></details>
+<noscript><p>需要在浏览器中启用 JavaScript 才能计算 CSV。</p></noscript></main></body></html>

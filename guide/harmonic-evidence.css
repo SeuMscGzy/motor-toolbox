@@ -1,0 +1,28 @@
+.he-box{background:#fff;border:1px solid var(--hh-line);border-radius:17px;padding:clamp(13px,2vw,24px)}
+.he-top{display:flex;align-items:center;justify-content:space-between;gap:11px;flex-wrap:wrap}
+.he-options{display:flex;gap:7px;flex-wrap:wrap}
+.he-options button{font-size:.88rem;background:#eef5f8;color:#164d57;border:1px solid #b9d3da}
+.he-options button[aria-pressed="true"]{background:#075e67;color:#fff;border-color:#075e67}
+.he-current{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:9px;margin:14px 0 10px}
+.he-current h3{margin:0;font-size:1.1rem}
+.he-current p{margin:0;color:var(--hh-muted);font-size:.86rem;max-width:100%;overflow-wrap:anywhere}
+.he-prediction{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:0}
+.he-prediction strong{font-size:.98rem}
+.he-figure{margin:12px 0;border:1px solid #ccdae7;border-radius:12px;background:#f9fcff;padding:10px 10px 5px;text-align:center}
+.he-figure svg{display:block;width:min(100%,830px);height:auto;margin-inline:auto;overflow:visible}
+.he-chart-label{font-size:15px;font-weight:760;fill:#203d54}
+.he-peak-label{font-size:13px;font-weight:800;fill:#1a4d59;paint-order:stroke;stroke:#f9fcff;stroke-width:3px;stroke-linejoin:round}
+.he-tick,.he-muted{font-size:12px;fill:#415973}
+.he-line,.he-grid{stroke:#7890a8;stroke-width:1;vector-effect:non-scaling-stroke}
+.he-grid{stroke:#d6e2ee;stroke-dasharray:3 4}
+.he-readout{margin-top:6px;text-align:left;padding:9px 12px;border-top:1px solid #d6e4ee;color:var(--hh-muted);font-size:.88rem}
+.he-readout ul{margin:3px 0 0;padding-left:20px}
+.he-readout li{margin:3px 0}
+.he-case-result{padding:9px 12px;background:#e7f6f4;border-left:3px solid #087a80;color:#173e49;border-radius:5px;font-weight:590}
+.he-calc{margin:11px 0;padding:9px 13px;background:#edf3fb;border-radius:9px;color:#293f5e}
+.he-calc summary{font-weight:740;cursor:pointer}.he-calc p{margin:7px 0 0}
+.he-notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:11px}
+.he-notes article{border-radius:10px;padding:11px 13px;border:1px solid var(--hh-line);background:#f7fbfd}
+.he-notes article>h3{font-size:1rem;margin:0}.he-notes article>p{margin:6px 0}
+.he-examples{font-size:.88rem}.he-examples p{color:var(--hh-muted)}
+@media(max-width:550px){.he-notes{grid-template-columns:1fr}.he-prediction{grid-template-columns:1fr}.he-figure{padding-inline:5px}.he-options button{min-height:44px}}

@@ -1,0 +1,118 @@
+/* Offline instrument surfaces. Scoped so embedded teaching models keep their own contract. */
+.instrument-page{--bg:#121e33;--panel:#182940;--ink:#edf4fa;--muted:#b7c7d8;--line:#354960;--cyan:#75e8ce;--coral:#ffc394;--blue:#90b5ff;--teal:#75e8ce;--orange:#ffc394;color-scheme:dark;background:radial-gradient(ellipse at 85% 0,rgba(117,232,206,.065),transparent 40rem),#121e33;color:#edf4fa;font-family:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.instrument-page ::selection{background:#75e8ce;color:#121e33}
+.instrument-page :is(h1,h2,h3){text-wrap:balance}
+.instrument-page h1{font-weight:650;letter-spacing:-.045em}
+.instrument-page :is(.eyebrow,.kicker,.section-tag){color:#75e8ce;letter-spacing:.13em;line-height:1.8}
+.instrument-page :is(.hero,.scope-hero,.rs-hero){position:relative;padding-top:clamp(35px,5vw,68px);padding-bottom:clamp(28px,4vw,48px)}
+.instrument-page :is(.hero-note,.hero-stamp,.hero-signal,.rs-hero-art,.intro-note){border:1px solid #354960;border-radius:18px;background:linear-gradient(145deg,#1c3049,#142237);box-shadow:inset 0 1px #ffffff08;padding:25px}
+.instrument-page :is(.hero-signal,.rs-hero-art){overflow:hidden}
+.instrument-page :is(.hero-note,.intro-note) p{color:#b7c7d8}
+.instrument-page :is(.stage,.workspace,.scope-console,.rs-console,.experiment-body,.layout>article,.layout>aside){border-color:#354960;box-shadow:0 16px 45px #060c162b;border-radius:16px}
+.instrument-page :is(.visual,.scope-area,.plot-box,.rs-plots){background-color:#101d30}
+.instrument-page :is(.controls,.settings,.layout>aside,.rs-controls){background:#182940}
+.instrument-page :is(.console-top,.rs-console-head,.composition-head){background:linear-gradient(90deg,#20344c,#182940);border-color:#354960}
+.instrument-page :is(.layout>article,.notes,.method,.panel,.scope-observe){border-color:#354960}
+.instrument-page :is(button,select,input[type=number],input[type=file],.file-input,.rs-file){min-height:44px;border-radius:8px;font-family:inherit}
+.instrument-page input[type=range]{min-height:36px;accent-color:#75e8ce;cursor:pointer}
+.instrument-page input[type=checkbox]{accent-color:#75e8ce;width:17px;height:17px;flex-shrink:0}
+.instrument-page :is(input[type=number],select){background:#101d30;color:#edf4fa;border:1px solid #526b85;padding:9px 10px}
+.instrument-page button{transition:background-color .16s,border-color .16s,box-shadow .16s}
+.instrument-page button:hover{box-shadow:0 0 0 1px #75e8ce70;filter:brightness(1.06)}
+.instrument-page button:active{filter:brightness(.94)}
+.instrument-page button:disabled{cursor:not-allowed;opacity:.55;box-shadow:none}
+.instrument-page :is(a,button,input,select,summary,[tabindex]):focus-visible{outline:3px solid #ffc394;outline-offset:4px}
+.instrument-page :is(output,.readout b,.metrics b,.stat-grid strong){font-variant-numeric:tabular-nums}
+.instrument-page :is(.legend,.caption,.scroll-hint,.hint,.micro,.scope-help,.chart-foot){font-size:13px;line-height:1.8}
+.instrument-page :is(.explanation,.notes,.method,.rs-method){line-height:1.9}
+.instrument-page .explanation{gap:24px;padding:24px;border:1px solid #354960;border-top:0;border-radius:0 0 14px 14px;background:#16253a}
+.instrument-page .explanation p{font-size:13px}
+.instrument-page .explanation .equation{font-size:17px;color:#e8f4f7}
+.instrument-page :is(.readout,.metrics,.stat-grid){font-variant-numeric:tabular-nums}
+.instrument-page :is(.lab-design-deck a,.lab-jumps a,.jump-strip a,.lab-switcher a){transition:border-color .16s,background-color .16s}
+.instrument-page :is(.lab-design-deck a,.lab-jumps a){border-color:#354960;background:#182940;border-radius:12px;padding:20px}
+.instrument-page :is(.lab-design-deck a,.lab-jumps a):hover{background:#20384d;border-color:#75e8ce}
+.instrument-page :is(.jump-strip,.lab-switcher){gap:8px;padding-top:8px;padding-bottom:20px;flex-wrap:wrap}
+.instrument-page :is(.jump-strip,.lab-switcher) a{border:1px solid #354960;border-radius:8px;min-height:44px;display:inline-flex;align-items:center;padding:10px 14px}
+.instrument-page :is(.jump-strip,.lab-switcher) a[aria-current=page]{background:#75e8ce;color:#121e33;border-color:#75e8ce;font-weight:700}
+.instrument-page :is(.chart-scroll,.scope-scroll,.scroll){scrollbar-width:thin;scrollbar-color:#658397 #142237;overscroll-behavior-x:contain}
+.instrument-page :is(td,th){padding:12px 10px;font-variant-numeric:tabular-nums}
+.instrument-page th{color:#d3e4ef;font-weight:650}
+.instrument-page caption{padding:12px 0;font-weight:600}
+.instrument-page tbody tr:hover{background:#75e8ce08}
+.instrument-page :is(.notes,.method,.rs-method){border-radius:14px}
+.instrument-page :is(.layout,.workspace){scroll-margin-top:20px}
+.instrument-page .instrument-heading{padding:35px 0 24px;border-bottom:1px solid #354960;margin-bottom:25px;max-width:100%}
+.instrument-page .instrument-heading .intro{max-width:52em;margin:18px 0 0;font-size:17px;line-height:1.8}
+.instrument-page .instrument-heading .kicker{margin:0 0 12px}
+.instrument-page .layout>aside>small,.instrument-page .layout>article>small,.instrument-page .notes>small{color:#75e8ce}
+.instrument-page :is(.layout>article,.layout>aside){padding:clamp(20px,2.5vw,32px)}
+.instrument-page .layout>article>h2,.instrument-page .layout>aside>h2{margin-top:8px}
+.instrument-page #inputs{gap:15px}
+.instrument-page #inputs label{line-height:1.7}
+.instrument-page #inputs input{margin-top:5px}
+@media(min-width:1100px){.instrument-page .layout>aside{align-self:start;position:sticky;top:20px}.instrument-page .instrument-heading h1{font-size:clamp(48px,5vw,72px)}}
+@media(max-width:760px){.instrument-page :is(.hero,.scope-hero,.rs-hero){padding-top:30px;padding-bottom:28px}.instrument-page h1{letter-spacing:-.035em}.instrument-page :is(.hero-note,.hero-stamp,.hero-signal,.rs-hero-art,.intro-note){padding:20px;border-radius:12px}.instrument-page .instrument-heading{padding-top:22px}.instrument-page .instrument-heading .intro{font-size:15px}.instrument-page :is(.stage,.workspace,.scope-console,.rs-console){border-radius:12px}.instrument-page .explanation{padding:20px;gap:15px}.instrument-page .lab-design-deck a,.instrument-page .lab-jumps a{padding:17px}.instrument-page .layout>aside{position:static}.instrument-page :is(.jump-strip,.lab-switcher){gap:6px}.instrument-page :is(.jump-strip,.lab-switcher) a{font-size:12px;padding:9px 11px}.instrument-page .legend{gap:10px}.instrument-page :is(td,th){padding:10px 8px}}
+@media(prefers-reduced-motion:reduce){.instrument-page *{transition:none!important;scroll-behavior:auto!important}}
+@media print{.instrument-page{background:white!important;color:#111!important}.instrument-page .layout>aside{position:static}.instrument-page :is(.hero,.scope-hero,.rs-hero){padding-top:10px}.instrument-page :is(.stage,.workspace,.scope-console,.rs-console){box-shadow:none}}
+
+/* Presentation pass: readable instruments, not miniature screenshots. */
+.instrument-page :is(.badge,.rs-tag,.pill,.tag){font-size:12px;line-height:1.55;padding:7px 11px;border:1px solid #50667d;background:#21354b;color:#deebf5;border-radius:7px;white-space:normal}
+.instrument-page :is(.section-head h2,.console-top h2,.rs-console-head h2,.chart-head h2){font-weight:650;letter-spacing:-.025em}
+.instrument-page :is(.section-head>div,.console-top>div,.chart-head>div){min-width:0}
+.instrument-page :is(.console-top,.rs-console-head,.chart-head,.plot-top){gap:15px;flex-wrap:wrap}
+.instrument-page :is(.chart-head,.console-top,.rs-console-head){padding-top:22px;padding-bottom:22px}
+.instrument-page :is(.controls label,.settings label,.select-field,.alias-input label,.rs-controls label){font-size:14px;line-height:1.65}
+.instrument-page :is(.controls output,.settings output,#knobs output,.alias-input output){font-size:14px;color:#b4f6e6;font-weight:650;font-variant-numeric:tabular-nums}
+.instrument-page :is(.readout,.stat-grid){gap:16px}
+.instrument-page :is(.readout b,.stat-grid b){font-size:clamp(23px,2.3vw,30px);font-weight:600;letter-spacing:-.03em}
+.instrument-page :is(.stat-grid>div,.readout>span){min-width:0}
+.instrument-page :is(.metrics small,.stat-grid span,.readout span){font-size:13px;line-height:1.65}
+.instrument-page :is(.chart-foot,.scope-meta,.scope-bottom p,.rs-peaks p){color:#bdcede}
+.instrument-page :is(.chart-foot,.scope-meta){gap:12px;flex-wrap:wrap}
+.instrument-page :is(.transport,.console-controls,.rs-source-tools,.rs-spectrum-tools){gap:12px;flex-wrap:wrap}
+.instrument-page .legend{color:#c3d3e1;line-height:1.8}
+.instrument-page .instrument-chart-scroll{overflow-x:auto;border:1px solid #354960;border-radius:10px;background:#101d30;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:#658397 #142237;padding:8px 0}
+.instrument-page .instrument-chart-scroll>#plot{min-width:640px}
+.instrument-page .instrument-chart-scroll>#timeline{min-width:610px;margin-top:0}
+.instrument-page .instrument-chart-note{font-size:12px;color:#adc3d5;line-height:1.75;margin:9px 0 18px;padding-left:11px;border-left:2px solid #75e8ce}
+.instrument-page .instrument-table-scroll{border:1px solid #354960;border-radius:10px;padding:0 12px;background:#15253a;margin:14px 0}
+.instrument-page .instrument-table-scroll caption{color:#d8e7ef;font-size:13px;white-space:normal;text-align:left;line-height:1.8}
+.instrument-page .instrument-table-scroll thead{background:#20354c}
+.instrument-page .instrument-table-scroll th{font-size:13px}
+.instrument-page .instrument-table-scroll td{font-size:14px}
+.instrument-page .instrument-table-scroll tbody tr:last-child td{border-bottom:0}
+.instrument-page :is(.scope-help,.reading,.prediction,#reading){line-height:1.85;font-size:14px}
+.instrument-page .rs-plots figure{border:1px solid #354960;border-radius:12px;overflow:hidden}
+.instrument-page .rs-plots figcaption{padding:16px 18px;background:#1a2e44;line-height:1.7;font-size:15px;font-weight:650}
+.instrument-page .rs-plots figcaption small{color:#c2d4e2;font-size:12px;font-weight:400}
+.instrument-page .rs-peaks{border-top:1px solid #354960;padding-top:24px}
+.instrument-page :is(.notes strong,.rs-method strong,.method strong){color:#edf4fa}
+.instrument-page :is(.notes p,.method p,.rs-method p){font-size:14px;line-height:1.95}
+.instrument-page :is(.warning,.notice){border-color:#ffc394;line-height:1.85}
+@media(min-width:1200px){.instrument-page .stage{grid-template-columns:minmax(0,1fr) 280px}.instrument-page .controls{padding:27px 24px}.instrument-page .legend{font-size:13px}.instrument-page .section-head p:last-child{font-size:15px}}
+@media(max-width:600px){.instrument-page :is(.badge,.rs-tag,.pill){font-size:11px}.instrument-page :is(.console-top,.rs-console-head,.chart-head){padding-top:17px;padding-bottom:17px}.instrument-page .stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.instrument-page :is(.stat-grid b,.readout b){font-size:24px}.instrument-page :is(.controls,.settings){padding:22px 18px}.instrument-page :is(.rs-spectrum-tools label,.select-field){max-width:100%}.instrument-page :is(.console-controls select,.rs-spectrum-tools select){max-width:100%}.instrument-page .rs-plots figcaption{padding:12px;font-size:14px}.instrument-page .rs-plots figcaption small{display:block}.instrument-page .instrument-table-scroll{padding:0 8px}.instrument-page .instrument-table-scroll td{font-size:13px}.instrument-page .presets button{overflow-wrap:anywhere}.instrument-page .intro-note{min-width:0}}
+/* A local, explicit journey. No hidden transfers or implied hardware proof. */
+.instrument-page .instrument-start{grid-column:1/-1;display:grid;grid-template-columns:170px minmax(0,1fr);gap:5px 20px;margin:0 0 24px;padding:18px 22px;background:#1b3045;border:1px solid #3c576e;border-left:3px solid #75e8ce;border-radius:10px;min-width:0}
+.instrument-page .instrument-start>span{grid-row:1/3;color:#9bcaba;font-size:12px;letter-spacing:.06em;line-height:1.8}
+.instrument-page .instrument-start>strong{color:#e6f1f5;font-size:14px;font-weight:650;line-height:1.75}
+.instrument-page .instrument-start>p{margin:0;color:#becfdd;font-size:13px;line-height:1.9;max-width:70em}
+.instrument-page .instrument-journey{grid-column:1/-1;border-top:1px solid #354960;margin:40px 0 30px;padding-top:28px;min-width:0}
+.instrument-page .instrument-journey-title>span{color:#75e8ce;font-size:12px;letter-spacing:.1em}
+.instrument-page .instrument-journey-title h2{font-size:clamp(23px,3vw,30px);line-height:1.4;margin:10px 0;font-weight:650}
+.instrument-page .instrument-journey-title>p{font-size:13px;line-height:1.8;color:#b7c7d8;margin:0 0 20px}
+.instrument-page .instrument-journey-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.instrument-page .instrument-journey-links>a{display:block;padding:22px;background:#192b41;border:1px solid #3b5068;border-radius:12px;min-width:0;color:#edf4fa;text-decoration:none;transition:border-color .16s,background-color .16s}
+.instrument-page .instrument-journey-links>a:hover{border-color:#75e8ce;background:#20384b}
+.instrument-page .instrument-journey-links>a>span{color:#9fb7cb;font:11px/1.7 ui-monospace,monospace;letter-spacing:.06em}
+.instrument-page .instrument-journey-links h3{font-size:17px;line-height:1.6;margin:12px 0 8px;color:#edf4fa;display:flex;justify-content:space-between;gap:8px}
+.instrument-page .instrument-journey-links h3 b{color:#75e8ce;font-weight:400}
+.instrument-page .instrument-journey-links p{color:#b7c7d8;font-size:13px;line-height:1.85;margin:0}
+.instrument-page :is(.console-controls,.rs-source-tools,.rs-spectrum-tools,.scope-observe,.rs-plots,.rs-controls,.alias-input,.duo){min-width:0}
+.instrument-page :is(.rs-source-tools,.console-controls)>*{max-width:100%}
+.instrument-page :is(input[type=file],.file-input,.rs-file){max-width:100%}
+.instrument-page .instrument-chart-scroll{max-width:100%}
+@media(max-width:760px){.instrument-page .instrument-start{grid-template-columns:1fr;padding:16px 18px;gap:7px}.instrument-page .instrument-start>span{grid-row:auto}.instrument-page .instrument-journey-links{grid-template-columns:1fr}.instrument-page .instrument-journey-links>a{padding:18px}.instrument-page .instrument-journey-links h3{margin:7px 0}.instrument-page .instrument-journey{margin-top:28px}.instrument-page .instrument-start>p{font-size:13px}}
+/* The limits page reorders panels on mobile. Keep guidance first, next steps last. */
+.instrument-page main>.instrument-start{order:-1}
+.instrument-page main>.instrument-journey{order:10}

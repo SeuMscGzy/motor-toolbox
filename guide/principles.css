@@ -1,0 +1,42 @@
+:root{color-scheme:dark;--bg:#0c1220;--panel:#131e30;--fg:#eaf2ff;--muted:#b2c1d7;--line:#354762;--cyan:#75e1e9;--amber:#ffd57d;--pink:#ffa9d5;--navy:#101829}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.72 system-ui,"Microsoft YaHei",sans-serif}a{color:var(--cyan);text-underline-offset:.23em}header.pagebar{border-bottom:1px solid var(--line)}.pagebar nav,main,footer{max-width:1150px;margin:auto;padding-inline:clamp(15px,4vw,46px)}.pagebar nav{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding-block:12px}.pagebar a:first-child{font-weight:800}.hero{padding:clamp(35px,7vw,95px) 0 38px;background:radial-gradient(ellipse at 82% 32%,#21364999,transparent 64%)}.kicker{letter-spacing:.14em;color:var(--cyan);font-weight:750;font-size:.76rem}h1,h2,h3{line-height:1.18;letter-spacing:-.035em}h1{font-size:clamp(2.4rem,8vw,5.3rem);margin:.18em 0 .35em}h2{font-size:clamp(1.75rem,4vw,2.75rem);margin:0 0 .45em}h3{font-size:1.22rem}.hero p:last-child{color:var(--muted);max-width:64ch}.chapter{padding:48px 0;border-top:1px solid var(--line);scroll-margin:12px}.scene{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);gap:16px;margin:20px 0}.picture,.narration,.check{padding:clamp(12px,2vw,21px);border:1px solid var(--line);border-radius:14px;background:var(--panel);margin:0;min-width:0}.picture svg{height:auto;width:100%;display:block;aspect-ratio:400/265;border-radius:9px;background:var(--navy)}.picture figcaption{padding:8px 0 0;color:var(--muted);font-size:.88rem}.narration p{margin:.65em 0}.stepbar,.transport{display:flex;flex-wrap:wrap;gap:7px}.stepbar button,.transport button,summary{font:inherit;cursor:pointer}.stepbar button,.transport button{border:1px solid #526782;background:#1a2940;color:var(--fg);border-radius:7px;padding:5px 10px;min-height:44px;font-weight:680;font-size:.88rem}.stepbar button[aria-pressed=true]{color:#061a25;background:var(--cyan);border-color:var(--cyan)}:focus-visible{outline:3px solid var(--amber);outline-offset:3px}.controls{margin-top:12px}.controls label{display:flex;justify-content:space-between;gap:8px;font-size:.92rem}.controls output{font-variant-numeric:tabular-nums;color:var(--amber)}input[type=range]{display:block;width:100%;height:32px;accent-color:var(--cyan);margin:0}.formula{margin:.9em 0;padding:.65em .75em;border-left:3px solid var(--cyan);background:#0c1524;overflow:auto}.formula math{font-size:1.14em}.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.83rem}.cyan{color:var(--cyan)}.amber{color:var(--amber)}.pink{color:var(--pink)}.check{margin-top:16px}.check summary{font-weight:700}.check p:last-child{margin-bottom:0}.next{display:flex;gap:16px;flex-wrap:wrap;margin-top:17px}footer{padding-block:20px 45px;color:var(--muted);font-size:.87rem}.scene :is(p,div)[hidden]{display:none}@media(max-width:740px){.scene{grid-template-columns:minmax(0,1fr)}.chapter{padding-block:34px}.pagebar nav{gap:10px 15px}}@media print{:root{color-scheme:light}body,.picture,.narration,.check,.formula{background:white;color:#18263d}.hero p:last-child,.picture figcaption,footer{color:#354762}.cyan,.amber,.pink,a,.kicker{color:#25476c}.chapter{break-inside:avoid}.controls,.stepbar,.transport{display:none}}
+
+/* Reading width is independent of figure width. Preserve the figure as a beat in the article. */
+.lesson-prose{max-width:48em;margin:1em 0;line-height:1.9}
+.inline-scene{appearance:none;display:inline;padding:0 .03em;border:0;background:none;color:var(--cyan);text-decoration:underline;text-underline-offset:.23em;font:inherit;font-weight:700;text-align:left;cursor:pointer}
+.inline-scene:hover{color:var(--amber)}
+@media(max-width:740px){.inline-scene{min-height:38px}}
+@media print{.inline-scene{display:none}}
+
+#reading-paths{padding:0 0 clamp(34px,7vw,68px);scroll-margin-top:18px}
+.reading-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:18px}
+.reading-grid section{display:flex;flex-direction:column;padding:clamp(14px,2.3vw,24px);border:1px solid var(--line);border-radius:14px;background:linear-gradient(160deg,#1b2b41,var(--panel) 70%);min-width:0}
+.reading-grid section>span{font-size:.79rem;letter-spacing:.075em;font-weight:750;color:var(--cyan)}
+.reading-grid h3{margin:.5em 0 .34em;font-size:1.34rem;line-height:1.3}
+.reading-grid p{margin:.45em 0 1em;color:var(--muted);font-size:.9rem}
+.reading-grid ol{margin:auto 0 0;padding-left:1.35em;font-size:.9rem}
+.reading-grid li::marker{color:var(--amber);font-variant-numeric:tabular-nums}
+.reading-grid li+li{margin-top:.36em}
+.reading-grid a{display:inline-block;min-height:30px}
+@media(max-width:800px){.reading-grid{grid-template-columns:1fr}.reading-grid p{max-width:64ch}}
+@media print{.reading-grid section{background:white;border-color:#a8b8c9}.reading-grid p,.reading-grid section>span{color:#354762}}
+.reading-branch{font-size:.92rem;color:var(--muted);margin:1.05rem 0 0}
+.pagebar-inner{max-width:1150px;margin:auto;padding-inline:clamp(15px,4vw,46px);display:flex;flex-wrap:wrap;gap:7px 24px;align-items:center}
+.pagebrand{font-weight:830;text-decoration:none;color:var(--fg);white-space:nowrap}
+.pagebar .site-nav{margin:0;padding:0;max-width:none}
+.pagebar .site-nav a{color:var(--muted)}
+.pagebar .site-nav a[aria-current]{color:#b1f4de}
+.pagebar .chapter-nav{font-size:.91rem;padding-block:7px 11px}
+@media(max-width:600px){.pagebar-inner{padding-top:10px}.pagebar .site-nav{width:100%}}
+
+/* Final reading edition: keep headings, figure cues and controls legible on narrow screens. */
+.hero{padding-top:clamp(32px,6vw,78px)}
+.hero h1{font-size:clamp(2.2rem,6.4vw,4.85rem);letter-spacing:-.045em}
+.chapter .kicker{margin-bottom:.7rem}
+.lesson-prose{color:#dde8fa}
+.narration [data-reading]{border-inline-start:3px solid var(--amber);background:#0e192b;border-radius:0 8px 8px 0;padding:8px 11px;font-variant-numeric:tabular-nums}
+.picture figcaption{line-height:1.6}
+.chapter .formula{max-width:58rem;border-radius:0 9px 9px 0}
+@media(max-width:540px){.chapter .picture{padding:9px}.chapter .picture figcaption{padding-inline:4px}.hero h1{line-height:1.13}}
+@media print{.narration [data-reading]{background:#f2f6fa;color:#18263d}}
+.cover-derivation{max-width:58rem;margin:0 0 26px;color:#dde8fa}

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>答辩投影模式 · 电机百宝箱</title><meta name="description" content="大屏演示相同输出约束下的普通 PI 与条件积分响应。"><meta name="theme-color" content="#101c2c">
+<link rel="icon" href="./mark.svg" type="image/svg+xml"><link rel="stylesheet" href="./present.css">
+<script defer src="./app.js"></script><script defer src="./showcase.js"></script><script defer src="./present.js"></script><link rel="stylesheet" href="./mobile.css"><script defer src="./phone-charts.js"></script><link rel="stylesheet" href="./entry-desktop.css"><link rel="stylesheet" href="./nav.css"><script defer src="./desktop.js"></script></head>
+<body class="showcase present-mobile"><a class="skip" href="#main">跳到投影内容</a>
+<header class="header site-shell" data-site="./"><div class="wrap nav">
+<a class="logo" href="./index.html" aria-label="电机百宝箱首页"><img src="./mark.svg" width="36" height="36" alt=""><span>电机百宝箱<small>MOTOR TOOLBOX</small></span></a>
+<nav class="site-nav" aria-label="主导航"><a href="./guide/learn.html" aria-current="location">原理学习</a><a href="./guide/implement.html">具体实施</a><a href="./guide/diagnose.html">分析工具</a></nav>
+<div class="site-actions">
+<button type="button" class="site-find" aria-label="站内搜索" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.2"/><path d="m16 16 5 5"/></svg>搜索<kbd>Ctrl K</kbd></button>
+<a class="ask-top" href="./assistant.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 3v-3a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2z"/><path d="M8 9h8m-8 4h5"/></svg>问百宝箱</a>
+</div></div></header><a class="p-back" href="./showcase.html#run">← 完整演示</a>
+<main id="main" class="p-wrap">
+<section aria-labelledby="p-title" class="p-title">
+<div><p class="p-tag"><i></i> 演示 01 / PI 抗积分饱和</p><h1 id="p-title">给定下降后，两种 PI 怎样恢复？</h1>
+<p>在 <b>4 秒</b>处，虚线给定先跳低。看两条实线谁先回落，再比较同一档限幅下阴影区的累计误差。</p></div>
+<div class="p-utilities"><a class="p-secondary" href="#p-route">讲解路线 ↓</a><button type="button" id="p-full" class="p-secondary" hidden>全屏投影</button></div></section>
+<div class="p-stage">
+<section class="p-scope" aria-label="实时对照波形">
+<div class="p-scope-head"><h2>归一化转速 <small>p.u.</small></h2><p>阴影：4–6 秒误差积分区间</p></div>
+<ul class="p-key" aria-label="曲线图例"><li class="p-reference"><i></i>给定</li><li class="p-plain"><i></i>普通 PI</li><li class="p-anti"><i></i>PI + 条件积分</li></ul>
+<div class="p-chart-scroll" id="phone-chart-viewport" tabindex="0" role="region" aria-label="速度给定、普通 PI 和条件积分响应，横轴为 0 至 10 秒">
+<svg viewBox="0 0 620 295" id="chart" role="img" aria-labelledby="chart-title chart-desc"><title id="chart-title">两种 PI 同工况速度对照</title><desc id="chart-desc">曲线比较普通 PI、条件积分与给定；阴影标出 4 至 6 秒评估区间。</desc><rect class="p-window" x="270" y="38" width="107" height="201" rx="2"/><g id="plot-content"></g><text class="p-event" x="270" y="26" text-anchor="middle">4 s 给定下降</text><path class="p-event-line" d="M270 32V240"/></svg>
+</div><div class="phone-chart-tools" hidden><span id="phone-chart-status" aria-live="polite">全图模式：一屏查看整条波形。</span><button type="button" hidden data-phone-chart-toggle aria-controls="phone-chart-viewport" aria-describedby="phone-chart-status" aria-pressed="false">放大刻度</button></div><p class="p-chart-note">归一化量以基准值为 1。曲线取自同一教学模型，给定、初值和控制器增益相同。</p>
+</section>
+<section class="p-console" aria-label="限幅和指标">
+<div class="p-readings" data-show-evidence aria-label="窗口误差积分">
+<p class="p-micro">4–6 s / 绝对误差积分 <span>p.u.·s</span></p>
+<div class="p-kpis"><div class="p-kpi p-plain"><span>普通 PI</span><b data-iae="plain">0.659</b></div><div class="p-kpi p-anti"><span>条件积分</span><b data-iae="aw">0.156</b></div></div>
+</div>
+<div class="p-controls">
+<label for="limit">对称输出限幅 <b>±<output id="maxvalue" for="limit">0.65</output> p.u.</b></label>
+<input id="limit" type="range" min="45" max="90" value="65" step="1" aria-describedby="p-limit-help"><p class="p-limit-help" id="p-limit-help">滑块改变执行器能施加的最大正、负输出。方向键每次调节 0.01。</p>
+<div class="p-presets" data-show-actions hidden><button type="button" data-limit-value="65" aria-pressed="true">基准 0.65</button><button type="button" data-limit-value="85" aria-pressed="false">放宽到 0.85</button></div>
+<p data-result-summary class="p-summary" hidden></p>
+<button class="p-primary" type="button" data-export-compare>下载当前工况 CSV <span aria-hidden="true">↓</span></button>
+</div></section>
+</div>
+<section class="p-director" id="p-route" aria-labelledby="p-director-title" hidden data-present-director>
+<div class="p-director-head"><h2 id="p-director-title">两分钟讲解路线</h2><button type="button" class="p-reset" id="p-reset">重新开始 · 0.65 <span aria-hidden="true">↺</span></button></div>
+<div class="p-phases" role="group" aria-label="演示环节；前两项同步切换限幅">
+<button type="button" data-present-phase="0" aria-pressed="true"><span>01 / 00:00</span><b>建立基准 · 0.65</b></button>
+<button type="button" data-present-phase="1" aria-pressed="false"><span>02 / 00:40</span><b>改变约束 · 0.85</b></button>
+<button type="button" data-present-phase="2" aria-pressed="false"><span>03 / 01:20</span><b>导出与复核</b></button>
+</div>
+<p class="p-cue" id="p-cue" role="status" aria-live="polite" aria-atomic="true"></p>
+<div class="p-director-foot"><p>前两步切换限幅，第三步保留当前限幅。读完误差后，可下载本轮记录。</p><p><a href="./guide/pi.html#steps">积分饱和原理</a> · <a href="./showcase.html#reproduce">源码与复现方法 ↗</a></p></div>
+</section>
+<noscript><p>此页需要 JavaScript 实时绘制。可返回<a href="./showcase.html">完整演示</a>看基准快照。</p></noscript>
+</main></body></html>

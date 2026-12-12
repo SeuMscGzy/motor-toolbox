@@ -1,0 +1,38 @@
+.dc-link-balance{margin:1rem 0;padding:clamp(.8rem,2.2vw,1.5rem);color:#e0ecf5;background:#101c2e;border:1px solid #365275;border-radius:1rem;min-width:0}
+.dc-link-balance h3,.dc-link-balance p{color:inherit}
+.dc-link-balance .dc-link-kicker{color:#82e4d3;font-size:.76rem;font-weight:700;letter-spacing:.08em}
+.dc-link-balance fieldset{min-width:0;border:1px solid #3d5b7c;padding:.55rem;margin:.7rem 0;border-radius:.6rem}
+.dc-link-modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));gap:.4rem}
+.dc-link-modes button{min-height:44px;padding:.4rem .5rem;font:inherit;color:#edf5ff;background:#1d304c;border:1px solid #507390;border-radius:.45rem;cursor:pointer}
+.dc-link-modes button[aria-pressed=true]{color:#0e2724;background:#9ae7d3;border-color:#9ae7d3;font-weight:700}
+.dc-link-balance button:focus-visible,.dc-link-balance input:focus-visible,.dc-link-scroll:focus-visible{outline:2px solid #ffdc9d;outline-offset:2px}
+.dc-link-time{display:flex;align-items:center;flex-wrap:wrap;gap:.25rem .9rem;font-weight:650}
+.dc-link-time input{flex:1 1 8rem;min-width:80px;min-height:44px;accent-color:#82e4d3}
+.dc-link-legend,.dc-link-readout{display:flex;gap:.35rem .9rem;flex-wrap:wrap;font-size:.85rem}
+.dc-link-legend{color:#c1d7eb;margin:.45rem 0}
+.dc-link-readout{padding:.6rem .7rem;border-radius:.5rem;background:#1d2f47;font-variant-numeric:tabular-nums}
+.dc-link-readout strong{color:#9ae7d3}
+.dc-link-balance .dc-link-caption{font-size:.83rem;color:#b8cce0;margin:.45rem 0 0}
+.dc-link-circuit{margin:.8rem 0;padding:.65rem .8rem;background:#0d1829;border:1px solid #365275;border-radius:.65rem}
+.dc-link-circuit svg{display:block;width:min(100%,24rem);height:auto;margin:0 auto}
+.dc-link-circuit text{font:600 14px system-ui,sans-serif;fill:#e0ecf5}
+.dc-link-circuit path{fill:none;stroke-width:2;stroke-linecap:round}
+.dc-link-rails{stroke:#92aac4}
+.dc-link-cap{stroke:#82e4d3}
+.dc-link-cap-node{fill:#82e4d3}
+.dc-link-port{fill:#152741;stroke-width:1.5}
+.dc-link-source{stroke:#85baff}
+.dc-link-sink{stroke:#ffbd84}
+.dc-link-circuit figcaption{margin:.35rem 0 0;font-size:.83rem;color:#b8cce0}
+.dc-link-scroll{overflow-x:auto;max-width:100%}
+.dc-link-plot{width:100%;min-width:420px;height:auto;display:block;margin:.45rem 0 0}
+.dc-link-plot text{fill:#d0e2f1;font:14px system-ui,sans-serif}
+.dc-link-plot path{fill:none;vector-effect:non-scaling-stroke}
+.dc-link-grid{stroke:#334d6d;stroke-width:.8}
+.dc-link-ref{stroke:#f1d295;stroke-dasharray:4 4}
+.dc-link-voltage{stroke:#89edd5;stroke-width:2.6}
+.dc-link-in{stroke:#82b8ff;stroke-width:2.4;stroke-dasharray:1 5;stroke-linecap:round}
+.dc-link-out{stroke:#ffbd86;stroke-width:2.3;stroke-dasharray:8 4}
+.dc-link-net{stroke:#d7b5ff;stroke-width:1.6}
+.dc-link-cursor{stroke:#ecf5ff;stroke-width:1;opacity:.7}
+.dc-link-dot{fill:#89edd5;stroke:#101c2e;stroke-width:1}

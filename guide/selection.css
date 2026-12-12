@@ -1,0 +1,39 @@
+.selection-shell :is(h2,h3){letter-spacing:0}
+.selection-start,.selection-section{padding:clamp(13px,2.3vw,30px);border:1px solid #cad7d0;border-radius:14px;background:#f9fbf7;margin:18px 0}
+.selection-start ul,.selection-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px;padding:0;list-style:none;margin:10px 0}
+.selection-start li,.selection-device{min-width:0;border:1px solid #dbe5df;background:#fff;border-radius:10px;padding:clamp(11px,1.6vw,18px)}
+.selection-start li p{margin:5px 0 0;font-size:.91rem}
+.selection-start li a,.selection-bridge a,.selection-pdf{color:#205843;text-decoration:underline;text-underline-offset:3px;font-weight:700}
+.selection-section>p{margin:0 0 8px}.selection-section h2,.selection-start h2{margin:0 0 8px}
+.selection-bridge{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0}
+.selection-device{display:flex;flex-direction:column;overflow-wrap:anywhere}.selection-device h3{margin:0;color:#163c32;font:700 1.12rem/1.45 system-ui,sans-serif}
+.selection-device h3 small{color:#486456;font-size:.73rem}.selection-device .selection-role{margin:4px 0 8px;font-weight:650;color:#234738}
+.selection-device dl{margin:0 0 8px;font-size:.87rem}.selection-device dt{font-size:.75rem;color:#456357;font-weight:700}.selection-device dd{margin:0 0 8px;line-height:1.62;color:#263c31}
+.selection-pdf{margin-top:auto;min-height:44px;display:flex;align-items:center;font-size:.81rem}.selection-section li{margin-block:6px}.selection-section:target{outline:2px solid #4e7e67;outline-offset:2px}
+
+.selection-example{margin:18px 0 0;background:#eff5f0;padding:clamp(12px,2.3vw,25px);border:1px solid #c3d7c9;border-radius:10px;overflow-wrap:anywhere}.selection-example :is(h3,h4){margin:4px 0 8px}.selection-example p{margin:5px 0 10px;line-height:1.7}.selection-result{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px}.selection-result div{padding:9px 12px;border:1px solid #cbddd0;background:#fbfffc;border-radius:7px}.selection-result dt{font-weight:750;color:#1e543c}.selection-result dd{margin:0}
+.selection-card-note{margin:0 0 9px;padding:0 9px;border:1px solid #d5e2da;border-radius:7px;background:#f3f7f4;font-size:.86rem}.selection-card-note summary{min-height:44px;padding-block:10px;color:#1e543c;font-weight:700;cursor:pointer}.selection-card-note p{line-height:1.65;margin:7px 0}
+.selection-range{max-width:570px;margin:12px 0;padding:10px 12px;border:1px solid #cbddd0;background:#fbfffc;border-radius:8px}.selection-range svg{width:100%;height:auto;display:block}.selection-range figcaption{font-size:.84rem;line-height:1.55}
+.selection-start .selection-case-link{display:flex;align-items:center;min-height:44px;font-size:.83rem}.selection-example:target{outline:2px solid #4e7e67;outline-offset:2px}
+
+.selection-trm{display:flex;align-items:center;min-height:44px;color:#205843;text-decoration:underline;text-underline-offset:3px;font-size:.81rem;font-weight:700}
+
+.selection-section>.selection-card-note{margin:12px 0 0;padding:0 clamp(12px,2vw,22px);font-size:.92rem}
+.selection-card-note:target{outline:2px solid #4e7e67;outline-offset:2px}
+.selection-section,.selection-example,.selection-card-note{scroll-margin-block-start:16px}
+@media(min-width:1180px){#select-position .selection-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.device-manuals{margin-top:auto}
+@media screen and (min-width:980px){
+  .selection-shell .atlas-hero{padding:1.75rem 2rem;align-items:center}
+  .selection-shell .atlas-hero h1{font-size:2.6rem}
+  .selection-shell .atlas-hero p{max-width:43rem}
+  .selection-shell .learn-jumps{margin:.65rem 0 0}
+  .selection-start,.selection-section{border-radius:.45rem;padding:1.4rem 1.65rem}
+  .selection-device .device-manuals{border-top:1px solid #d2dfd6;margin:0;padding-top:.25rem}
+  .selection-device .selection-pdf,.selection-device .selection-trm{min-height:2.25rem}
+  @supports(grid-template-rows:subgrid){
+    .selection-device{display:grid;grid-template-rows:subgrid;grid-row:span 9;row-gap:.3rem}
+    .selection-device dl{display:grid;grid-template-rows:subgrid;grid-row:span 6;row-gap:.3rem;margin:0}
+    .selection-device dd{margin:0 0 .5rem}
+  }
+}

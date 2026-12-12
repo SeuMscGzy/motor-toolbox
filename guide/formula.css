@@ -1,0 +1,29 @@
+.math-picture {
+  width: var(--math-width);
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+.formula-display .math-picture, .formula-in-text .math-picture,
+[data-diagram-formula] .math-picture {
+  display: block;
+  margin-inline: auto;
+}
+.formula-display, .formula-in-text, [data-diagram-formula] {
+  display: block;
+  font-size: 1.21rem;
+  line-height: 1.4;
+}
+.formula-in-text {
+  padding-block: .55rem;
+}
+.inline-math {
+  display: inline;
+  padding: 0;
+  overflow: visible;
+  vertical-align: baseline;
+}
+.inline-math .math-picture {
+  display: inline-block;
+  vertical-align: calc(0em - var(--math-depth));
+}

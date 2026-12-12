@@ -1,0 +1,55 @@
+<!doctype html>
+<html data-workbench="analysis-spectrum-exercises" lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101a30">
+<title>频谱对照实验 · 电机百宝箱</title>
+<meta name="description" content="用合成记录比较整周期、谱泄漏、采样混叠与机械阶次。实测 CSV 由独立的傅里叶频谱工具读取。">
+<link rel="icon" href="../mark.svg"><link href="../style.css" rel="stylesheet"><link href="../nav.css" rel="stylesheet"><link href="./record-spectrum.css" rel="stylesheet">
+<script defer src="./record-spectrum-core.js"></script><script defer src="./order-samples.js"></script><script defer src="./record-spectrum.js"></script>
+<link rel="stylesheet" href="../lab/instrument-system.css"><link rel="stylesheet" href="../lab/phone-instruments.css"><script defer src="../lab/phone-instruments.js"></script><link rel="stylesheet" href="../experiment-embed.css"><script src="../experiment-embed.js"></script><link rel="stylesheet" href="../workbench-reading.css"><link rel="stylesheet" href="./record-tools.css"><link rel="stylesheet" href="../nav.css"><script defer src="../desktop.js"></script></head>
+<body class="spectrum-record instrument-page"><a class="skip" href="#main">跳到工作台</a>
+<header class="header site-shell" data-site="../"><div class="wrap nav">
+<a class="logo" href="../index.html" aria-label="电机百宝箱首页"><img src="../mark.svg" width="36" height="36" alt=""><span>电机百宝箱<small>MOTOR TOOLBOX</small></span></a>
+<nav class="site-nav" aria-label="主导航"><a href="../guide/learn.html" aria-current="location">原理学习</a><a href="../guide/implement.html">具体实施</a><a href="../guide/diagnose.html">分析工具</a></nav>
+<div class="site-actions">
+<button type="button" class="site-find" aria-label="站内搜索" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.2"/><path d="m16 16 5 5"/></svg>搜索<kbd>Ctrl K</kbd></button>
+<a class="ask-top" href="../assistant.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 3v-3a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2z"/><path d="M8 9h8m-8 4h5"/></svg>问百宝箱</a>
+</div></div></header>
+<main id="main" class="wrap">
+<header class="record-header"><h1 id="fft-title">同一信号怎样得到不同的频谱</h1><p>频谱台处理的是已经采完的一段波形。它利用相邻样点的时间间隔确定频率刻度，再将所选通道的一段有效记录分解到各个频点。先在时域找到工况相对稳定的区间，确认单位和时间戳，再选窗读取单边峰值幅度。移动选区时也回看时域，这样才能知道新出现的峰对应哪段运行过程。</p></header>
+<section id="workbench" class="rs-console" aria-labelledby="bench-title">
+<header class="rs-console-head"><div><h2 id="bench-title">记录、通道与分析窗</h2></div><span id="rs-source" class="rs-tag">离线 · 合成样例</span></header>
+<div class="rs-source-tools"><details class="record-examples"><summary>合成样例与原始 CSV</summary><div><button id="rs-coherent" type="button">50 Hz · 落在频点</button><button id="rs-leak" type="button">53 Hz · 介于两点之间</button><a href="./spectrum-sample.csv" download>格式样例 CSV</a></div><p>保持 512 点窗和 1600 Hz 采样率，比较 50 Hz 与 53 Hz 的主峰及相邻谱线。</p></details></div>
+<p id="rs-status" role="status" aria-live="polite">从 50 Hz 合成记录开始。</p>
+<div class="rs-controls">
+<label>通道<select id="rs-channel"></select></label>
+<label>窗口点数<select id="rs-size"></select></label>
+<label>窗函数<select id="rs-window"><option value="hann">周期 Hann</option><option value="rect">矩形</option></select></label>
+<label class="rs-check"><input type="checkbox" id="rs-dc" checked> 减去记录窗内均值</label>
+<label class="rs-range">起始样本 <output id="rs-start-label" for="rs-start">0</output><input id="rs-start" type="range" min="0" max="1536" step="1" value="0"></label>
+</div>
+<div class="rs-badges" id="rs-badges" aria-label="分析参数"></div>
+<div id="rs-result">
+<div class="rs-plots">
+<figure><figcaption>时域窗口 <small>横轴为相对窗首的秒数，原记录首末时刻见「起始样本」</small></figcaption><canvas id="rs-time" role="img" aria-label="所选通道的原始时间窗"></canvas></figure>
+<figure><figcaption>FFT 单边幅值谱 <small>金色游标标出所选频点，初次显示最高局部峰</small></figcaption><canvas id="rs-fft" role="img" aria-label="频率沿横轴增加，谱线高度表示原通道的峰值幅度。可使用图下的频点游标读取每一格。"></canvas></figure>
+</div>
+<div class="spectrum-inspect"><div class="spectrum-bin"><label for="rs-bin">频点游标</label><input type="range" min="0" max="256" step="1" id="rs-bin" aria-describedby="rs-bin-read"><output id="rs-bin-read" for="rs-bin"></output></div><div class="rs-spectrum-tools"><label>频率范围 <select id="rs-view"><option value="half">0 → 奈奎斯特频率</option><option value="quarter">0 → fₛ/8（低频段）</option></select></label></div></div>
+<div class="rs-peaks"><div><h3>主要局部峰值</h3><p>峰的位置取 FFT 频点，不做插值；列表排除直流，忽略低于预处理后信号峰值 10⁻⁹ 的数值残差。这不是检测灵敏度或噪声门限。直流、近邻泄漏和噪声需结合工况解释。</p></div><div id="rs-peaks" aria-label="最强频谱峰值"></div></div>
+</div>
+<div class="record-actions"><a href="./record-spectrum.html#workbench">分析工具 · 导入自己的记录 →</a><button id="rs-export" type="button">导出当前频谱 CSV</button></div>
+<details class="rs-order-exercise" id="alias-record"><summary>同一 720 Hz 信号，两种记录采样率</summary><p>按钮各自重新构造 1024 点记录；分析默认取前 512 点、Hann 窗、不去均值、显示完整单边范围。比较的是两份新记录，不对旧记录补点。</p><div class="rs-source-tools"><button type="button" id="rs-alias-low">加载 800 Hz 记录</button><button type="button" id="rs-alias-high">加载 2000 Hz 记录</button></div><p><b>800 Hz：</b>720 Hz 折叠成等效 80 Hz，频点间隔 800/512 = 1.5625 Hz；最近频点是第 51 格，即 79.6875 Hz。频谱看到的是这个格点，不代表原信号是 79.6875 或 80 Hz。</p><p><b>2000 Hz：</b>720 Hz 低于 1000 Hz 奈奎斯特边界，频点间隔 2000/512 = 3.90625 Hz；主峰在第 184 格，718.75 Hz。两组分析的 N 相同，但实际窗长 N/fₛ 分别是 0.640 s 和 0.256 s。频点间隔不能当成测量精度；加长记录可减小格距，但不能消除已经发生的折叠。</p><p>实测时应查看导出记录的时间戳，而不是控制中断频率或 PWM 标称载波。即使本工具的间隔偏差门槛通过，也只说明这段记录足够接近等间隔，不证明上游已正确抗混叠。<a href="aliasing.html">回看重合的采样点 ↗</a></p></details><details class="rs-order-exercise" id="order-drill"><summary>阶次练习：同一电机，换两个稳速点</summary>
+<p>以下是同时间轴的<strong>合成信号</strong>，不是台架记录，也不是一个电机仿真的耦合输出。两组极对数均为 4，采样率 6400 Hz，示意载波固定 1600 Hz。载入会切到 1024 点矩形窗。用通道选择器交叉核对。</p>
+<div class="rs-source-tools"><button type="button" id="rs-order-low">载入 1500 rpm</button><button type="button" id="rs-order-high">载入 2250 rpm</button><button type="button" id="rs-order-export" disabled>下载当前练习原始 CSV</button><a href="../guide/harmonics.html">回到阶次图谱 →</a><a href="./order-ramp.html#ramp-lab">转速连续变化？试试等角重采样 →</a></div>
+<ul><li>机壳振动：1× 机械频率从 25 变 37.5 Hz，2× 从 50 变 75 Hz。</li><li>相电流与 dq：相电流的 5/7 倍电频是不同的峰；变换后在 dq 中同落在 6 倍电频处，即 600 → 900 Hz。11/13 次会在 dq 中落到 12 倍电频处；合成的负序基波则映到 dq 的 2 倍电频。</li><li>桥臂电压示意：载波仍在 1600 Hz，两侧选定频谱线从 1500/1700 变到 1450/1750 Hz；它们是示意成分，不是给定调制方法的通用谱线表。</li></ul>
+</details>
+<noscript><p>需要启用 JavaScript 计算波形与频谱。</p></noscript>
+</section>
+<section class="rs-method" aria-labelledby="rs-method-title"><h2 id="rs-method-title">先核查输入，再解释频谱。</h2><div>
+<article><span>01 / 输入</span><h3>先对齐时间与单位</h3><p>首列 <code>time_s</code> 按秒记录，随后 1–8 个通道，列名可标单位，如 <code>i_a[A]</code>。文件最多 2 MiB，含 64–20,000 个严格递增的样本。每次选一个通道和 64 到 4096 之间的二次幂点数，点数须能装进记录。窗内相邻采样间隔对平均间隔的最大相对偏差超过 1% 时，先查空档或换窗。</p></article>
+<article><span>02 / 口径</span><h3>频点间隔不是识别精度</h3><p>频点间隔 = 采样率 ÷ 窗口点数；记录较短时，近邻分量可能合成一个峰。周期 Hann 降低旁瓣、加宽主瓣。本页按窗权重之和归一化，直流和奈奎斯特频点不加倍；谱线幅值不是 RMS 或功率谱密度。对落在频点上的孤立正弦分量，该校正可恢复峰值；离栅或邻近分量重叠时不保证。未去均值的直流经 Hann 加窗会在近零频点产生分量，不应误判为真实低频振动。</p></article>
+<article><span>03 / 归因</span><h3>换窗、换转速，再下结论</h3><p>离栅峰值会偏低；混叠的分量无法事后从这一份数据识别。临近 1% 采样偏差时也仅是近似分析。出现异常峰，先对照机械频率、电角频率、开关频率及工况变化，不能仅凭峰高判断故障。</p></article>
+</div></section>
+<section class="instrument-journey" aria-label="本页实验记录与反证检查"><div class="instrument-journey-title"><span>实验记录与判读</span><h2>保存频谱与重算所需的设置</h2></div><details open><summary>频谱 CSV 未保存的设置</summary><p>导出的两列是 <code>frequency_hz</code>（Hz）和 <code>amplitude_peak_in_channel_unit</code>（原通道单位的峰值幅度）。回看时域要保留原始 <code>time_s</code> 文件。另记原文件名、通道和单位、窗首样本及其绝对时刻、点数 N、窗函数、去均值设置和估计采样率；仅靠这两列频谱无法恢复这些条件。</p></details><details><summary>先复核采样，再解释峰</summary><p>设所选窗口含 N 个样本，取首尾时刻之差除以 N−1，得到平均采样间隔 Δt（s），采样率 fₛ = 1/Δt（Hz）。用相邻时间差与 Δt 作比较，当最大的相对偏差不超过 1% 时，工作台允许用等间隔 FFT 近似。例如 50 Hz 内置样例以 1600 Hz 采样，前 512 点的首尾相差 511/1600 = 0.319375 s，而计算频点间隔用的窗长是 512/1600 = 0.320 s。Δf = 3.125 Hz，第 16 格是 50 Hz，A 相峰值为 4 A。这项检查无法校准记录时钟自身的偏差。时域图显示原始通道值，而 FFT 可以先减均值、再加窗，因此不能要求时域图也随去均值按钮移动。低频显示范围只改变视图，导出仍包含完整单边频谱。</p></details><details><summary>用相邻窗口和工况变化核对峰值</summary><p>固定同一通道、起点与 N，切换窗函数；再固定窗函数，移动到另一段相近工况。只在一个窗口出现的峰，应先回到时域排查短暂冲击或工况切换。若转速变化，机械频率 n/60（n 为 rpm）和电频率 p·n/60（p 为极对数）只能作为待核对的候选，不是故障标签。峰值 A 只有对孤立正弦才能按 A/√2 换为该分量 RMS；不要把多条幅值谱直接当作功率密度相加。<a href="https://docs.scipy.org/doc/scipy/tutorial/signal.html#spectral-analysis" target="_blank" rel="noopener noreferrer">幅值谱与功率谱定义：SciPy 官方文档</a>。</p></details></section><details class="workbench-links"><summary>相关专题与资源</summary><div class="jump-strip"><a href="../guide/spectrum.html#steps">频点、窗函数与幅值口径</a><a href="../guide/implement.html#code-spectrum">具体实施 · C99 / Python 频谱示例</a><a href="./fourier.html">窗函数动画</a><a href="./aliasing.html">采样混叠</a><a href="./index.html">分析工具 · 波形绘制</a></div></details></main>
+<footer class="rs-footer"><div class="wrap"><b>电机百宝箱 / 信号分析</b><span>文件仅由浏览器本机读取 · 教学分析，不替代工程验证</span></div></footer>
+</body></html>

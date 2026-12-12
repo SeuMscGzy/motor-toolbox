@@ -1,0 +1,92 @@
+.topic-demo{--accent:#91b7f9;--text:#eef5ff;background:radial-gradient(ellipse at 85% 0,#243c60,transparent 66%),#111f35;color:var(--text);border:1px solid #304d72;border-radius:14px;padding:clamp(12px,3vw,24px);margin:13px 0 21px}
+.topic-demo h3{font-size:clamp(20px,3vw,29px);margin:8px 0 4px;line-height:1.35}
+.topic-demo p{color:#c6d8ed;margin:7px 0;line-height:1.64}
+.topic-demo .demo-eyebrow{font:700 11px/1.5 ui-monospace,monospace;letter-spacing:.1em;color:#aecaff}
+.topic-demo .demo-frame{margin:15px 0;padding:13px;border-radius:10px;border:1px solid #496888;background:#172b47;min-width:0}
+.demo-frame-top{display:flex;justify-content:space-between;align-items:baseline;gap:5px 12px;flex-wrap:wrap}
+.demo-frame-top span{color:#b0c9e9;font:700 11px/1.5 ui-monospace,monospace}
+.topic-demo .demo-note{font-size:14px;margin-bottom:0}
+.demo-rows{display:grid;gap:11px;margin:13px 0 0}
+.demo-meter{--start:0%;--end:0%;--base:0%;min-width:0}
+.demo-meter:nth-child(2){--accent:#8fe1cf}.demo-meter:nth-child(3){--accent:#ffd3a4}.demo-meter:nth-child(4){--accent:#c8b7f6}
+.demo-meter-top{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap;font-size:13px}
+.demo-meter output{color:var(--accent);font:700 13px/1.4 ui-monospace,monospace;white-space:nowrap}
+.demo-track{display:block;position:relative;height:9px;margin:4px 0 1px;border-radius:6px;background:#263c5b}
+.demo-track::before{content:"";left:var(--base);top:-2px;bottom:-2px;width:1px;position:absolute;background:#bdd1ea;z-index:1}
+.demo-track i{position:absolute;border-radius:6px;left:var(--start);right:calc(100% - var(--end));top:0;bottom:0;background:var(--accent);transition:left .32s ease,right .32s ease}
+.demo-ticks{display:flex;justify-content:space-between;color:#b1c4dd;font:10px/1.4 ui-monospace,monospace}
+.demo-controls:not([hidden]){display:grid;gap:8px}
+.demo-choices{display:flex;gap:6px;flex-wrap:wrap}
+.topic-demo button{min-height:40px;border:1px solid #6b89af;border-radius:7px;background:#1b3352;color:#f0f6ff;padding:6px 11px;font:650 12px/1.4 system-ui,sans-serif;cursor:pointer}
+.topic-demo button[aria-pressed=true],.topic-demo button:hover{background:#dceaff;color:#16365b}
+.topic-demo button:focus-visible,.topic-demo input:focus-visible{outline:2px solid #f7c887;outline-offset:3px}
+.demo-toolbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.demo-toolbar label{font-size:12px;color:#cce0f7}
+.demo-toolbar input{flex:1;min-width:86px;accent-color:#afccff}
+.topic-demo a{color:#cfe4ff;text-underline-offset:4px}
+.topic-demo .demo-tip{font-size:11px;color:#aec4df}
+/* Keep the scene's own variable colours. The surrounding controls use a single palette. */
+.lesson-layout .topic-demo.has-lesson-scene {
+  --demo-rule:#3b5961;
+  color:#eef8f6;
+  background:linear-gradient(120deg,#102932,#112e35);
+  border:1px solid #1c3d45;
+  border-radius:14px;
+}
+.lesson-layout .topic-demo :is(.lesson-scene,.lesson-park) svg {
+  background:#11263b;
+  border:1px solid var(--demo-rule);
+  border-radius:10px;
+}
+.lesson-layout .topic-demo figcaption { color:#c9dddf; line-height:1.65; font-size:.88rem; }
+.lesson-layout .topic-demo :is(.demo-inspector,.demo-evidence,.demo-meter+.demo-meter,.demo-frame,.reference-headings) {
+  border-color:var(--demo-rule);
+}
+.lesson-layout .topic-demo .demo-reference [data-reference-toggle] {
+  display:inline-flex; align-items:center; min-height:40px; padding:5px 12px;
+  color:#b8efe0; font-size:.84rem; text-decoration:none;
+  background:#20444b; border-radius:8px; border:1px solid #456972;
+}
+.lesson-layout .topic-demo .demo-reference [data-reference-toggle]:hover { background:#2b545c; }
+.lesson-layout .topic-demo .demo-meter-top { color:#e2f0ef; font-size:.9rem; }
+.lesson-layout .topic-demo .demo-reading output { font-family:Consolas,ui-monospace,monospace; font-size:1rem; }
+.lesson-layout .topic-demo .leg-controls select { min-height:40px; background:#1c424b; border-color:#597b80; border-radius:8px; }
+.lesson-layout .topic-demo .demo-evidence>summary { padding:.35rem 0; }
+.lesson-layout .topic-demo .demo-evidence>summary span { color:#c6dfdf; font-size:.93rem; }
+.lesson-layout .topic-demo .case-table button[aria-current="true"] { color:#e6fbf5; }
+.lesson-layout .topic-demo .case-table tbody tr:has([aria-current="true"]) { background:#21514e; }
+.lesson-layout .topic-demo .case-table th,.lesson-layout .topic-demo .case-table td { border-color:var(--demo-rule); }
+.lesson-layout .topic-demo .case-table button:hover { color:#fff; background:#305863; }
+.lesson-layout .topic-demo .demo-evidence>summary:focus-visible { outline-color:#ffd297; }
+.formulas{display:grid;gap:10px}
+.formula-card{padding:12px 15px;border:1px solid #c5d6ee;border-left:3px solid #467ac0;border-radius:8px;background:#fff;min-width:0;margin:0}
+.formula-card figcaption{font-size:14px;color:#234675;font-weight:760}
+.formula-card p{font-size:13px;color:#4b5d75;line-height:1.7;margin:5px 0}
+.formula-display{display:block;overflow:auto;padding:8px 2px;color:#142e54}
+.formula-display math{font-size:clamp(17px,2vw,23px);min-width:max-content}
+.inline-math{white-space:nowrap;color:#152f59}
+@media (max-width:500px){.topic-demo button{min-height:44px}.demo-toolbar input{min-width:70px}.topic-demo .demo-note{font-size:13px}}
+@media (prefers-reduced-motion:reduce){.demo-track i{transition:none}}
+/* Keep short formulae legible within a phone card; longer ones remain locally scrollable. */
+@media(max-width:430px){.formula-display math{font-size:clamp(15px,4.2vw,17px)}}
+
+.lesson-layout .topic-demo p.demo-insight {
+  display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:1em;align-items:baseline;
+  margin:14px 0 8px;padding:13px 0 0;border-top:1px solid #35585d;
+  color:#e6f3f2;font-size:15px;line-height:1.72;font-variant-numeric:tabular-nums;
+}
+.lesson-layout .topic-demo p.demo-insight[hidden]{display:none}
+.lesson-layout .topic-demo .demo-insight b{color:#9fe8d3;letter-spacing:.05em;font-size:14px}
+.topic-demo [data-svm-time]{font-variant-numeric:tabular-nums}
+@keyframes leg-current { to {stroke-dashoffset:-26} }
+@media (prefers-reduced-motion:no-preference) {
+  .topic-demo [data-leg-flow] {animation: leg-current 1.2s linear infinite}
+}
+
+.lesson-layout .topic-demo .fw-control{
+  display:grid;align-items:center;grid-template-columns:max-content 1fr 5.3em;
+  gap:10px;font-size:14px;color:#ddf5f3;padding:.7rem 0 .2rem;
+}
+.fw-control input{margin:0;width:100%;accent-color:#9be3ab;cursor:ew-resize}
+.fw-control output{color:#aeefcf;text-align:right;font-variant-numeric:tabular-nums}
+.fw-control input:focus-visible{outline:2px solid #fcc58a;outline-offset:4px}

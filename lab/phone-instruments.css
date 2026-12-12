@@ -1,0 +1,21 @@
+.phone-chart-tools{display:none}
+@media screen and (max-width:600px){
+ body :is(button,select,input[type="number"],input[type="search"],input[type="range"]){min-height:44px}
+ body :is(select,input[type="number"],input[type="search"],input[type="text"]){font-size:16px}
+ body :is(button,select,input){max-width:100%}
+ body :is(.check,.channels label,.checkbox-label){min-height:44px;align-content:center}
+ .phone-chart-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0;color:#a7baca;font:13px/1.45 system-ui}
+ .phone-chart-tools button{flex:none;min-height:44px;padding:6px 12px;border:1px solid #607b89;border-radius:8px;background:#122836;color:#e1f5f0;font:650 13px system-ui}
+ body .phone-chart-pane{max-width:100%;min-width:0;overflow-x:auto;touch-action:pan-x pan-y}
+ body .phone-chart-pane>svg{touch-action:pan-x pan-y!important}
+ body .phone-chart-pane.phone-chart-fit>svg[id]{width:100%!important;max-width:100%!important;min-width:0!important;height:auto!important;min-height:0!important}
+ body .phone-chart-pane.phone-chart-fit .reading{min-width:0;flex-wrap:wrap}
+ body .phone-chart-pane:not(.phone-chart-fit)>svg[id]{min-width:600px}
+ body .plot-mobile-note,body .trace-mobile-hint{display:none}
+ body :is(.transport,.chart-foot,.legend,.marker-legend){flex-wrap:wrap}
+ body .scroll{max-width:100%}
+ body #inputs{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body .transport label{flex-basis:100%;min-width:0}
+ body .transport input[type=range]{width:100%}
+ .instrument-page .instrument-start,.instrument-page .instrument-journey-links>a{padding:14px}
+}

@@ -1,0 +1,20 @@
+.motor-headroom{--mhr-line:currentColor;box-sizing:border-box;border:1px solid currentColor;border-radius:1rem;padding:clamp(.75rem,3vw,1.4rem);margin-block:1rem;min-width:0}
+.motor-headroom h3{margin-top:0}
+.motor-headroom .mhr-presets,.motor-headroom .mhr-inputs{display:flex;flex-wrap:wrap;gap:.5rem;margin-block:.6rem}
+.motor-headroom label{font-size:.91em;flex:1 1 8rem;min-width:0}
+.motor-headroom :is(input,select,button){box-sizing:border-box;max-width:100%;font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:.35rem;padding:.3rem .55rem;min-height:44px}
+.motor-headroom button{cursor:pointer}
+.motor-headroom :is(input,select){width:100%;display:block}
+.motor-headroom :focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.motor-headroom svg{display:block;width:100%;max-width:27rem;margin:auto;height:auto;color:inherit}
+.motor-headroom svg text{fill:currentColor;font:14px sans-serif}
+.motor-headroom :is(.mhr-ring,.mhr-axes,.mhr-req,.mhr-applied,.mhr-request-point){fill:none;stroke:var(--mhr-line)}
+.motor-headroom .mhr-axes{opacity:.4}
+.motor-headroom .mhr-req{stroke-width:3;stroke-dasharray:5 4}
+.motor-headroom .mhr-applied{stroke-width:2}
+.motor-headroom .mhr-applied-point{fill:currentColor}
+.motor-headroom .mhr-legend{text-align:center;font-size:.9em}
+.motor-headroom .mhr-status{font-weight:700}
+.motor-headroom dl>div{display:flex;justify-content:space-between;flex-wrap:wrap;gap:.2rem .75rem;padding:.35rem .15rem}
+.motor-headroom dd{margin:0;font-variant-numeric:tabular-nums}
+@media(max-width:420px){.motor-headroom dl>div{display:block}}

@@ -1,0 +1,58 @@
+.record-header {
+  padding: 1.6rem 0 1.3rem;
+}
+.record-header h1 { margin: 0; color: #f3f7fc; }
+.record-header p { max-width: 60em; margin: .4rem 0 0; color: #bacbdd; line-height: 1.7; }
+.record-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(230px, 25%); gap: 1.5rem; align-items: start; }
+.record-traces { min-width: 0; }
+.record-inspector { border-inline-start: 1px solid #344b67; padding-inline-start: 1.25rem; }
+.record-inspector h3 { margin: .1rem 0; color: #eef6fc; font-size: 1.05rem; }
+.record-inspector p, .record-actions span, .record-examples p { font-size: .84rem; color: #b9cce2; line-height: 1.65; }
+.record-inspector p { margin: .45rem 0 .7rem; }
+.record-inspector .observe-buttons { display: grid; grid-template-columns: 1fr; gap: .3rem; }
+.record-inspector .observe-buttons button {
+  display: flex; align-items: baseline; justify-content: space-between; gap: .8rem;
+  padding: .4rem .65rem; min-height: 2.1rem;
+}
+.record-inspector .observe-buttons span, #seek-time, #rs-bin-read { font-variant-numeric: tabular-nums; }
+#seek-form { margin-top: 1.1rem; }
+#seek-form label { display: block; margin: 0 0 .3rem; color: #d9e7f4; font-size: .85rem; font-weight: 650; }
+#seek-form > div { display: flex; gap: .4rem; }
+#seek-time { min-width: 0; flex: 1; background: #0b192c; color: #eef6fc; border: 1px solid #57718b; border-radius: 5px; padding: .4rem .6rem; font: inherit; }
+.record-inspector .record-hint { color: #a8bbce; margin-top: 1rem; }
+#scope-plot, #rs-fft { cursor: crosshair; touch-action: pan-y; user-select: none; }
+.record-actions {
+  border-top: 1px solid #344b67; margin: 1rem 0 .3rem; padding-top: .85rem;
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .5rem 1rem;
+}
+.record-actions > div { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem .75rem; }
+.record-actions button:disabled { opacity: .6; cursor: default; }
+.record-actions :is(#to-spectrum, #rs-to-scope) { border-color: #4a8d88; color: #abefdd; }
+.record-metrics { margin: .7rem 0 0; }
+.record-metrics summary,.record-examples summary { width: fit-content; cursor: pointer; color: #bfd4e5; font-size: .85rem; }
+.record-metrics .metrics { margin: .45rem 0; }
+.record-examples { align-self: center; }
+.record-examples > div { display: flex; gap: .5rem 1rem; align-items: center; margin: .5rem 0; }
+.record-examples p { margin: .4rem 0; }
+.spectrum-inspect { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1rem; margin-top: .6rem; }
+.spectrum-bin { display: flex; flex: 1; flex-wrap: wrap; gap: .5rem .8rem; align-items: center; color: #d7e5ed; font-size: .88rem; }
+.spectrum-bin input { accent-color: #f5ce86; max-width: 17rem; flex: 1 1 10rem; }
+#rs-bin-read { min-width: 15em; color: #f7dba0; }
+.spectrum-inspect .rs-spectrum-tools { margin: 0; }
+.instrument-page :is(.record-header ~ .scope-console .console-top, .record-header ~ .rs-console .rs-console-head) {
+  padding: 0 0 .7rem; background: transparent;
+}
+.record-header ~ .scope-console .console-top h2 { margin: 0; }
+.record-header ~ .scope-console .info { max-width: none; }
+.record-traces .channel-bar { margin: .15rem 0 .6rem; }
+.record-traces .transport { gap: .55rem; }
+.record-traces .transport label { min-width: 8rem; flex: 1; }
+.scope-page .workbench-links p { max-width: 62em; color: #bdcede; font-size: .91rem; }
+.workbench-links .jump-strip { display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
+.workbench-links .jump-strip a { color: #b7e5df; text-decoration: underline; }
+.spectrum-record .record-header ~ .rs-console .rs-console-head { background: transparent; }
+html.experiment-embed .record-header { display: none; }
+@media (max-width: 880px) {
+  .record-body { grid-template-columns: minmax(0,1fr); }
+  .record-inspector { border: 0; padding: 0; }
+}

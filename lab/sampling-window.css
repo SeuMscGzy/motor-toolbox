@@ -1,0 +1,19 @@
+#knobs label{display:block;margin:13px 0}#knobs output{float:right;color:#73e2d0;font:700 15px monospace}input[type=range]{display:block;width:100%;accent-color:#65e4d1;margin:9px 0}.duo{display:grid;grid-template-columns:minmax(120px,36%) 1fr;gap:18px;align-items:center;margin:8px 0 16px}.duo strong{color:#72e2d0;font-size:1.25rem}.duo p,.hint{font-size:.85rem;color:#b7cbd7}.scroll th,.scroll td{font-variant-numeric:tabular-nums}caption{padding:8px 0}#timeline{margin-top:10px}@media(max-width:440px){.duo{gap:10px}.scroll td,.scroll th{font-size:.76rem}}
+
+.aperture-control{min-inline-size:0;border:1px solid #455d72;border-radius:.6rem;margin:14px 0;padding:.65rem .8rem}.aperture-control label{display:block;margin:.35rem 0}.aperture-control label select{min-height:38px;color:inherit;background:#11253a;border:1px solid #52667a;border-radius:.4rem;padding:.25rem .5rem}.aperture-control output{color:#f4d782;font-weight:700}.aperture-control [role=status]{margin:.4rem 0;color:#f4d782;font-variant-numeric:tabular-nums}
+
+/* Local zoom follows the existing PWM state and ADC cursor. */
+#pulse-width-story{padding:clamp(.85rem,2.6vw,1.4rem);margin:1rem 0 1.35rem;border:1px solid #496378;border-radius:14px;background:linear-gradient(145deg,#152b3c,#111c2d);scroll-margin-top:16px;min-width:0}
+#pulse-width-story h3{color:#ebf6ff;font-size:clamp(1.25rem,3vw,1.7rem);margin:.3rem 0 .6rem;line-height:1.25}
+#pulse-width-story p,#pulse-width-story figcaption{color:#cedce9;line-height:1.72;max-width:66ch}
+#pulse-width-story .pulse-eyebrow{color:#83e2db;font-size:.77rem;font-weight:750;letter-spacing:.11em}
+.pulse-steps{display:flex;gap:7px;flex-wrap:wrap}
+.pulse-steps button{border:1px solid #607c91;border-radius:8px;background:#203549;color:#edf7ff;text-align:left;min-height:44px;padding:.38rem .62rem;font:inherit;font-size:.88rem;cursor:pointer}
+.pulse-steps button[aria-pressed=true]{background:#83e2db;color:#102734;border-color:#83e2db;font-weight:800}
+#pulse-width-story figure{margin:.85rem 0 .55rem}
+#pulse-zoom{width:min(100%,600px);height:auto;display:block;background:#0e1b2a;border-radius:8px}
+#pulse-width-story figcaption{font-size:.83rem;margin-top:.45rem}
+#pulse-width-story #pulse-live{font-weight:700;color:#edf6ff}
+#pulse-width-story .pulse-math{border-left:3px solid #83e2db;background:#112033;padding:.55rem .75rem}
+#pulse-latest{border:0;padding:0 2px;background:transparent;color:#83e2db;font:inherit;font-weight:750;text-decoration:underline;text-underline-offset:.22em;cursor:pointer;min-height:36px}
+#pulse-latest:hover{color:#f4d782}

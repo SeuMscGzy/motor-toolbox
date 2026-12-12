@@ -1,0 +1,72 @@
+/* The trace, selected device and period average share the workbench's half-bridge model. */
+const DeadtimeLesson = (() => {
+  const X = time => 286 + (464-286)*time/DeadtimeModel.T;
+  const pathNames = {QH:'上管 QH 沟道', QL:'下管 QL 沟道', DH:'上管二极管 DH 续流', DL:'下管二极管 DL 续流'};
+  const printed = value => Number(value.toFixed(2)).toString().replace('-', '−');
+
+  function wave(intervals, base) {
+    const y = on => base - (on ? 24 : 0);
+    const edges = [...new Set(intervals.flat())].sort((a,b)=>a-b);
+    let d = 'M286 '+y(DeadtimeModel.state(intervals,0));
+    for (const t of edges) if (t>0 && t<DeadtimeModel.T) {
+      d += ' H'+X(t)+' V'+y(DeadtimeModel.state(intervals,t));
+    }
+    return d+' H464';
+  }
+
+  function mount(card, stop) {
+    const get = key => card.querySelector('[data-leg-'+key+']');
+    const set = (key,attribute,value) => get(key).setAttribute(attribute,value);
+    const time = get('time'), direction = get('direction');
+    let model;
+    function seek(requested) {
+      time.value = requested;
+      const t = Number(time.value), sign = Number(direction.value);
+      const {upper, lower, device, poleHigh} = DeadtimeModel.conduction(model,t,sign);
+      const gap = model.off.find(([a,b])=>a<=t && t<b);
+      set('active','visibility',gap?'visible':'hidden');
+      if (gap) {
+        set('active','x',X(gap[0]));
+        set('active','width',X(gap[1])-X(gap[0]));
+      }
+      const diode = device[0]==='D', rail = device[1]==='H' ? 44 : 192, branch = diode ? 132 : 75;
+      set('upper','d',upper ? 'M75 92V66' : 'M75 92l12 -25');
+      set('lower','d',lower ? 'M75 168V141' : 'M75 168l12 -25');
+      for (const id of ['dh','dl']) set(id,'stroke',device.toLowerCase()===id ? '#9be3ab' : '#94a9bf');
+      set('flow','d', sign>0 ? 'M'+branch+' '+rail+' V117 H190' : 'M190 117 H'+branch+' V'+rail);
+      set('cursor','d','M'+X(t)+' 24V182');
+      set('sample','cx',X(t));
+      set('sample','cy',poleHigh?135:159);
+      get('branch').textContent=pathNames[device];
+      get('voltage').textContent='A 点对负母线 '+(poleHigh ? 48 : 0)+' V';
+      get('clock').textContent=printed(t)+' µs';
+      time.setAttribute('aria-valuetext',printed(t)+' 微秒，'+pathNames[device]+'，A 点 '+(poleHigh?48:0)+' 伏');
+    }
+    function refresh() {
+      const phase=DeadtimeModel.phaseModel(model,Number(direction.value),48);
+      set('trace-v','d',wave(phase.rows.filter(r=>r.actual).map(r=>[r.a,r.b]),159));
+      get('area').innerHTML=phase.rows.filter(row=>row.actual!==row.ideal).map(row=>{
+        const added=row.actual>row.ideal;
+        return '<rect data-effect="'+(added?'added':'lost')+'" x="'+X(row.a)+'" y="135" width="'+(X(row.b)-X(row.a))+'" height="24" fill="'+(added?'#ffc986':'#ffab99')+'"/>';
+      }).join('');
+      get('mean').textContent='周期均值 '+printed(model.duty*48+phase.delta)+' V';
+      get('error').textContent='相对命令 '+(phase.delta>0?'+':'')+printed(phase.delta)+' V';
+      seek(time.value);
+    }
+    function select(frame) {
+      model=DeadtimeModel.build(frame.duty,frame.delay);
+      set('command-h','d',wave(model.commandHigh,62));
+      set('command-l','d',wave(model.commandLow,111));
+      set('command-v','d',wave(model.commandHigh,159));
+      set('trace-h','d',wave(model.high,62));
+      set('trace-l','d',wave(model.low,111));
+      get('gaps').innerHTML=model.off.map(([a,b])=>'<rect x="'+X(a)+'" y="28" width="'+(X(b)-X(a))+'" height="152"/>').join('');
+      time.value=frame.probe;
+      refresh();
+    }
+    time.addEventListener('input',()=>{stop();seek(time.value);});
+    direction.addEventListener('change',()=>{stop();refresh();});
+    return {select,seek,get time(){return Number(time.value);},get end(){return Number(time.max);}};
+  }
+  return {mount};
+})();

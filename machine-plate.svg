@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 550 390" role="img" aria-labelledby="t">
+<title id="t">内置式永磁同步电机剖面示意</title>
+<defs>
+  <pattern id="grid" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M0 18V0H18" stroke="#7ca89e" stroke-opacity=".25" fill="none" stroke-width=".8"/></pattern>
+  <radialGradient id="paper"><stop offset="0" stop-color="white"/><stop offset=".68" stop-color="white" stop-opacity=".9"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
+  <mask id="fade"><ellipse cx="285" cy="197" rx="280" ry="213" fill="url(#paper)"/></mask>
+  <linearGradient id="shell" x2=".86" y2="1"><stop stop-color="#d5e6df"/><stop offset=".6" stop-color="#a3beb6"/><stop offset="1" stop-color="#7eaba3"/></linearGradient>
+  <linearGradient id="rotor" x2="1" y2=".8"><stop stop-color="#b2dbd0"/><stop offset=".5" stop-color="#e3f1eb"/><stop offset="1" stop-color="#81bbac"/></linearGradient>
+  <linearGradient id="copper" x2=".6" y2=".8"><stop stop-color="#fdc58d"/><stop offset="1" stop-color="#cc7438"/></linearGradient>
+  <pattern id="metal" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path d="M0 0V4" stroke="#789d98" stroke-width=".7"/></pattern>
+  <g id="slot">
+    <path d="M-6-100v-4l-3-4-2-27q0-4 4-4H7q4 0 4 4l-2 27-3 4v4" stroke="#274f52" fill="#f1f3e8" stroke-width="1.3"/>
+    <path d="M-6-110-8-134q0-2 2-2H6q2 0 2 2l-2 24Z" fill="url(#copper)" stroke="#8e502c"/>
+    <path d="M-7-130H7M-7-124H7M-6-118H6M0-136v26" stroke="#9a502c" stroke-width="1"/>
+    <path d="M-4-133h1m6 0h1m-8 6h1m6 0h1m-8 6h1m6 0h1m-8 6h1m6 0h1" stroke-linecap="round" stroke="#ffe1ae" stroke-width="2.8"/>
+    <path d="M-4-105H4" stroke="#48716c" stroke-width="2"/>
+  </g>
+  <g id="sector"><use href="#slot"/><use href="#slot" transform="rotate(15)"/><use href="#slot" transform="rotate(30)"/></g>
+  <g id="pole">
+    <path d="M-32-85-5-69 0-68 5-69 32-85 25-87 0-75-25-87Z" fill="#fffdf5" stroke="#24494a" stroke-width="1.3"/>
+    <path d="M-30-84-5-71-9-64-34-77Z M30-84 5-71 9-64 34-77Z" stroke="#183f46" stroke-width="1.5"/>
+    <path d="M-28-82-7-71M28-82 7-71" stroke="#ecffff" stroke-width="1" opacity=".75"/>
+    <circle cy="-49" r="9" fill="#f8faf6" stroke="#477470" stroke-width="1.6"/>
+    <path d="M-6-95h12" stroke="#295453" stroke-width="1"/>
+  </g>
+  <g id="pair"><use href="#pole" fill="#007966"/><use href="#pole" fill="#ec9655" transform="rotate(45)"/></g>
+  <g id="quadrant"><use href="#sector"/><use href="#sector" transform="rotate(45)"/>
+    <circle cx="106" cy="-106" r="4.2" stroke="#466e6b" stroke-width="1.4" fill="#e4eeeb"/>
+    <use href="#pair"/>
+  </g>
+  <g id="tick" stroke="#4f9586" stroke-width="1.2"><path d="M0-171v-8M-15-171v-3M15-171v-3"/></g>
+  <g id="ticks"><use href="#tick"/><use href="#tick" transform="rotate(15)"/><use href="#tick" transform="rotate(30)"/><use href="#tick" transform="rotate(45)"/><use href="#tick" transform="rotate(60)"/><use href="#tick" transform="rotate(75)"/></g>
+</defs>
+<rect width="550" height="390" fill="url(#grid)" mask="url(#fade)"/>
+<g transform="translate(277 195)">
+  <g stroke="#82a39b" stroke-width=".8" fill="none"><circle r="171"/><circle r="184" stroke-dasharray="1 4"/><path d="M-216 0H216M0-192V192" stroke-dasharray="10 4 2 4"/></g>
+  <use href="#ticks"/><use href="#ticks" transform="rotate(90)"/><use href="#ticks" transform="rotate(180)"/><use href="#ticks" transform="rotate(270)"/>
+  <circle r="159" fill="url(#shell)" stroke="#234d4f" stroke-width="2.2"/>
+  <circle r="154" fill="url(#metal)" stroke="#466864" stroke-width=".85"/>
+  <circle r="144" fill="#d6e4de" stroke="#749892"/>
+  <circle r="144" fill="url(#metal)" fill-opacity=".72"/>
+  <circle r="101" fill="#fbfbf7" stroke="#1a4445" stroke-width="2"/>
+  <circle r="96" fill="url(#rotor)" stroke="#143f41" stroke-width="2"/>
+  <circle r="94" fill="url(#metal)" fill-opacity=".5"/>
+  <use href="#quadrant"/><use href="#quadrant" transform="rotate(90)"/><use href="#quadrant" transform="rotate(180)"/><use href="#quadrant" transform="rotate(270)"/>
+  <circle r="34" fill="#d1e3dd" stroke="#2d5858" stroke-width="1.5"/>
+  <circle r="27" fill="#fffef7" stroke="#244a50" stroke-width="2"/>
+  <path d="M-6-25.8v-5H6v5" fill="#fffef7" stroke="#244a50" stroke-width="2"/>
+  <path d="M-17 0H17M0-17V17" stroke="#7da29c"/>
+</g>
+<g stroke="#3d766d" stroke-width="1.2" fill="none"><path d="M186 106 130 50H51M296 121 405 64H492M290 204 425 327H500"/></g>
+<g fill="#0a6e5b" stroke="#fff" stroke-width="1.3"><circle cx="186" cy="106" r="4"/><circle cx="296" cy="121" r="4"/><circle cx="290" cy="204" r="4"/></g>
+<g font-family="Microsoft YaHei,sans-serif" font-size="14" fill="#315d55" font-weight="600"><text x="51" y="41">定子绕组</text><text x="492" y="55" text-anchor="end">永磁体</text><text x="500" y="317" text-anchor="end">转轴</text></g>
+</svg>

@@ -1,0 +1,238 @@
+<!doctype html>
+<html data-workbench="guide-harmonics" lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#121e33"><meta name="description" content="区分机械阶次、电气谐波、dq 阶次与开关边带，再沿死区、采样和实测频谱排查来源。">
+<title>电机倍频与谐波诊断 · 电机百宝箱</title>
+<link rel="icon" href="../mark.svg" type="image/svg+xml"><link rel="stylesheet" href="harmonics.css"><script defer src="harmonics.js"></script>
+<link rel="stylesheet" href="harmonic-sidebands.css"><script defer src="harmonic-sidebands.js"></script>
+<link rel="stylesheet" href="harmonic-evidence.css"><script defer src="../analysis/record-spectrum-core.js"></script><script defer src="harmonic-evidence.js"></script>
+<link rel="stylesheet" href="../walkthrough.css"><script defer src="../walkthrough.js"></script><script defer src="../walkthrough-motor.js"></script><script defer src="dual-three-mmf.js"></script><link rel="stylesheet" href="dual-three-mmf.css"><link rel="stylesheet" href="../workbench-reading.css"><link rel="stylesheet" href="../nav.css"><script defer src="../desktop.js"></script></head>
+<body><a class="hh-skip" href="#main">跳到正文</a>
+<header class="header site-shell" data-site="../"><div class="wrap nav">
+<a class="logo" href="../index.html" aria-label="电机百宝箱首页"><img src="../mark.svg" width="36" height="36" alt=""><span>电机百宝箱<small>MOTOR TOOLBOX</small></span></a>
+<nav class="site-nav" aria-label="主导航"><a href="./learn.html" aria-current="location">原理学习</a><a href="./implement.html">具体实施</a><a href="./diagnose.html">分析工具</a></nav>
+<div class="site-actions">
+<button type="button" class="site-find" aria-label="站内搜索" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.2"/><path d="m16 16 5 5"/></svg>搜索<kbd>Ctrl K</kbd></button>
+<a class="ask-top" href="../assistant.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 3v-3a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2z"/><path d="M8 9h8m-8 4h5"/></svg>问百宝箱</a>
+</div></div></header>
+<main class="hh-shell" id="main">
+<section class="hh-hero" aria-labelledby="h-title">
+<div class="hh-hero-copy"><p class="hh-eyebrow">电机控制图鉴 <span>／</span> ORDER WORKBENCH</p><h1 id="h-title">电机倍频与谐波诊断</h1>
+<p class="hh-lede">轴每转一圈，同一个磁极、齿或机械缺陷可能多次经过传感器。它们引起的周期变化叠加在电流或振动上，就会在频谱里留下峰。要解释所谓的“几倍频”，先分清是相对轴每秒转几圈，还是相对定子电流每秒重复几次。随后改变转速、参考系或采样率，看同一条谱线跟着哪个量移动。</p>
+<details class="workbench-links"><summary>查本页实验和排查方法</summary><nav class="hh-jumps" aria-label="本页目录"><a href="#order">① 换算频率</a><a href="#wave-lab">② 看波形和阶次</a><a href="#map">③ 按来源排查</a><a href="#hh-evidence">④ 重峰解谜</a><a href="#workflow">⑤ 实测工作流</a></nav></details></div>
+<div class="hh-hero-art" aria-hidden="true"><p>THREE CLOCKS · ONE DRIVE</p><svg viewBox="0 0 360 184"><defs><pattern id="hero-grid-h" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M0 28V0H28" fill="none" stroke="#334660" stroke-width="1"/></pattern></defs><rect width="360" height="184" fill="url(#hero-grid-h)"/><path d="M16 144H344M16 90H344M16 36H344" stroke="#607692" opacity=".65" stroke-dasharray="3 5"/><path d="M20 144c40 0 40-30 80-30s40 60 80 60 40-60 80-60 40 30 80 30" fill="none" stroke="#60e3e0" stroke-width="3"/><path d="M20 90q20-30 40 0t40 0 40 0 40 0 40 0 40 0 40 0 40 0" fill="none" stroke="#ab93ff" stroke-width="3"/><path d="M20 45h12V27h12v18h12V27h12v18h12V27h12v18h12V27h12v18h12V27h12v18h12V27h12v18h12V27h12v18h12V27h12v18h12V27h12v18h12V27h12v18h12V27h12v18h12V27h12v18h12V27h12v18" fill="none" stroke="#ffd493" stroke-width="2"/></svg><div><span>转轴转频</span><span>电气基频</span><span>开关载频</span></div></div>
+</section>
+
+<section id="order" class="hh-section" aria-labelledby="orders-title">
+<p class="hh-eyebrow">01 <span>／</span> FREQUENCY MAP</p><h2 id="orders-title">先选基准：转一圈，还是电角度转一圈？</h2>
+<p>机械转频 <var>f<sub>m</sub></var>（Hz，轴每秒转数）等于机械转速 <var>n</var>（rpm）的绝对值除以 60。PMSM 的电气基频 <var>f<sub>e</sub></var>（Hz，电角周每秒）＝极对数 <var>p</var> × <var>f<sub>m</sub></var>；极数是 <var>2p</var>，不要混用。感应电机在有滑差时，定子基频与 <var>p f<sub>m</sub></var> 不相等，应记录实际定子频率。</p>
+<p>对一条频率为 <var>f</var>（Hz）的谱线，机械阶次是 <var>f/f<sub>m</sub></var>，表示轴每转一圈出现几个周期；电气倍数是 <var>f/f<sub>e</sub></var>，表示电角每转一圈出现几个周期。转速为零时机械阶次没有定义。以 3,000 rpm、4 对极为例，<var>f<sub>m</sub></var> 为 50 Hz，<var>f<sub>e</sub></var> 为 200 Hz，1,200 Hz 同时是机械 24 阶和电气 6 倍。仅凭这个换算还不能判断峰的来源。</p>
+<p class="hh-demo-steps">把槽数设为 24，保持 3,000 rpm 和 4 对极。齿槽基阶与电气 6 倍共同落在 1,200 Hz。再把槽数改回 48，比较哪一个读数改变。<a href="#hh-evidence">同频峰的对照实验</a>会用不同通道继续区分来源。</p>
+<div class="hh-order-box">
+<div class="hh-controls hh-order-controls">
+<label>机械转速 <output id="hh-rpm-label" for="hh-rpm">3000 rpm</output><input id="hh-rpm" type="range" min="60" max="12000" step="60" value="3000"></label>
+<label>极对数 <input id="hh-p" type="number" min="1" max="24" step="1" value="4" inputmode="numeric"></label>
+<label>定子槽数 <input id="hh-slots" type="number" min="1" max="240" step="1" value="48" inputmode="numeric"></label>
+<label>开关频率 <span>kHz</span><input id="hh-fsw" type="number" min="1" max="100" step=".5" value="10" inputmode="decimal"></label>
+</div>
+<div class="hh-metrics"><div><small>机械 1×</small><strong id="hh-fm">50 Hz</strong></div><div><small>电气 1×</small><strong id="hh-fe">200 Hz</strong></div><div><small>电气 6×</small><strong id="hh-six">1200 Hz</strong></div><div><small>理想齿槽基阶</small><strong id="hh-cog">48 阶 · 2400 Hz</strong></div></div>
+<svg class="hh-axis" id="hh-orders-plot" viewBox="0 0 680 146" role="img" aria-labelledby="hh-orders-svg-title"><title id="hh-orders-svg-title">机械转频、电气基频和齿槽频率的线性位置对照</title></svg>
+<p id="hh-order-caption" class="hh-caption">四对极时，电气 6× 在机械阶次上是 24×。理想齿槽基阶按槽数和极数的最小公倍数计算。</p>
+<p id="hh-sideband" class="hh-small">开关边带示例：<var>f<sub>sw</sub> ± 2f<sub>e</sub></var> → 9600 / 10400 Hz。这是示例，不表示任意调制都有这两条谱线。</p>
+</div>
+</section>
+
+<section id="wave-lab" class="hh-section" aria-labelledby="wave-title">
+<p class="hh-eyebrow">02 <span>／</span> SYNCHRONOUS FRAME LAB</p><h2 id="wave-title">同一信号链，换坐标后为什么峰会移动？</h2>
+<p>先看三相之间的相位。下图把对称三相写成同一个周期波形的三个副本，b、c 相按基波电角各错开 120°。对 <var>h</var> 次分量，相邻两相的相位差随之变为 <var>h</var> × 120°。以基波旋向为正，5 × 120° 折回一圈等于 −120°，所以 5 次是负序；7 × 120° 等于 +120°，所以 7 次是正序。3 次的相位差整整一圈，各相同起同落，形成零序。单相谱没有相间相位信息，实机不对称时要从三相或两路可靠重构数据求序分量。</p>
+<p id="signed-orders">Clarke 得到的空间矢量记作 <var>z = x<sub>α</sub> + jx<sub>β</sub></var>，<var>j</var> 是虚数单位，<var>x</var> 可代表电压（V）或电流（A）。沿正向每走一个基波电周期，<var>z</var> 若正转 <var>r</var> 圈，就记为有符号电气阶次 <var>+r</var>；反转则记为 <var>−r</var>。Park 把这个矢量写进随基波正转的坐标系，相当于把旋转相位减去实时电角 <var>θ<sub>e</sub></var>，所以有符号阶次统一减 1。基波 <var>+1</var> 变为直流，负序 5 次 <var>−5</var> 变为 <var>−6</var>，正序 7 次 <var>+7</var> 变为 <var>+6</var>。下方单边图把正负旋向都标在 6 阶；同时保留 d、q 两路的相位，才能区分旋向。</p>
+<p>用下面的预设先看 a 通道的两条原谱线，再逐个切到 dq。下图按电角整周做等角采样，显示单边峰值幅值，0 阶对应直流幅值。Hz 标注采用上方稳速工况。还可以在<a href="principles.html#orders">旋向图解</a>里只改谐波次数，比较 d、q 投影。</p>
+<p class="hh-demo-steps">以下以一组正、负序为对照，最后再切到三次零序。如果只测得到三根输出线之间的电压，不能从线电压反推出三相共同的零序。若第三相电流由前两相反算，三相和为零也只是重构公式的结果，不是额外测量。</p>
+<section class="walk-panel" id="walk-sequence" data-walk="sequence" aria-labelledby="walk-sequence-title">
+<h3 id="walk-sequence-title">同一组波形换坐标，哪些峰会移动？</h3>
+<p class="walk-intro">先按顺序看 5、7 次谐波在 dq 中的阶次，接着比较线电压与测量失真。拖角度可以比较矢量旋向。</p>
+<div class="walk-nav" data-walk-nav hidden role="group" aria-label="逐步浏览"><button type="button" data-walk-prev>上一步</button><span data-walk-progress></span><button type="button" data-walk-next>开始演示</button></div>
+<p data-walk-out role="status"></p><a data-walk-target href="#walk-sequence" hidden>查看本步图表或读数 ↓</a>
+<details class="walk-catalog"><summary>选步骤或读完整讲解</summary><div class="walk-steps" role="group" aria-label="选择演示步骤"><button type="button" aria-pressed="false" data-walk-step><b aria-hidden="true">01</b>a 通道看 5 次</button><button type="button" aria-pressed="false" data-walk-step><b aria-hidden="true">02</b>5 次切到 dq</button><button type="button" aria-pressed="false" data-walk-step><b aria-hidden="true">03</b>改看 7 次</button><button type="button" aria-pressed="false" data-walk-step><b aria-hidden="true">04</b>线间相减</button><button type="button" aria-pressed="false" data-walk-step><b aria-hidden="true">05</b>单路三次减小</button><button type="button" aria-pressed="false" data-walk-step><b aria-hidden="true">06</b>半波对照 · 理想三相</button><button type="button" aria-pressed="false" data-walk-step><b aria-hidden="true">07</b>半波对照 · 正负增益不同</button><button type="button" aria-pressed="false" data-walk-step><b aria-hidden="true">08</b>同一组电流切到 dq</button><button type="button" aria-pressed="false" data-walk-step><b aria-hidden="true">09</b>正确角度 · dq 直流</button><button type="button" aria-pressed="false" data-walk-step><b aria-hidden="true">10</b>错误角度 · 电角再乘 4</button></div></details>
+<div class="walk-library" aria-label="逐步讲解"><details class="walk-frame" data-walk-frame><summary>01 a 通道看 5 次</summary><p>先固定测量口径。a 通道的波形是相对共同参考点的电压；横坐标按电角度展开，每 360° 是一个基波周期。只保留 5 次，相图会在同一电气周期里做五次完整振荡。</p><p>三相按基波相差 120° 排列，5 次的相移是 5×120°，折回一圈等效于反序。因此在三相对称的教学模型中它是负序；但单看 a 相的实数 FFT 无法确认这一点。</p><p class="walk-observation">a 通道的 5 阶峰值为 2 V。沿用上方转速时可同时读到换算后的 Hz；这不是基频，也不是 dq 阶次。</p></details><details class="walk-frame" data-walk-frame><summary>02 5 次切到 dq</summary><p>只换参考系，不换原始的 5 次信号。把静止 αβ 矢量写成复数，负序分量的相位随 θₑ 以 −5 倍变化；Park 变换再减去正向转动的参考角 θₑ，所以有 −5−1=−6。</p><p>三相电压并没有凭空出现新的频率成分；是观察坐标换了。dq 各轴的实数幅值谱不保留旋向，必须结合 αβ 矢量或用复数 dq 谱。</p><p class="walk-observation">同一组 a 相 5 次在 dq 图上变成 6 阶，图下会标出理论的有符号阶次 −6。</p></details><details class="walk-frame" data-walk-frame><summary>03 改看 7 次</summary><p>只看 7 次时，三相相移 7×120° 折回一圈与正序一致，所以静止系为 +7，转到 dq 为 +7−1=+6。</p><p>同一个 6 阶位置可由正反两个旋向贡献。相位和各轴幅值还会影响叠加结果；看到 6× 不能反推唯一的逆变器死区。</p><p class="walk-observation">7 次独立预设同样在 dq 的 6 阶出现；方向标注变为 +6。</p></details><details class="walk-frame" data-walk-frame><summary>04 线间相减</summary><p>共同参考下，每条腿的电压都是 10 V 峰值的平衡基波加上完全相同的 2 V 峰值三次。线电压 vₐᵦ=vₐ−vᵦ，所以任何三个端子共同增加的电压都在相减时消失。</p><p>三相平均 v₀=(vₐ+vᵦ+v꜀)/3，平衡基波相消，三次却保留下来。只有线电压而没有共同参考的测量，便无法恢复 v₀。</p><p class="walk-observation">a−b 只留下 17.321 V 的基波峰。切回 a 通道或三相平均，三次才重新可见。</p></details><details class="walk-frame" data-walk-frame><summary>05 单路三次减小</summary><p>只把 B 路三次的幅值从 2 V 调到 1.5 V，仍保持同相。于是线间的三次为 (2−1.5)sin(3θₑ)，三相平均的三次为 (2+1.5+2)/3 ≈ 1.833 V 峰值。</p><p>此时同一个三次频率既有零序，也有差模成分。不能把“有第 3 阶”与“纯零序”画等号。若 i꜀ 由 −iₐ−iᵦ 算出，电流和为零也无法验证共模通路。</p><p class="walk-observation">a−b 的 3 阶是 0.5 V，基波仍是约 17.321 V。</p></details><details class="walk-frame" data-walk-frame><summary>06 半波对照 · 理想三相</summary><p>先选理想三相采样，把游标放到 90°。a 相输入是 10 A 峰值正弦，显示 90° 与 270° 两个读数。</p><p>理想正弦满足半波反对称：第一个读数等于第二个读数取反。两点相加为零，因此没有直流或偶数阶。</p><p class="walk-observation">波形旁读出 +10 A 与 −10 A；相谱有 10 A 基波。</p></details><details class="walk-frame" data-walk-frame><summary>07 半波对照 · 正负增益不同</summary><p>仍看 a 相和同样的两点，只改变测量模型：正半周乘 1.06，负半周乘 0.94。</p><p>用读数 y=u+ε|u| 表示，u 是真实电流（A），ε=0.06 是无量纲示例参数。两个相隔半周的 y 相加得到 2ε|u|。这一项半周重复，故其阶次为直流及偶次，而不是加一个常量就能修正。</p><p class="walk-observation">90° 和 270° 分别是 +10.6 A 与 −9.4 A，和为 1.2 A。a 相单边幅值：基波 10 A、二次约 0.255 A、四次约 0.051 A；直流约 0.382 A。</p></details><details class="walk-frame" data-walk-frame><summary>08 同一组电流切到 dq</summary><p>不重新生成数据，只将上一步的三路读数换成同步 dq。B 相基波比 A 相滞后 120°，C 相超前 120°。</p><p>三路畸变在各自相位后产生同一组偶次。相 2 阶是负序，换成 dq 为 −2−1=−3；相 4 阶是正序，换成 dq 为 +4−1=+3。同步旋转的正序基波成为 dq 直流，同相直流和同相 6 阶在 αβ 投影中去掉。</p><p class="walk-observation">实数 d/q 谱显示 3 阶；同一组样本的复谱显示 −3 阶约 0.2546 A、+3 阶约 0.0509 A。此例不产生 dq 6 阶，不能用它解释实录中的 6 阶峰。</p></details><details class="walk-frame" data-walk-frame><summary>09 正确角度 · dq 直流</summary><p>从前一例切回理想三相读数，关闭增益失真。输入是 10 A 峰值正序电流；Park 角直接取电角接口给的 θₑ。</p><p>静止 αβ 矢量每电气周转一圈，Park 的 d/q 轴也转一圈，两者相对位置固定。本例 a 相用正弦起始，相对 d 轴落在负 q 方向。</p><p class="walk-observation">拖动角或慢放，q 都保持 −10 A，d 为零；频谱只见 q 轴直流幅值 10 A。</p></details><details class="walk-frame" data-walk-frame><summary>10 错误角度 · 电角再乘 4</summary><p>不改三相，也不改观察位置。把收到的电角又乘固定示例极对数 4；90° 输入换算后的 360° 折回到 0°，图中紫色轴相应转到 0°。</p><p>静止电流矢量仍以 +1 倍电频转，但 Park 轴以 +4 倍转；相对于坐标轴是 1−4=−3 阶。这个 3 阶只由重新投影产生，不能与前例的相 2 和 4 阶当成相同机理。</p><p class="walk-observation">90° 处读 d=10 A、q=0 A；复谱 −3 阶 10 A、+3 阶约 0。手动换到 a 通道，仍只见基波；这是与半波失真的关键区别。用实录对比时还要对齐角度和电流采样时间。</p></details></div>
+</section>
+<details class="hh-explain" id="half-wave-theory"><summary>半波不对称如何产生偶次：从两点相加到 dq 三次</summary>
+<p>设 <var>u</var>（A）是某相真实电流，三相分别为 10 sin(θₑ)、10 sin(θₑ−120°)、10 sin(θₑ+120°)，其中 θₑ 是同步电角度。令 <var>ε</var> 为无量纲的方向增益差参数。本例的合成读数为 <var>y=u+ε|u|</var>（A）：u≥0 时斜率 1+ε，u&lt;0 时斜率 1−ε。相隔半周的真实值互为相反数，读数和却是 2ε|u|，每半周重复一次。以 90° 为例，正、负读数分别是 10.6 A 与 −9.4 A，两点和为 1.2 A。</p>
+<p>把半周配对和除以 2，可提取该读数中每半周重复的部分 ε|u|；它只含直流和偶数阶。对 a 相，展开正弦绝对值，非零偶数阶 <var>k</var> 的余弦系数为 −4×10ε/[π(k²−1)] A；取绝对值就是单边峰值。ε=0.06 时：直流 0.382 A、2 阶 0.255 A、4 阶 0.051 A。高阶偶次也存在，页面峰值摘要会略去很小的项。</p>
+<p>B、C 都按各自相位的半周增益规律失真。二次在三相中形成负序，四次形成正序；乘 e<sup>−jθₑ</sup> 后分别变为 −2−1=−3 和 +4−1=+3。正序基波成为 dq 直流，本例是 <var>i<sub>q</sub></var>=−10 A（幅值谱显示 10 A），不是相电流直流穿过变换。三相均相同的直流、6 阶等零序分量不进入 αβ/dq。本页相位和符号与上面的 5/7 例使用同一约定。</p>
+<p><strong>用于实录时：</strong>先用完整电气周期、同一时基对齐原始三相和用于变换的角度，再检查半周配对和、正负方向增益及序分量。单相 2/4 阶或 dq 实谱 3 阶都不能诊断某个器件；三相独立测量得出的和与软件反算的和也不是一回事。此例只展示测量链的一种数学机制，没有解释实机上单独出现的 dq 6 阶。</p>
+<p>延伸：<a href="https://ocw.mit.edu/courses/6-622-power-electronics-spring-2023/resources/mit6_622s23_lecture_17_mp4/">MIT 6.622：半波对称与分解</a> · <a href="https://www.mathworks.com/help/autoblks/ref/fluxbasedpmsm.html">MathWorks：PMSM 坐标变换式</a> · <a href="../analysis/record-spectrum.html#workbench">实录 FFT 工作台</a></p></details>
+<details class="hh-explain" id="duplicate-angle-theory"><summary>同样是 dq 三次，怎样反证“角度重复乘极对数”？</summary>
+<p>先查接口字段单位。如果输入是机械角 θ<sub>m</sub>，机械角转换成电角要乘极对数并按工程零位对齐；如果接口已给换算并对齐的电角 θ<sub>e</sub>，就不应再乘极对数。原始旋变感测角、旋变解码后的机械角、控制所用电角是三个可能不同的量；速度字段的 rpm、rad/s 及机械/电气口径也必须单独确认。</p>
+<p>对本例固定的 4 对极，始终复用同一组三相 10 A 峰值平衡正弦。静止系复矢量 z<sub>αβ</sub>=−j10e<sup>jθₑ</sup> A，其中 j 是虚数单位；采用相同 Clarke 归一化、B 相滞后 120°。Park 计算 z<sub>dq</sub>=z<sub>αβ</sub>e<sup>−jφ</sup>，φ 为算法使用的角。正确使用 φ=θ<sub>e</sub> 得 −j10 A，即 q 恒为 −10 A；误乘后 φ=4θ<sub>e</sub>，结果为 −j10e<sup>−j3θₑ</sup> A，复谱只有 −3 阶。90° 电角一帧，错用角折回为 0°，d=10 A、q=0 A。示例固定的 4 与页首频率计算器的可调极对数不是同一个输入。</p>
+<p><strong>如何区分：</strong>这条错误路径不改变原始相谱，a 相仍只有基波；正负增益不等的上一个例子则在原始相谱留下 2 阶和 4 阶。不要仅凭单边 dq 3 阶就确认成因；保存同一时间记录的三相、角接口字段和实际使用角，再对照重做 Park 变换。本页是离线投影，未考虑错误角进入闭环后可能引起的真实电流变化。</p>
+<p><a href="../lab/position-sensors.html#angles">回到位置传感器：分清轴角、感测角与电角 ↗</a></p>
+</details>
+<div class="hh-lab">
+<div class="hh-lab-top"><label>激励模型
+<select id="hh-case"><option value="dead">理想死区：按相电流方向改变极点误差</option><option value="sequence">拆开看：5 次负序与 7 次正序</option><option value="sequence-compare">对照：交换 5 次与 7 次的幅值</option><option value="offset">采样偏置：静止 αβ 常矢量</option><option value="negative">三相不平衡：基频负序</option><option value="third">只注入同相三次：零序</option><option value="third-balanced">基波 + 三次：A/B/C 等幅</option><option value="third-mixed">基波 + 三次：只减小 B 路三次</option><option value="gain-ideal">半波对照：理想三相电流测量</option><option value="gain-skew">半波对照：正负方向增益不等</option><option value="gain-double">角度对照：对电角重复乘 4</option><option value="even">波形不对称：平衡三相的相二次例</option></select></label>
+<label>测量点／参考系
+<select id="hh-view"><option value="phase">a 通道（相对共同参考）</option><option value="line">a−b（电压工况为线电压）</option><option value="common">三相平均（零序分量）</option><option value="dq">同步旋转 d / q</option></select></label>
+</div>
+<div class="hh-controls hh-model-controls">
+<label id="hh-dead-control">死区时间 <output id="hh-dead-label" for="hh-dead">1.0 μs</output><input id="hh-dead" type="range" min="0" max="3" step=".1" value="1"></label>
+<label id="hh-bus-control">直流母线 <span>V</span><input id="hh-bus" type="number" min="12" max="800" step="1" value="300" inputmode="numeric"></label>
+<label class="hh-seq-control" hidden><input id="hh-h5" type="checkbox" checked> 保留 5 次负序</label>
+<label class="hh-seq-control" hidden><input id="hh-h7" type="checkbox" checked> 保留 7 次正序</label>
+</div>
+<div class="hh-motion">
+<button type="button" id="hh-play" aria-pressed="false">播放角度扫描</button>
+<label>电角度 <output id="hh-angle-label" for="hh-angle">30°</output><input id="hh-angle" type="range" min="0" max="360" step="1" value="30"></label>
+</div>
+<p class="hh-notice" id="hh-case-summary"></p>
+<section id="sixth-swap" aria-labelledby="sixth-swap-title">
+<p class="hh-eyebrow">一组反例 <span>／</span> 合成电压</p>
+<h3 id="sixth-swap-title">d 轴两条波形完全一样，哪个方向的六阶更强？</h3>
+<p>设 5 次负序和 7 次正序在 a 相都从余弦峰值起步。先给 5 次 2.00 V、7 次 1.25 V，再交换这两个幅值。下方波形和阶谱会切到同一组数据；先看 d–q 平面上的箭头，再看只读 d 轴会漏掉什么。</p>
+<div class="swap-actions"><button type="button" id="hh-swap-init">回到 θₑ = 0°</button><button type="button" id="hh-swap-next">向前走 5°</button><button type="button" id="hh-swap-amplitudes" aria-pressed="false">交换两者幅值</button></div>
+<figure class="swap-figure"><svg id="hh-swap-plot" viewBox="0 0 340 148" role="img" aria-label="相同椭圆上的 dq 电压矢量与电角增大时的切向"></svg><figcaption>青色箭头：从原点出发的 d、q 电压矢量。棕色箭头：电角增大时的切向，只标方向。d、q 轴用相同比例。</figcaption></figure>
+<p id="hh-swap-reading" class="swap-read" aria-live="polite">点任一步让下方同一组数据进入对照。</p>
+<p>回到 0° 比较。两组都落在 (3.25, 0) V；交换前向下，交换后向上。再走 5°，两组的 d 读数仍一样，q 却一负一正。</p>
+<details><summary>看完图，再算两个六阶</summary>
+<p>令 A₅、A₇ 分别为 5 次负序和 7 次正序的合成峰值（V），θₑ 为基波同步电角（指数与三角函数内按弧度），j 为虚数单位。换到 dq 后，复电压 d+jq = A₅e<sup>−j6θₑ</sup> + A₇e<sup>+j6θₑ</sup>，于是 d=(A₅+A₇)cos(6θₑ)，q=(A₇−A₅)sin(6θₑ)。交换只改变 q 的符号；d 轴单边谱仍是六阶 3.25 V，复谱的 −6、+6 则交换 2.00 V 和 1.25 V。</p></details>
+<p>这里是合成电压，不是实测死区电流；<a href="https://doi.org/10.1109/TPEL.2021.3078167">Wu 等的 PMSM 死区研究（式 7–9）</a>给出了从静止系 5/7 次电压误差到同步系 ±6 阶的推导与电流响应。实机出现六阶峰，还要核对原始通道、用于变换的角度和工况。</p>
+<p><a href="../lab/deadtime.html#phase-clamp">往前：看相点电压误差怎样产生</a> · <a href="../analysis/fourier.html#bin-story">往后：分清频率、频点和泄漏</a></p>
+</section>
+<div class="hh-plot-grid">
+<figure><figcaption><span>01</span> 等电角采样波形</figcaption><svg id="hh-wave" viewBox="0 0 600 244" role="img" aria-labelledby="hh-wave-title"><title id="hh-wave-title">单电气周波形</title></svg><p class="hh-caption" id="hh-wave-reading"></p><p class="hh-caption" id="hh-half-pair" hidden></p></figure>
+<figure><figcaption><span>02</span> 0–18 电气阶的幅值</figcaption><svg id="hh-spectrum" viewBox="0 0 600 244" role="img" aria-labelledby="hh-spectrum-title"><title id="hh-spectrum-title">单电气周均匀采样得到的离散傅里叶阶谱</title></svg><p class="hh-caption" id="hh-peaks"></p><p class="hh-caption" id="hh-signed-order" hidden></p></figure>
+</div>
+<div class="hh-split"><figure class="hh-vector"><figcaption><span>03</span> 追踪同一个 αβ 空间矢量</figcaption><svg id="hh-vector" viewBox="0 0 520 210" role="img" aria-labelledby="hh-vector-title"><title id="hh-vector-title">静止 αβ 轴上的空间矢量及转动的 d 轴</title></svg><p class="hh-caption" id="hh-vector-reading"></p><p class="hh-caption" id="hh-park-angle" hidden></p></figure>
+<div class="hh-explain"><h3>当前图的物理含义</h3><p id="hh-frame-context"></p><details id="hh-derivation"><summary>展开死区近似的推导（适用于死区预设）</summary><p>同一桥臂上下管不能同时导通。插入非重叠时间后，续流路径由相电流方向决定，极点脉冲面积与理想命令有差。</p>
+<p class="hh-equation">Δv<sub>x</sub> ≃ − V<sub>dc</sub> (t<sub>d</sub> / T<sub>sw</sub>) sgn(i<sub>x</sub>)</p>
+<p>这里 Δv<sub>x</sub>（V）＝实际极点电压减理想极点电压的周期平均值；正相电流 <var>i<sub>x</sub></var>（A）定义为从桥臂流向负载；<var>V<sub>dc</sub></var>（V）是母线电压，<var>T<sub>sw</sub></var> 与 <var>t<sub>d</sub></var>（s）是开关周期与死区。示例忽略开关延迟、管压降、续流换向及电流过零细节，不用于确定实机安全死区。</p></details></div></div>
+</div>
+<div class="hh-facts">
+<article><h3>① 先有一个近似符号方波</h3><p>相电流近似正弦时，<var>sgn(i)</var> 近似方波。对称方波的单极点误差含 1、3、5、7、9 等奇次；理想对称条件下，3 的倍数为同相零序，在线间相减、或在 αβ 投影中被去除。对无中线星接，理想零序电流没有独立回路；三角形接法可能产生环流。调制器有时会故意注入零序来利用直流母线；相间电压不变也不等于没有经寄生电容闭合的共模电流。</p></article>
+<article><h3>② 旋转坐标会搬移频率</h3><p>按图的正转约定，<var>x<sub>d</sub> + j x<sub>q</sub></var>＝<var>(x<sub>α</sub>+j x<sub>β</sub>)e<sup>−jθ<sub>e</sub></sup></var>。5 次负序 −5−1＝−6；7 次正序 +7−1＝+6。dq 实数谱上的 6× 把相反旋向折到同一横坐标；11 次负序、13 次正序同理得到 ±12。</p></article>
+<article><h3>③ 电压误差不是电流幅值</h3><p>演示用开环周期平均电压，不包含电机电感、反电势、调节器及逆变器反馈。实机电流和转矩谱还取决于阻抗、环路增益、运行点及波形叠加。观察到 6× 不足以认定死区。</p></article>
+</div>
+</section>
+
+<section id="map" class="hh-section" aria-labelledby="map-title">
+<p class="hh-eyebrow">03 <span>／</span> CAUSE MATRIX</p><h2 id="map-title">从峰的位置缩小范围，而不是直接判断故障</h2>
+<p>下列是优先排查假设，不是“倍频 → 唯一故障”的映射。仪器测点必须写清：相电流、极点电压、线电压、dq 电流、直流链路、轴端力矩和壳体振动都不等价。</p>
+<div class="hh-causes">
+<article><span class="hh-pill teal">机械 1× / 2×</span><h3>不平衡、对中和周期负载</h3><p>转子质量偏心常激励机械 1× 振动；联轴器对中误差、装配约束或负载每转两次的扰动可能带来 1×、2× 及更高阶。理想偏心质量的激励力幅值随角速度平方变化，但壳体测得的振动还会受结构传递函数影响，不能照搬平方律。</p><p class="hh-check"><strong>怎么区分：</strong>比较径向/轴向、测点间相位及整机转速扫描；检查联轴器、底座和负载每转事件。仅凭 2× 不能确诊不对中。</p></article>
+<article><span class="hh-pill violet">电气 1× / dq 1×</span><h3>基波、直流偏置和零位误差</h3><p>平衡正序电气 1× 在同步 dq 中是直流。相电流测量的静态偏置若在 αβ 平面留下非零常矢量，坐标旋转会把它变成 dq 1×。恒定电角零位偏差只旋转 dq 投影，本身不必产生周期峰。</p><p class="hh-check"><strong>怎么区分：</strong>断驱动后检查采样零点；复核位置对齐与相序；把常偏置、周期性角误差和纯延迟分开。</p></article>
+<article><span class="hh-pill violet">电气 2× / dq 2×</span><h3>先区分同步系和直流侧</h3><p>基频负序在同步 dq 中变成 −2 阶，不平衡电流或传感通道幅值不匹配都可能形成这类分量。若半波对称性破坏，例如两种极性的压降、采样或磁化不对称，相量本身也可能出现电气 2×；对称三相的 2 次负序在本变换中是 −3 阶。单相输入整流/PFC 的瞬时功率常含两倍<strong>电网</strong>频率；三相不平衡在特定工况也可引入二倍基波功率项。</p><p class="hh-check"><strong>怎么区分：</strong>检查 abc 幅相和增益，再对照母线电压；分别标注电网频率、电机电频和坐标系，不能把母线 100 Hz 一律当作电机 2×。</p></article>
+<article><span class="hh-pill violet">电气 3× / 5× / 7×</span><h3>零序、反电势和逆变器非线性</h3><p>对称三相的 3、9 等常为零序；极点电压中可观察到，线间相减可抵消。5/7 可来自死区和器件压降，也可由磁钢/绕组分布造成的反电势畸变、六步运行或过调制引起。</p><p class="hh-check"><strong>怎么区分：</strong>保持转速、负载、母线和调制区间，比较补偿开/关的 5/7 与 dq6；经安全批准可比对空载拖动反电势，区分电机本体基线。</p></article>
+<article><span class="hh-pill gold">dq / 转矩 6× / 12×+</span><h3>对称畸变在旋转系聚集</h3><p>6k−1 阶负序和 6k+1 阶正序在 dq 成为 −6k、+6k（k 为正整数）；理想死区的 11/13 也能产生 12×。转矩的 6× 还可来自反电势谐波与基波相电流的功率交叉项。三相六脉波整流的直流侧常见 6 倍<strong>电网</strong>频率纹波。</p><p class="hh-check"><strong>怎么区分：</strong>同步看相电压/电流、转矩和母线；记录转速、补偿、PI 饱和和调制限幅，按同工况做对照。</p>
+<details><summary>为什么 5／7 次反电势能影响 6 次转矩？</summary><p>把基波相电流与第 5 或 7 次反电势相乘，得到和频与差频。再对相位差 120° 的三相求和：5±1 里的 4 阶抵消而 6 阶保留，7±1 里的 8 阶抵消而 6 阶保留。这是平衡理想模型下磁链转矩的一条路径：反电势乘电流求和是相应的转换功率（W），在非零稳速除以轴角速度（rad/s）得到相应转矩（N·m）。不包含凸极磁阻转矩及其他扰动。</p></details></article>
+<article><span class="hh-pill teal">机械槽阶 / 电气空域</span><h3>齿槽转矩、偏心与制造差异</h3><p>磁钢和带槽气隙磁阻的相对位置重复，形成理想齿槽转矩。对称机型基阶常以 <var>LCM</var>（槽数，极数）计，每机械转重复若干次；制造偏差、磁钢误差、偏心可增加或显露别的阶次。并非所有机型都达到相同幅值。</p><p class="hh-check"><strong>怎么区分：</strong>低速拖动测转角—转矩，尽量隔离驱动电流影响；用已知极槽数核对阶次，再检查装配、径向力和结构共振。</p></article>
+<article><span class="hh-pill gold">f<sub>sw</sub> 与边带</span><h3>载波、调制与混叠</h3><p>PWM 在 <var>k f<sub>sw</sub> ± m f<sub>e</sub></var> 附近可能形成簇，<var>k,m</var> 为整数，是否出现取决于调制、对称性和测点。若采样不足或抗混叠滤波不够，高频纹波可以折叠进低频，伪装成某个阶次。</p><p class="hh-check"><strong>怎么区分：</strong>固定电机转速改允许范围内的开关或采样频率；看峰随什么移动。任何 PWM 改动都应遵循器件与实验台边界。</p></article>
+<article><span class="hh-pill teal">电磁力 2× / NVH</span><h3>磁密平方会产生倍频，声振还要经过结构</h3><p>固定定子点的气隙垂直磁密若近似为 <var>B<sub>0</sub> cos(2π f<sub>e</sub>t)</var>，忽略切向磁场时，径向磁压力近似 <var>B²/(2μ<sub>0</sub>)</var>（Pa；<var>μ<sub>0</sub></var> 是真空磁导率）。平方项有直流和 2<var>f<sub>e</sub></var>。不同磁场项的乘积还会产生频率和与差；空间形状与壳体模态决定是否放大。</p><p class="hh-check"><strong>怎么区分：</strong>同时看壳体振动、驱动基频和转角；排除机械 2× 与电磁 2× 同频的情况。固定测点的压力频率不等于全周总力频率，更不是三相电流本身的二次。<a href="https://doi.org/10.1109/TMAG.2015.2388613">气隙力原始研究</a></p></article>
+<article><span class="hh-pill teal">混合阶次 / 不锁速</span><h3>周期角误差、结构传递与外部干扰</h3><p>角度测量误差的周期分量可调制 dq 量；编码器偏心、正余弦不一致和安装失准可产生机械角域周期误差。固定频率干扰、机械共振、转频或电气阶在变速中会表现出不同轨迹。</p><p class="hh-check"><strong>怎么区分：</strong>同一角基准做阶次图，并保留等时频谱；用独立位置参考核对误差，不把壳体共振频响当成电流源。</p></article>
+</div>
+</section>
+
+<section class="hh-section" id="sb-lab" aria-labelledby="sb-title">
+<p class="hh-eyebrow">03B <span>／</span> SIDE FREQUENCIES</p><h2 id="sb-title">不是整数倍，也可能有明确的物理来源</h2>
+<p>前面的 <i>f</i><sub>e</sub>＝<i>p f</i><sub>m</sub> 用于同步运行的电机。这里换成<strong>异步电机</strong>：供电基频不等于极对数乘轴转频，差别来自转差。轴承故障特征频率又由转速和轴承几何共同决定。</p>
+<div class="sb-controls">
+ <label>定子供电基频 <i>f</i><sub>1</sub> <select id="sb-supply"><option value="50">50 Hz</option><option value="60">60 Hz</option></select></label>
+ <label>极对数 <select id="sb-p"><option value="1">1 对</option><option value="2" selected>2 对</option><option value="3">3 对</option><option value="4">4 对</option></select></label>
+ <label>转差率 <i>s</i> <output id="sb-slip-value" for="sb-slip">3%</output><input id="sb-slip" type="range" min="0" max="12" step=".1" value="3"></label>
+ <label>滚动体直径 / 节圆直径 <output id="sb-ratio-value" for="sb-ratio">0.28</output><input id="sb-ratio" type="range" min=".16" max=".40" step=".01" value=".28"></label>
+ <label>滚动体数 <select id="sb-balls"><option value="6">6</option><option value="8" selected>8</option><option value="10">10</option><option value="12">12</option><option value="14">14</option></select></label>
+ <label>接触角 <output id="sb-beta-value" for="sb-beta">0°</output><input id="sb-beta" type="range" min="0" max="45" step="1" value="0"></label>
+</div>
+<div class="hh-metrics sb-metrics"><div><small>异步轴速 / 机械转频</small><strong id="sb-rpm">1455 rpm · 24.25 Hz</strong></div><div><small>断条候选边带</small><strong id="sb-positions">47 / 53 Hz</strong></div><div><small>轴承 BPFO / BPFI</small><strong id="sb-bearing">69.84 / 124.16 Hz</strong></div><div><small>保持架 FTF / 滚动体 BSF</small><strong id="sb-cage">8.73 / 39.91 Hz</strong></div></div>
+<figure class="sb-figure"><figcaption>相电流预测频率 · 竖线只标位置，不表示幅值</figcaption><svg id="sb-plot" viewBox="0 0 600 158" role="img" aria-labelledby="sb-svg-title"><title id="sb-svg-title">异步电机相电流基波及转差边带的位置</title></svg></figure>
+<figure class="sb-figure sb-bearing-figure"><figcaption>轴承几何的候选频率 · 与上方相电流谱是不同的候选通道</figcaption><svg id="sb-bearing-plot" viewBox="0 0 600 145" role="img" aria-labelledby="sb-bearing-svg-title"><title id="sb-bearing-svg-title">保持架、滚动体、内圈和外圈的预测特征频率</title></svg></figure>
+<div class="hh-facts">
+ <article><h3>异步机转子断条：看转差</h3><p>转子导条不对称可产生基波附近的 (<span>1 ± 2<i>s</i></span>)<i>f</i><sub>1</sub> 分量。<i>f</i><sub>1</sub> 是定子供电基频（Hz）；<i>s</i> 为无量纲转差率，本例是稳速电动工况。负载变化时边带间距会随转差变化；轻载贴近基波时更难分辨。频格间距约为 1／记录时长（Hz），即使格点够密也不能免除窗、噪声和基波泄漏影响。相似负载调制、逆变器与分辨率也要排除。<a href="https://doi.org/10.1109/2943.930988">原始研究</a> · <a href="https://www.sciencedirect.com/science/article/pii/S0378475419302083">断条与负载摆动的对照实验</a></p></article>
+ <article><h3>轴承与传动：看几何</h3><p>本例约定外圈固定、内圈随轴，<var>z</var> 为滚动体数；<var>r=d cosβ／D</var>，<var>d</var> 是滚动体直径，<var>D</var> 是节圆直径，<var>β</var> 是接触角。外、内圈通过频率分别为 <var>(z/2)(1∓r)f<sub>m</sub></var>（Hz）。<var>f<sub>m</sub></var> 为机械转频（Hz）。保持架 <var>FTF=(1-r)f<sub>m</sub>/2</var>；滚动体自旋 <var>BSF=(D/2d)(1-r²)f<sub>m</sub></var>。</p><p>实际要用轴承数据而非电机极槽数；滑移可使峰偏移，滚动体缺陷还可能出现 2×BSF。建议对适当振动频带做包络分析，再结合重复频率族与拆检。齿轮啮合以齿数乘<strong>对应轴</strong>转频为基准，也可能带轴频边带。<a href="https://productselect.skf.com/bearing-frequency-calculator/">SKF 轴承频率计算器</a></p></article>
+</div>
+</section>
+
+<section class="hh-section" id="hh-evidence" aria-labelledby="he-title">
+<p class="hh-eyebrow">04 <span>／</span> DIFFERENTIAL DIAGNOSIS</p>
+<h2 id="he-title">1,200 Hz 撞车了：用对照试验把来源拆开</h2>
+<p>假设一台 <strong>24 槽、8 极</strong> PMSM 在 <strong>3,000 rpm</strong> 运转：电气 6× 是 1,200 Hz，理想齿槽基阶也恰好是 1,200 Hz。如果把 5,296 Hz 的窄带电流传感干扰用 4,096 Hz 采集，它也会折到 1,200 Hz。单看频率没有唯一答案。</p>
+<section class="walk-panel" id="walk-collision" data-walk="collision" aria-labelledby="walk-collision-title">
+<h3 id="walk-collision-title">同在 1,200 Hz，怎样区分来源？</h3>
+<p class="walk-intro">先对照通道和单位，再分别改转速和采样率，最后看补偿前后剩下的峰。</p>
+<div class="walk-nav" data-walk-nav hidden role="group" aria-label="逐步浏览"><button type="button" data-walk-prev>上一步</button><span data-walk-progress></span><button type="button" data-walk-next>开始演示</button></div>
+<p data-walk-out role="status"></p><a data-walk-target href="#walk-collision" hidden>查看本步图表或读数 ↓</a>
+<details class="walk-catalog"><summary>选步骤或读完整讲解</summary><div class="walk-steps" role="group" aria-label="选择演示步骤"><button type="button" aria-pressed="false" data-walk-step><b aria-hidden="true">01</b>先认通道</button><button type="button" aria-pressed="false" data-walk-step><b aria-hidden="true">02</b>只改转速</button><button type="button" aria-pressed="false" data-walk-step><b aria-hidden="true">03</b>只改采样率</button><button type="button" aria-pressed="false" data-walk-step><b aria-hidden="true">04</b>补偿前后</button></div></details>
+<div class="walk-library" aria-label="逐步讲解"><details class="walk-frame" data-walk-frame><summary>01 先认通道</summary><p>p=4、24 槽／8 极、3000 rpm 时，机械基频为 50 Hz、电气基频为 200 Hz。电气 6× 和理想齿槽阶次 lcm(24,8)×50 都是 1,200 Hz。</p><p>同一记录器若用 4096 Hz 采样，5,296 Hz 干扰会落到 |5296−4096|=1200 Hz。线索重合，不等于这些成因在实机都存在。</p><p class="walk-observation">先认通道，电流用 A，转矩用 N·m。不要把不同时钟或单位的证据混在一起。</p></details><details class="walk-frame" data-walk-frame><summary>02 只改转速</summary><p>转速换为 2400 rpm，机械基频变 40 Hz，电气基频变 160 Hz；随转速锁定的两个理论峰都去到 960 Hz。吸收进原谱的固定干扰保持频率和采样率不变。</p><p>变速会拆开锁轴项和固定项，但不能区分两个都与 24 倍机械转频成正比的机制。</p><p class="walk-observation">电流侧可以同时看到 960 和 1,200 Hz；应再改变一个独立条件。</p></details><details class="walk-frame" data-walk-frame><summary>03 只改采样率</summary><p>恢复 3000 rpm，只把观测采样率换成 8192 Hz，不改电机控制采样周期、载波和速度。5,296 Hz 现在折到 |8192−5296|=2896 Hz。</p><p>真实 1,200 Hz 候选不随这次换采样变化；而 2,896 Hz 仍不是原干扰频率，因为 5296 Hz 已经超过新奈奎斯特频率。</p><p class="walk-observation">比对两次采样的电流谱：一个峰移动，另一个保持在 1,200 Hz。合成记录可导出复算。</p></details><details class="walk-frame" data-walk-frame><summary>04 补偿前后</summary><p>同一频率的分量要按相位叠加，FFT 看到的是合成峰。此帧只减小死区路径的示意幅值，不取消同频齿槽、反电势项或观测噪声。</p><p>补偿前后是电流侧的一种独立对照；另可用断驱拖动设定看转矩。即便示例中的峰降低，也不能无条件把相同结论用于实机。</p><p class="walk-observation">对照补偿前后的电流幅值；用于分辨变化趋势，不要拿两个谱线幅值直接相减估算某一分量。</p></details></div>
+</section>
+<div class="he-box">
+<div class="he-top"><div class="he-options" aria-label="切换分离试验"><button type="button" data-he-case="base" aria-pressed="true">基线：重合</button><button type="button" data-he-case="speed" aria-pressed="false">只改转速</button><button type="button" data-he-case="capture" aria-pressed="false">只改记录采样率</button><button type="button" data-he-case="comp" aria-pressed="false">只启用补偿</button><button type="button" data-he-case="drag" aria-pressed="false">断驱拖动</button></div></div>
+<div class="he-current"><h3 id="he-current">基线</h3><p id="he-state"></p></div>
+<div class="hh-metrics he-prediction" id="he-prediction" aria-label="假设的预测频率"></div>
+<figure class="he-figure"><figcaption>下图由本次合成时序做 FFT 得到，不是把预测频率直接画成谱线</figcaption><svg id="he-plot" viewBox="0 0 600 240" role="img" aria-labelledby="he-svg-title"><title id="he-svg-title">本次合成记录的计算单边幅值谱</title></svg><div class="he-readout"><strong>实算峰值（合成记录）</strong><ul id="he-observed"></ul></div></figure>
+<p class="he-case-result" id="he-result" aria-live="polite">请切换比对工况。</p>
+<div class="he-top"><button type="button" id="he-export">导出本次合成 CSV</button><a href="../analysis/record-spectrum.html#workbench">在实录 FFT 工作台独立复算 →</a></div>
+<details class="he-calc"><summary>展开频率账与幅值边界</summary><p>电气 6×：6 × 4 × 3,000／60＝1,200 Hz；齿槽基阶：LCM（24，8）×3,000／60＝1,200 Hz。对实数采样，先把源频率对采样率取余，再折进 0 到采样率的一半。4,096 Hz 下，5,296−4,096＝1,200 Hz；8,192 Hz 下，8,192−5,296＝2,896 Hz，仍是混叠，不是原始载波。</p><p>这是可复算的<strong>合成</strong>隔离实验：不同来源和通道按设定振幅与相位叠加，不是耦合机电模型或台架曲线。记录采样率是观察通道的采样，不是 PWM 或控制周期；两轴幅值分别用 A 和 N·m，不能直接相互比较。所有波形频率与本例 FFT 的频格对齐，真实数据应再考虑抖动、泄漏和信噪比。</p></details>
+</div>
+<div class="he-notes">
+<article><h3>工作台怎么用这组证据</h3><p>“只改转速”能分离固定干扰，但不保证能区分两个都锁在 24× 机械阶的物理机制；“只改记录采样率”把数字折叠与真实物理峰分开；断驱拖动与补偿前后是两条不同的证据链。</p></article>
+<article><h3>实机怎么排除观察假象</h3><p>尽量用独立记录器或经过确认的观测通道；采样率和前端抗混叠要一起配置。观察频谱中确认频率变化后，复核回读时钟、通道单位、原始相电流与角度；禁止为排错擅自解除桥臂死区或驱动保护。</p></article>
+</div>
+</section>
+
+<section class="hh-section" id="dual-three-mmf" aria-labelledby="dual-three-title">
+<h2 id="dual-three-title">双三相绕组：30° 为什么能抵消部分空间谐波？</h2>
+<p>两套三相内的正相轴都相隔 120° 电角。第二套相对第一套错开 30° 时，沿圆周的相邻轴间隔交替为 30°、90°，称<strong>非对称六相</strong>；错开 60° 时六轴等间隔，称<strong>对称六相</strong>。这里的角是电角，不是机械安装角。</p>
+<div data-dual-mmf class="hh-mmf">
+<div class="hh-mmf-controls"><label for="mmf-delta">绕组位移 δ<select id="mmf-delta"><option value="30">30°（非对称）</option><option value="60">60°（对称）</option></select></label>
+<label for="mmf-order">空间谐波阶次 h<select id="mmf-order"><option>5</option><option>7</option><option>11</option><option>13</option></select></label>
+<label for="mmf-ratio">第 2 组相对幅值<select id="mmf-ratio"><option value="1">1.00（匹配）</option><option value="0.9">0.90（不匹配）</option></select></label></div>
+<div class="hh-mmf-plots"><figure><svg data-mmf-axes role="img" aria-label="六个正磁轴" viewBox="0 0 220 209"></svg><figcaption>青：第 1 组；棕：第 2 组。每条线是一相的正磁轴。</figcaption></figure><figure><svg data-mmf-plot role="img" aria-label="两组空间磁动势及其和" viewBox="0 0 404 207"></svg><figcaption>横轴：定子圆周电角。青：第 1 组；棕虚线：第 2 组；紫粗线：合成。纵轴为磁动势相对第 1 组该谐波幅值的比值。</figcaption></figure></div>
+<p><output aria-live="polite">默认 30°、5 次、两组同幅，合成幅值为 0。</output></p></div>
+<p>推导约定：两组绕组分布相同，分别通入平衡基波电流，并让两组基波磁动势同向同相。用 <var>α</var> 表示定子圆周位置的电角，<var>ω</var> 为基波电角速度（rad/s），<var>t</var> 为时间（s），公式中的角统一用弧度。第 1 组 <var>h</var> 次磁动势的相位写成 <code>hα − σωt</code>；<var>σ</var> 对正向波为 +1、反向波为 −1。第二组转过 <var>δ</var>，其空间位置换成 <code>α−δ</code>，并让其本地电流相位用 <code>ωt−δ</code> 表示以对齐基波；展开后谐波相位额外减去 <code>(h−σ)δ</code>。图中固定 t=0，只显示所选一项。</p>
+<ol><li>选 30°、同幅，依次选 5 次（反向）和 7 次（正向）：两者位移均为 <code>6δ=180°</code>，紫线应贴零。</li><li>仍选 30°，换成 11 次或 13 次：位移均为 <code>12δ=360°</code>，紫线幅值变为 2。把角改为 60°，两对谐波均相加。</li><li>回到 30° 与 5 次，把第 2 组降到 0.90，残余幅值为 0.10。这里每个阶次都单独按第 1 组归一化，幅值 2 不表示实机 11 次和 13 次一样大。</li></ol>
+<p>这是平衡基波激励产生的<strong>空间磁动势</strong>对照，不是相电流 FFT，也不能直接给出转矩脉动。槽形、磁饱和、组间电流不平衡及供电差异会破坏理想抵消条件。相带阶次可对照 <a href="https://awesco.eu/publication/eldeeb-2019-a/eldeeb-2019-a.pdf">Eldeeb 等的 IEEE TIE 作者稿 §II-B 式 (2)</a>：30° 绕组对应的最低非基波相带阶次为 11/13，60° 为 5/7。这个关系不覆盖槽谐波。叠加关系另见 <a href="https://amsdottorato.unibo.it/10544/3/Tesi_MP_AMS.pdf">博洛尼亚大学论文 §3.1.2.1：双三相绕组磁动势谐波抵消</a>。</p>
+</section><section id="workflow" class="hh-section" aria-labelledby="work-title">
+<p class="hh-eyebrow">05 <span>／</span> BENCH CHECKLIST</p><h2 id="work-title">实测时：把“有峰”变成可核对的证据</h2>
+<ol class="hh-work">
+<li><strong>先记基准和工况。</strong><span>测点、单位、转速、极对数、槽数、开关及采样频率、是否有中线、调制与补偿状态。暂态和稳态拆段，不将加速过程视作稳速。</span></li>
+<li><strong>同步留原始量。</strong><span>记录可靠时间戳、转角、三相电流（或注明重构方式）、dq 电流/指令、母线及 PWM；记录触发、限幅和抗混叠。振动和电流的采样时钟要可对齐。</span></li>
+<li><strong>选对横坐标。</strong><span>稳速用等时 FFT，记录窗函数、实际样本数和幅值标定。分析变速时，对可靠转角解缠并按等角重采样做阶次图；必要时与时间频谱并排。零填充加密谱线，不替代更长记录。用<a href="../analysis/order-ramp.html#ramp-lab">同一段升速记录分别做等时和等角 FFT</a>，对照电气 6×、机械 2×和固定 Hz 分量的去向。</span></li>
+<li><strong>只改一个因素，并复测。</strong><span>例如补偿开/关、轻载/额定附近，或变更允许的载频。先保证速度、温度、母线、负载尽量一致。保留重复记录，不把单张谱图当因果证明。</span></li>
+</ol>
+<details class="he-calc" id="hh-resolver-order"><summary>位置链路关联：旋变增益不匹配为何先产生角误差 2 阶？</summary>
+<p>令 <var>θ<sub>m</sub></var> 为轴机械角（rad），<var>R</var> 为旋变每机械转的信号周期数，旋变电角 <var>ψ=Rθ<sub>m</sub></var>。对解调包络，若仅 SIN 通道小增益偏差 <var>ε</var>（无量纲），则用 <var>atan2((1+ε) sinψ, cosψ)</var> 解算的角与真值之差近似 <var>(ε/2) sin(2ψ)</var>（rad，忽略 <var>ε²</var> 项）。这就是<strong>旋变 2×</strong>，即<strong>轴机械 2R×</strong>，而非普遍等于电机电气 2×。</p>
+<p>在已正确选择角度分支且极对数为 <var>p</var> 的 PMSM 中，反馈电角误差是包络角误差的 <var>p/R</var> 倍，频率却不改变，换算成电机电气阶是 <strong>2R/p</strong>。例如 <var>R=1,p=4</var> 时为机械 2×、电气 0.5×；同样的电机若换 <var>R=3</var>，则为机械 6×、电气 1.5×。只有 <var>R=p</var> 时，这个角误差才是电机电气 2×。多速旋变的单个周期角不直接确定绝对机械角。</p>
+<p>当真实 <var>i<sub>d</sub>, i<sub>q</sub></var> 近恒定（A），小电角误差 <var>δθ<sub>e</sub></var>（rad）可使估算 <var>î<sub>d</sub>≈i<sub>d</sub>+i<sub>q</sub>δθ<sub>e</sub></var>、<var>î<sub>q</sub>≈i<sub>q</sub>−i<sub>d</sub>δθ<sub>e</sub></var>。这是坐标投影的一阶关系，不是闭环纹波幅值预测。若受测 <var>i<sub>q</sub></var> 为主，角误差可能先表现于 <var>î<sub>d</sub></var>。<a href="../lab/position-sensors.html#resolver-gain">用传感器动画复算</a> · <a href="https://www.analog.com/en/resources/analog-dialogue/articles/precision-rtdc-measures-angular-position-and-velocity.html">Analog Devices 幅值不匹配模型</a></p>
+<p><strong>同一记录，换两套角度重算。</strong>算例取真实 <var>i<sub>d</sub>=0 A</var>、<var>i<sub>q</sub>=10 A</var>，只在离线 Park 变换中给旋变 SIN 通道加入 +6% 增益误差。<var>p=4</var> 时，<var>R=1</var> 和 <var>R=3</var> 的表观 <var>|î<sub>d</sub>|</var> 峰值分别约 1.163 A、0.388 A，但两种情况下 <var>√(î<sub>d</sub>²+î<sub>q</sub>²)</var> 都仍为 10 A。对齐时间戳后，用独立参考角和控制用角分别处理<strong>同一份</strong>原始相电流，才有办法把坐标投影伪影和闭环确实产生的纹波区分开。算例未模拟闭环，不能把投影误差幅值当实机电流纹波。</p>
+</details>
+<p class="hh-small">配套双转速记录是两段人为合成、无耦合的示例，不是 PWM 驱动或转矩联动仿真。用它练习分别锁定电气阶与载频。</p>
+<div class="hh-links" aria-label="相关知识模块">
+<a href="deadtime.html#visual-demo"><strong>死区与补偿</strong><span>回桥臂看脉冲怎样丢失 →</span></a>
+<a href="../lab/deadtime.html"><strong>桥臂死区实验</strong><span>比较二极管续流与开关时序 →</span></a>
+<a href="spectrum.html"><strong>频谱分析手册</strong><span>复核采样、窗函数和标定 →</span></a>
+<a href="foc.html"><strong>FOC 与坐标变换</strong><span>核对 αβ / dq 的方向约定 →</span></a>
+<a href="../analysis/spectrum-exercises.html#order-drill"><strong>两档转速 FFT：直接复算</strong><span>1500 / 2250 rpm 下 dq 6 阶从 600 移到 900 Hz，载频仍为 1600 Hz →</span></a>
+<a href="../analysis/fourier.html"><strong>傅里叶交互</strong><span>检查窗函数和泄漏，不把合成例当实测 →</span></a>
+<a href="../analysis/record-spectrum.html#workbench"><strong>导入自己的实录</strong><span>用 CSV 读取时间和谱线 →</span></a>
+<a href="../analysis/aliasing.html"><strong>采样与混叠</strong><span>识别被折回低频的载波 →</span></a>
+<a href="current-sensing.html"><strong>电流采样</strong><span>沿零点、量程和采样窗口核验 →</span></a>
+<a href="../lab/position-sensors.html"><strong>位置传感器原理实验</strong><span>拖动转子，看信号、解码和角误差 →</span></a>
+<a href="encoder-resolver.html"><strong>编码器与旋变</strong><span>核查角度链路、对齐和误差 →</span></a>
+<a href="fault-diagnosis.html"><strong>故障定位</strong><span>把线索转成可证伪的检查 →</span></a>
+<a href="hw-motor.html"><strong>电机本体</strong><span>回到极槽、绕组和磁路 →</span></a>
+</div>
+</section>
+<p class="hh-caption"><strong>位置角误差的反证：</strong><a href="../lab/position-sensors.html#resolver-gain">给旋变 SIN 通道加入增益误差</a>，先测角残差阶次，再用独立角参考重算 dq。只有与角残差同相干并在改用独立角后明显降低的分量，才支持角测量链路假设。</p>
+<section class="hh-section hh-refs" aria-labelledby="ref-title">
+<h2 id="ref-title">原始资料与演示边界</h2>
+<ul>
+<li><a href="https://www.mdpi.com/2079-9292/12/24/4890">Harmonic Injection Control of PMSM Based on Fading Memory Kalman Filtering</a>：5／7 次反电势与相电流作用下的 6 阶电磁转矩模型。</li>
+<li><a href="https://www.mdpi.com/2076-0825/11/9/267">PMSM Adaptive Sliding Mode Controller Based on Improved Linear Dead Time Compensation</a>：死区电压与 dq 六次分量（研究论文）。</li>
+<li><a href="https://eprints.whiterose.ac.uk/889/1/zhuzq20.pdf">Zhu 与 Howe：Influence of Design Parameters on Cogging Torque in Permanent Magnet Machines</a>：槽极组合及齿槽转矩（原始推导与验证）。</li>
+<li><a href="https://www.analog.com/media/en/technical-documentation/application-notes/an-282.pdf">Analog Devices：Fundamentals of Sampled Data Systems</a>：模拟分量如何折叠进奈奎斯特带（应用笔记）。</li>
+<li><a href="https://www.mathworks.com/help/signal/ref/orderspectrum.html">MathWorks：orderspectrum</a>：由转速信息或阶次图得到阶次谱（方法说明）。</li>
+</ul>
+<p>交互使用确定性合成信号，不代表实机幅值或故障置信度。所有图表及计算离线可用；上方文献打开需联网。母线、死区和速度输入只改模拟，不能当作实机配置建议。</p>
+</section>
+</main><footer class="hh-footer"><div class="hh-shell"><a href="../index.html">电机百宝箱</a><a href="#main">返回本页顶部 ↑</a></div></footer></body>
+</html>
