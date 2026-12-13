@@ -143,6 +143,18 @@
 .ask-context button:hover, .ask-dialog-header button:hover { background: var(--ask-wash); }
 .ask-form-row, .ask-footnote { display: flex; gap: 12px; align-items: center; color: var(--ask-quiet); font-size: 13px; }
 .ask-hint { flex: 1; }
+#ask-mode {border:1px solid var(--ask-line);border-radius:8px;padding:6px 8px;font:inherit;font-size:14px;font-weight:500;color:var(--ask-teal);background:#f5faf7;cursor:pointer}
+#ask-mode:focus-visible{outline:3px solid #cd8147;outline-offset:2px}
+.ask-page .ask-plain {display:inline-block;padding:6px 8px;color:var(--ask-teal);border-radius:6px;font-size:14px}
+.ask-plain:hover {background:var(--ask-wash)}
+.ask-propose+.ask-propose {margin-left:20px}
+.ask-evidence {font-size:14px;line-height:1.8;color:var(--ask-quiet);margin-bottom:10px}
+.ask-evidence summary {cursor:pointer;color:var(--ask-teal)}
+.ask-evidence p {margin-top:7px}
+.ask-page #ask-submit.is-running {background:#704833}
+#ask-submit.is-running span {display:none}
+.ask-turn .ask-answer-text {white-space:pre-wrap}
+.ask-page #ask-use-answer {margin:0 0 10px;background:var(--ask-wash)}
 .ask-page .ask-primary {
   display: inline-flex;
   align-items: center;

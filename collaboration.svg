@@ -24,9 +24,9 @@
     <rect x="-135" width="270" height="148" rx="16" fill="white" stroke="#cadbdc"/>
     <circle cx="-89" cy="45" r="24" fill="#087669"/>
     <g transform="translate(-101 33)" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="16" height="14" rx="4"/><path d="M12 2v4M1 11v4m22-4v4M9 11v2m6-2v2m-5 3h4"/></g>
-    <text x="-50" y="42" font-size="22" text-anchor="start" fill="#087669" font-weight="650">小箱 · Agent</text><text x="-50" y="64" font-size="14" text-anchor="start" fill="#516b78" font-weight="400">检索已收录的内容</text>
+    <text x="-50" y="42" font-size="22" text-anchor="start" fill="#087669" font-weight="650">小箱 · Agent</text><text x="-50" y="64" font-size="14" text-anchor="start" fill="#516b78" font-weight="400">模型对话，按需查阅资料</text>
     <path d="M-113 86H113" stroke="#e0e9e9"/>
-    <text x="0" y="122" font-size="16" text-anchor="middle" fill="#123449" font-weight="650">组织解答，给出原文链接</text></g>
+    <text x="0" y="122" font-size="16" text-anchor="middle" fill="#123449" font-weight="650">计算、解释并标出站内出处</text></g>
 <g transform="translate(1029 128)">
     <rect x="-135" y="4" width="270" height="148" rx="16" fill="#0f3645" opacity=".05"/>
     <rect x="-135" width="270" height="148" rx="16" fill="white" stroke="#cadbdc"/>

@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>问百宝箱 · 电机百宝箱</title>
-<meta name="description" content="输入电机相关问题，获取站内简答和对应原理、动画、代码或分析工具。">
+<meta name="description" content="与小箱对话，用开源模型在浏览器中回答问题、查阅电机原理和动画、整理补充建议。">
 <link rel="icon" href="./mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="./style.css">
 
 <link rel="stylesheet" href="./assistant.css">
 <script defer src="./search.js"></script>
+<script defer src="./agent-runtime.js"></script>
 <script defer src="./assistant.js"></script>
 <link rel="stylesheet" href="./nav.css"><script defer src="./desktop.js"></script></head>
 <body class="ask-page">
@@ -23,7 +24,7 @@
 </div></div></header>
 <main class="ask-main" id="main">
   <aside class="ask-side" aria-label="对话与资料">
-    <div class="ask-side-title"><h1>问百宝箱</h1><span id="ask-model-badge" role="status">正在加载知识索引</span></div>
+    <div class="ask-side-title"><h1>问小箱</h1><span id="ask-model-badge" role="status">正在准备小箱</span></div>
     <button type="button" id="ask-new" class="ask-new">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>新对话
     </button>
@@ -46,14 +47,14 @@
       <button id="agent-mascot" type="button" title="换一个提问示例" aria-label="换一个提问示例">
         <img alt="" width="80" height="82" src="./agent-mascot.svg">
       </button>
-      <h2 id="ask-greeting">想了解哪个电机问题？</h2>
-      <p id="agent-speech-text">输入术语或描述运行现象，查看简要说明和相关章节。</p>
+      <h2 id="ask-greeting">今天想聊点什么？</h2>
+      <p id="agent-speech-text">可以问电机原理、找动画，也可以聊聊其他话题。</p>
     </div>
     <section id="ask-result" class="ask-result" aria-label="问答记录" role="log" tabindex="0" hidden></section>
     <section id="ask-composer" class="ask-composer" aria-label="提问">
       <button id="ask-latest" type="button" aria-controls="ask-result" hidden>回到最新回答 ↓</button>
       <div id="ask-unavailable" role="alert" hidden>
-        <span>知识索引加载失败。</span>
+        <span>站内索引暂时不可用，仍可用小箱对话。</span>
         <button type="button" id="ask-reload">重新加载</button>
         <a href="./guide/request.html">转到专题检索</a>
       </div>
@@ -62,16 +63,22 @@
         <label class="ask-sr" for="ask-question">你的问题</label>
         <textarea id="ask-question" class="ask-input" rows="2" maxlength="500" placeholder="例如，为什么电机高速运行时转矩会下降？" aria-describedby="ask-hint ask-counter" required></textarea>
         <div class="ask-form-row">
-          <span class="ask-hint" id="ask-hint">Enter 发送，Shift + Enter 换行</span>
+          <select id="ask-mode" aria-label="回答方式">
+            <option value="agent">智能问答</option>
+            <option value="lookup">仅查站内</option>
+          </select>
+          <span class="ask-hint" id="ask-hint" role="status">Enter 发送，Shift + Enter 换行</span>
           <span id="ask-counter" hidden></span>
+          <button id="ask-wiki" class="ask-plain" type="button" title="确认关键词后，仅本次查询中文维基百科">查百科</button>
           <button type="submit" id="ask-submit" class="ask-primary" disabled>发送<span aria-hidden="true">↑</span></button>
         </div>
       </form>
       <div id="ask-examples" class="ask-examples" aria-label="提问示例"></div>
       <div class="ask-footnote">
-        <span id="ask-index-badge">问题在浏览器内检索</span>
+        <span id="ask-index-badge">模型在浏览器运行，首次使用需下载约 491 MB。</span>
         <details class="ask-privacy"><summary>数据使用说明</summary>
-          <p>站内检索在浏览器内完成。你可以在「对话记录」中关闭本机保存或清除历史。只有选择「建议补充」并同意前往 GitHub，才会把预览中的内容发送给 GitHub。实际参数请核对原厂手册和试验条件。</p>
+          <p>小箱在本机运行 Qwen2.5 0.5B。首次发送时从魔搭或 Hugging Face 下载模型文件。下载请求不含提问或对话。若浏览器清除了模型缓存，需要重新下载。</p>
+          <p>查百科只发送你确认的关键词。提交建议前，请核对公开预览。关闭保存或清除历史可在「对话记录」中操作。模型可能出错，工程参数请核对原文与原厂资料。</p>
         </details>
       </div>
     </section>
@@ -102,6 +109,7 @@
     <button value="close" aria-label="关闭">×</button>
   </form>
   <p>小箱已推荐专题和类别。只填写可以公开的内容，原对话不会随建议发送。</p>
+  <button type="button" class="ask-plain" id="ask-use-answer" hidden>用小箱的回答起草</button>
   <form id="ask-draft" autocomplete="off" method="dialog">
     <div class="ask-classify">
       <label>关联专题<select id="ask-topic"></select></label>

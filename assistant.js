@@ -2,6 +2,19 @@
 (() => {
   const $ = id => document.getElementById('ask-' + id);
   const field=$('question'), result=$('result'), memory=$('memory');
+  const runtime=window.MotorAgent, mode=$('mode');
+  let controller=null,hasModel=false;
+  const intelligent=()=>!!runtime&&mode.value==='agent';
+  const validWiki=link=>/^https:\/\/zh\.wikipedia\.org\/\?curid=\d+$/.test(link?.url);
+  function updateMode(){
+    const agent=intelligent();
+    $('model-badge').textContent=agent?runtime.label+(hasModel?' · 已缓存':' · 浏览器运行'):'站内知识检索';
+    $('model-badge').dataset.tone=engine?'ok':'warn';
+    $('index-badge').textContent=agent?(hasModel?'本机推理 · 回答可能有误，请核对资料。':
+      '首次发送需下载模型（'+runtime.sizeLabel+'），在此浏览器缓存。'):'只查询已收录内容，不调用模型。';
+    $('wiki').hidden=!agent;
+    $('hint').textContent='Enter 发送，Shift + Enter 换行';
+  }
   const prefKey='motor.assistant.remember', historyKey='motor.public.threads.v1';
   const generic=[
     ['原理学习','死区里电流怎么走？我想看动画。'],
@@ -32,7 +45,7 @@
   let canStore = true;
   try {localStorage.setItem(prefKey, readPref()?'on':'off');} catch {canStore=false;}
   let remember=canStore&&readPref(),threads=saved(),current=fresh();
-  let revision="",engine,context=null,busy=false,group=0,sequence=0;
+  let revision="",engine,docs,context=null,busy=false,group=0,sequence=0;
   function storeTurn(turn){
     turn.temporary=!remember;
     current.turns.push(turn);
@@ -53,7 +66,7 @@
   function updateField(text){
     if(typeof text==='string')field.value=text.slice(0,500);
     field.style.height='auto';field.style.height=field.scrollHeight+'px';
-    $('submit').disabled=busy||!engine||!field.value.trim();
+    $('submit').disabled=!busy&&((!engine&&!intelligent())||!field.value.trim());
     $('counter').textContent=field.value.length+' / 500';
     $('counter').hidden=field.value.length<400;
   }
@@ -73,7 +86,7 @@
     context=next;
     $('context').hidden=!next;
     $('context-label').textContent=next?'关联专题　'+next.title:'';
-    $('greeting').textContent=next?'想深入了解本篇的哪一部分？':'想了解哪个电机问题？';
+    $('greeting').textContent=next?'想深入了解本篇的哪一部分？':intelligent()?'今天想聊点什么？':'想查哪部分内容？';
     $('examples').replaceChildren();
     field.placeholder=next?'继续提问，或输入新专题…':'例如，为什么电机高速运行时转矩会下降？';
     const choices=next?inLesson:generic.slice(group,group+3);
@@ -83,7 +96,7 @@
     }
     document.getElementById('agent-mascot').disabled=!!next;
     document.getElementById('agent-mascot').title=next?'':'换一组提问示例';
-    document.getElementById('agent-speech-text').textContent=next?'下一问将参考你正在阅读的专题，也可以随时取消关联。':'输入术语或描述运行现象，查看简要说明和相关章节。';
+    document.getElementById('agent-speech-text').textContent=next?'下一问将参考你正在阅读的专题，也可以随时取消关联。':intelligent()?'我能查原理、找动画、帮你算一算，也可以聊聊其他话题。':'输入术语或运行现象，查找已收录的文章和工具。';
   }
   function showTurns(has){
     $('workspace').classList.toggle('has-turns',has);
@@ -129,6 +142,16 @@
     $('topic').value=hint.topic;
     $('kind').value=hint.kind;
     $('gap').checked=!turn.matched;
+    $('use-answer').hidden=!turn.generated;
+    $('use-answer').onclick=()=>{
+      if(['subject','content','source'].some(k=>$(k).value.trim())&&!confirm('用本轮回答替换刚才填写的草稿？'))return;
+      $('subject').value=(topic(turn)?.title||'专题补充建议').slice(0,64);
+      $('content').value=turn.answer.slice(0,440);
+      $('source').value=turn.sources?.find(validWiki)?.url||'浏览器模型辅助整理，待核实';
+      $('consent').checked=false;sent=false;preview();
+      $('draft-notice').textContent='请先核实内容并删去私人信息。'+(turn.answer.length>440?'已截取前 440 字。':'');
+      $('content').focus();
+    };
     preview();
     proposal.showModal();
     proposal.scrollTop=0;
@@ -174,12 +197,14 @@
     $('output').textContent='';
     submit.disabled=true;
   });
-  function render(turn){
+  function render(turn,temporary=false){
     const article=node('article','','ask-turn');
     article.append(node('h3',turn.question));
     const box=node('div','','ask-answer'),head=node('div','','ask-answer-head');
     const icon=node('img');icon.src='./agent-mascot.svg';icon.alt='';
-    head.append(icon,node('strong','电机百宝箱'),node('span',turn.matched?'站内简答':'相关资料'));
+    const kind=turn.generated?({search:'查阅百宝箱',direct:'模型回答',calculate:'使用计算器',wiki:'查阅百科'}[turn.tool]||'模型回答'):
+      turn.matched?'站内简答':'站内检索';
+    head.append(icon,node('strong','小箱'),node('span',kind));
     if(revision && turn.revision!==revision){
       const again=action(()=>{updateField(turn.question);ask()},'ask-propose');
       again.textContent='用新版知识库重新检索';
@@ -191,16 +216,32 @@
     for(const link of turn.links.slice(0,3)){
       const a=card(link,!links.childElementCount);if(a)links.append(a);
     }
-    box.append(head,node('p',turn.answer,'ask-answer-text'),links);
+    box.append(head,node('p',turn.answer,'ask-answer-text'));
+    if(turn.generated&&turn.evidence){
+      const more=node('details','','ask-evidence');
+      more.append(node('summary','查看站内依据'),node('p',turn.evidence));box.append(more);
+    }
+    for(const ref of (turn.sources||[]).filter(validWiki)){
+      const a=node('a','维基百科 · '+ref.title+' ↗','ask-plain');
+      a.href=ref.url;a.target='_blank';a.rel='noopener noreferrer';box.append(a);
+    }
+    box.append(links);
+    if(temporary){article.append(box);result.append(article);return article;}
     const offer=action(()=>propose(turn),'ask-propose');
     offer.setAttribute('aria-haspopup','dialog');
     offer.textContent=turn.matched?'建议补充':'建议补充这个问题';
     box.append(offer);
+    if(!turn.generated&&runtime){
+      const retry=action(()=>{if(busy)return;mode.value='agent';updateMode();updateField(turn.question);ask()},'ask-propose');
+      retry.textContent='让小箱回答';box.append(retry);
+    }
     article.append(box);result.append(article);
     return article;
   }
   function idle(){
-    busy=false;$('submit').firstChild.nodeValue='发送';$('drop-context').disabled=false;
+    busy=false;controller=null;$('submit').firstChild.nodeValue='发送';$('drop-context').disabled=false;
+    field.readOnly=false;mode.disabled=!runtime;$('wiki').disabled=false;
+    $('submit').classList.remove('is-running');
     updateField();result.setAttribute('aria-busy','false');
   }
   function latest(){
@@ -211,45 +252,98 @@
     return current.turns.slice().reverse().find(valid);
   }
   function select(thread,initial=null){
+    controller?.abort();$('hint').textContent='Enter 发送，Shift + Enter 换行';
     sequence++;current=thread;
     showTurns(!!thread.turns.length);result.replaceChildren();
     thread.turns.forEach(render);
     paintContext(initial||topic(latestRelevant()));
     paintHistory();updateField('');idle();latest();field.focus({preventScroll:true});
   }
-  async function ask(){
+  async function ask({external='',lookup=false}={}){
     const question=field.value.trim();
-    if(!question||busy||!engine)return;
+    if(!question||busy||(!engine&&!intelligent()))return;
+    const useModel=intelligent()&&!lookup;
     const seq=++sequence;
-    busy=true;$('submit').disabled=true;$('drop-context').disabled=true;
-    $('submit').firstChild.nodeValue='检索中';result.setAttribute('aria-busy','true');
+    busy=true;$('drop-context').disabled=true;mode.disabled=true;$('wiki').disabled=true;
+    controller=new AbortController();const {signal}=controller;
+    field.readOnly=true;$('submit').disabled=false;$('submit').classList.add('is-running');
+    $('submit').firstChild.nodeValue='停止';result.setAttribute('aria-busy','true');
+    let pending,notice='';
     try{
       const prior=latestRelevant();
-      let answer=engine.ask(question,context?.slug||'',context && prior?.slug===context.slug ? prior : null);
-      if(typeof window.motorEnhance==='function'){
-        try {
-          const extra=await window.motorEnhance(answer,question,engine);
-          if(extra?.answer&&Array.isArray(extra.links))answer=extra;
-        } catch { /* 继续显示已完成的站内检索结果。 */ }
+      const find=q=>engine?.ask(q,context?.slug||'',context&&prior?.slug===context.slug?prior:null)||
+        {matched:false,links:[],answer:'站内索引暂时不可用。'};
+      const initial=find(question);
+      if(lookup&&intelligent()&&!initial.matched&&!initial.links?.length){
+        initial.answer='这个问题可以交给小箱。点击「让小箱回答」，首次使用会下载本机模型。';
+      }
+      let answer=initial;
+      if(useModel){
+        showTurns(true);
+        pending=render({...initial,question,revision,answer:initial.matched?initial.answer:'正在准备回答…'},true);
+        const body=pending.querySelector('.ask-answer-text'),status=pending.querySelector('.ask-answer-head span');
+        status.textContent=initial.matched?'先看站内简答':'本机推理';
+        latest();
+        try{
+          answer=await runtime.run({question,external,initial,signal,
+            history:current.turns.filter(t=>t.revision===revision&&(t.generated||t.matched)),
+            search:engine?async term=>term===question?initial:engine.ask(term):undefined,
+            read:docs?(entry,section)=>{
+              const slug=entry.slug;
+              const doc=docs['section:'+slug+':'+section];
+              if(!doc?.passages)return '';
+              const link=entry.links?.[0]?.url||'';
+              const focus=link.split('#')[1];
+              const exact=focus&&docs['section:'+slug+':'+focus];
+              if(section==='steps'&&exact?.summary&&exact.summary!==entry.answer)return exact.summary;
+              if(section==='steps'&&!/背景|定义|基础|什么是/.test(question))return '';
+              return doc.passages.slice(0,2).join(' ').slice(0,230).replace(/[^。！？]*$/,'');
+            }:undefined,
+            onStatus:text=>{if(seq===sequence)$('hint').textContent=text},
+            onToken:text=>{status.textContent='正在生成';body.textContent=text}
+          });
+          if(seq!==sequence||signal.aborted)return;
+          hasModel=await runtime.cached();if(seq!==sequence||signal.aborted)return;
+          updateMode();if(!answer.cacheSaved)notice='模型已运行，当前浏览器未能保存模型文件。';
+        }catch(err){
+          if(seq!==sequence)return;
+          notice=signal.aborted?'本次已停止。':err.message||'本次模型调用失败，请重试。';
+          if(!initial.matched||signal.aborted){
+            pending.remove();showTurns(!!current.turns.length);$('hint').textContent=notice;return;
+          }
+          answer=initial;
+        }
+        pending.remove();
       }
       if(seq!==sequence)return;
-      const turn={question,revision,answer:answer.answer||'请试用其他关键词。',slug:answer.slug||'',links:answer.links||[],matched:!!answer.matched};
+      const turn={question,revision,answer:answer.answer||'请试用其他关键词。',slug:answer.slug||'',links:answer.links||[],matched:!!answer.matched,
+        tool:answer.tool,generated:!!answer.generated,sources:answer.sources,evidence:answer.evidence};
       storeTurn(turn);paintHistory();showTurns(true);
       const article=render(turn);
       if(result.children.length>20)result.firstElementChild.remove();
       if(field.value.trim()===question)updateField('');
-      paintContext(topic(turn)||(!turn.matched?context:null));$('hint').textContent='Enter 发送，Shift + Enter 换行';
+      paintContext(topic(turn)||(!turn.generated&&!turn.matched?context:null));
+      $('hint').textContent=notice||'Enter 发送，Shift + Enter 换行';
       result.scrollTop+=article.getBoundingClientRect().top-result.getBoundingClientRect().top;
       field.focus({preventScroll:true});
     }catch{
-      if(seq===sequence)$('hint').textContent='本次检索未完成，请重试或使用专题检索。';
+      pending?.remove();if(seq===sequence){showTurns(!!current.turns.length);$('hint').textContent='本轮未完成，请重试。'}
     }finally{if(seq===sequence)idle();}
   }
   field.addEventListener('input',()=>updateField());
   field.addEventListener('keydown',e=>{
     if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();ask();}
   });
-  $('form').addEventListener('submit',e=>{e.preventDefault();ask();});
+  $('form').addEventListener('submit',e=>{e.preventDefault();if(busy)controller?.abort();else ask();});
+  mode.onchange=()=>{updateMode();paintContext(context);updateField();field.focus()};
+  $('wiki').onclick=()=>{
+    if(busy)return;
+    const term=prompt('仅将你填写的关键词发给中文维基百科，供本轮查阅。最多 64 字，请勿输入私人信息。','')?.trim();
+    if(!term)return;
+    if(term.length>64){$('hint').textContent='请将关键词缩短到 64 字以内。';return}
+    if(!field.value.trim())updateField('请介绍一下'+term);
+    ask({external:term});
+  };
   $('drop-context').onclick=()=>{paintContext(null);field.focus();};
   document.getElementById('agent-mascot').onclick=()=>{group=group===0?3:0;paintContext(null);};
   $('new').onclick=()=>select(fresh());
@@ -287,26 +381,24 @@
     if(pending)history.replaceState(null,'',url.pathname);
     const start=/^[a-z0-9-]+$/.test(slug)?{slug,title:title||'当前专题'}:null;
     select(start||pending||!remember?fresh():threads[0]||fresh(),start);
-    if(pending){updateField(pending);if(engine)ask();}
+    if(pending){updateField(pending);if(engine)ask({lookup:!hasModel});}
     return pending;
   }
   window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#q='))enter();});
   async function setup(){
-    const badge=$('model-badge');
+    if(!runtime){mode.value='lookup';mode.disabled=true}
     try{
       const response=await fetch('./index-public.json',{cache:'no-cache'});
       if(!response.ok)throw new Error('index');
       const data=await response.json();
+      docs=data.docs;
       revision=data.revision||'base';
       engine=window.MotorSearch.create(data);
-      badge.textContent='站内知识检索';badge.dataset.tone='ok';
-      updateField();
-      enter();
     }catch{
-      enter();
-      badge.textContent='索引不可用';badge.dataset.tone='warn';
       $('unavailable').hidden=false;
     }
+    hasModel=await runtime?.cached()||false;
+    updateMode();updateField();enter();
   }
   $('reload').onclick=()=>location.reload();
   setup();

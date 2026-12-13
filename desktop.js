@@ -99,7 +99,7 @@
     list.replaceChildren();
     if(query && !matches.length && index) matches.push(location.protocol==='file:' ?
       ['专题检索','按现象和别名深度检索','guide/request.html?q='+encodeURIComponent(query)] :
-      ['问百宝箱','在知识库中检索这个问题','assistant.html']);
+      ['问百宝箱','把这个问题交给小箱','assistant.html']);
     matches.forEach(([kind,title,path],n)=>{
       const a=document.createElement('a'), badge=document.createElement('span');
       a.href=url(path);a.id='mt-result-'+n;a.setAttribute('role','option');a.tabIndex=-1;

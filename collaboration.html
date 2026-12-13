@@ -48,9 +48,9 @@
     <rect x="-135" width="270" height="148" rx="16" fill="white" stroke="#cadbdc"/>
     <circle cx="-89" cy="45" r="24" fill="#087669"/>
     <g transform="translate(-101 33)" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="16" height="14" rx="4"/><path d="M12 2v4M1 11v4m22-4v4M9 11v2m6-2v2m-5 3h4"/></g>
-    <text x="-50" y="42" font-size="22" text-anchor="start" fill="#087669" font-weight="650">小箱 · Agent</text><text x="-50" y="64" font-size="14" text-anchor="start" fill="#516b78" font-weight="400">检索已收录的内容</text>
+    <text x="-50" y="42" font-size="22" text-anchor="start" fill="#087669" font-weight="650">小箱 · Agent</text><text x="-50" y="64" font-size="14" text-anchor="start" fill="#516b78" font-weight="400">模型对话，按需查阅资料</text>
     <path d="M-113 86H113" stroke="#e0e9e9"/>
-    <text x="0" y="122" font-size="16" text-anchor="middle" fill="#123449" font-weight="650">组织解答，给出原文链接</text></g>
+    <text x="0" y="122" font-size="16" text-anchor="middle" fill="#123449" font-weight="650">计算、解释并标出站内出处</text></g>
 <g transform="translate(1029 128)">
     <rect x="-135" y="4" width="270" height="148" rx="16" fill="#0f3645" opacity=".05"/>
     <rect x="-135" width="270" height="148" rx="16" fill="white" stroke="#cadbdc"/>
@@ -83,7 +83,7 @@
 <div class="chart-more"><a href="./assistant.html">去问百宝箱 →</a><a href="./collaboration.svg" download="电机百宝箱-协作关系.svg">下载矢量图</a></div></main>
 <script>
 const note=document.querySelector('#explain'), legend={all:note.textContent,
-reading:'例如，提问“死区内负电流怎么走？”时，小箱先查找死区与续流的相关段落，再给出简答和对应页面。公开版直接在浏览器中检索，普通提问不会提交到 GitHub。',
+reading:'问“死区内负电流怎么走？”时，小箱会查阅站内资料，给出解释和动画链接。公开版在浏览器中运行千问，也能回答站外话题。查百科时只发送你确认的关键词。普通提问不会提交到 GitHub。',
 editing:'在回答下选择“建议补充”，核对将公开的文字。勾选同意后，仍需登录 GitHub 并亲自提交。管理员可修改或退回，核对本机与公开预览后再选择同步范围。仅本机内容不会随其他稿件发布。请勿提交私有参数、密钥或聊天记录。'};
 const controls=document.querySelectorAll('[data-path]');
 controls.forEach(b=>b.onclick=()=>{controls.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));document.querySelector('.chart').dataset.view=b.dataset.path;note.textContent=legend[b.dataset.path]});
