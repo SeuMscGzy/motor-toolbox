@@ -304,7 +304,7 @@
           });
           if(seq!==sequence||signal.aborted)return;
           hasModel=await runtime.cached();if(seq!==sequence||signal.aborted)return;
-          updateMode();if(!answer.cacheSaved)notice='模型已运行，当前浏览器未能保存模型文件。';
+          updateMode();if(!answer.cacheSaved&&answer.tool!=='calculate')notice='模型已运行，当前浏览器未能保存模型文件。';
         }catch(err){
           if(seq!==sequence)return;
           notice=signal.aborted?'本次已停止。':err.message||'本次模型调用失败，请重试。';
