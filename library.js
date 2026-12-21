@@ -55,7 +55,10 @@
     wrapper.innerHTML='<label for="verify-search">查找复测专题</label><input id="verify-search" type="search" placeholder="搜索复测专题，如采样或 SVPWM" autocomplete="off"><output aria-live="polite"></output>';
     verify.querySelector('p').after(wrapper);
     const field=wrapper.querySelector('input');
-    const records=[...verify.querySelectorAll('.topic-verification')].map(el=>({el,text:normalize(el.firstElementChild.textContent+' '+el.id.slice(7))}));
+    const records=[...verify.querySelectorAll('.topic-verification')].map(el=>({
+      el,text:normalize([el.firstElementChild.textContent,el.id.slice(7),el.dataset.terms,
+        ...Array.from(el.querySelectorAll('.case-evidence dt'),node=>node.textContent)].join(' '))
+    }));
     const filter=()=>{
       const terms=normalize(field.value).split(/\s+/);
       let count=0;
@@ -220,10 +223,11 @@
     return stored;
   };
   const headings=[];
-  for(const node of qa('.lesson-prose h3, .weave-step[id], [data-knowledge][id],#lesson-demo,#diagnosis,#technical-detail,article h2',main)){
+  for(const node of qa('.lesson-prose h3, .weave-step[id], [data-knowledge][id],#sampling-map,#sensor-lab,#harmonic-lab,#contrast,#lesson-demo,#diagnosis,#technical-detail,article h2',main)){
+    if(node.closest('#harmonic-lab,#sensor-lab')&&!node.matches('#harmonic-lab,#sensor-lab'))continue;
     if(node.closest('[data-knowledge]')!==node&&node.closest('[data-knowledge]'))continue;
     if(!node.id)node.id='read-'+(headings.length+1);
-    const label=node.id==='lesson-demo'?'动画验证':node.id==='diagnosis'?'工况分析':node.id==='technical-detail'?'补充推导':(q('h3,h2,summary',node)||node).textContent.trim();
+    const label=node.id==='sensor-lab'?'传感器与锁存时刻动画':node.id==='harmonic-lab'?'谐波成因与阶次动画':node.id==='sampling-map'?'PWM 采样时序图':node.id==='contrast'?'工况对照':node.id==='lesson-demo'?(q('#harmonic-lab',main)?'频谱泄漏动画':q('#sensor-lab',main)?'零点与量程动画':'动画验证'):node.id==='diagnosis'?'工况分析':node.id==='technical-detail'?'补充推导':(q('h3,h2,summary',node)||node).textContent.trim();
     if(label)headings.push({node,label});
   }
   if(!headings.length)headings.push({node:main,label:title});
@@ -251,12 +255,18 @@
   if(location.protocol!=='file:')menu.append(el('p','选中正文或点击公式，即可向小箱提问。','read-hint'));
   const body=el('nav');body.setAttribute('aria-label','跳到本篇小节');
   menu.append(body);
+  const chapterAnchor=node=>node?.matches(':is(#measurement,#pwm-sampling,#sensor-principles,#sensor-response,#harmonic-origins) > h3:first-child')?node.parentElement.id:(node?.id||'');
+  let sectionCount=0;
   for(const {node,label} of headings){
     const a=el('a',label), sectionURL=new URL(location.href);
     // A formula or preset only belongs to the link that selected it.
     sectionURL.searchParams.delete('frame');sectionURL.searchParams.delete('equation');
-    sectionURL.hash=node.id;
-    a.href=sectionURL.search===location.search?'#'+node.id:sectionURL.href;
+    const anchor=chapterAnchor(node);
+    sectionURL.hash=anchor;
+    a.href=sectionURL.search===location.search?'#'+anchor:sectionURL.href;
+    if(node.matches('.lesson-prose h3'))a.dataset.order=String(++sectionCount).padStart(2,'0');
+    if(node.matches('#sampling-map,#sensor-lab')||(node.id==='contrast'&&!q('#sampling-map,#sensor-lab',main)))body.append(el('div','算例与动画','read-group'));
+    if(node.id==='technical-detail')body.append(el('div','附录','read-group'));
     if(node.classList.contains('weave-step'))a.className='read-sub';
     a.onclick=ev=>{
       if(ev.button!==0||ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.altKey)return;
@@ -275,7 +285,8 @@
       if(a.hash==='#'+active)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
     }
     menu.showModal();
-    q('[aria-current]',body)?.scrollIntoView({block:'nearest'});
+    const current=q('[aria-current]',body);
+    if(current)current.scrollIntoView({block:'nearest'});else body.scrollTop=0;
   });
   panel.setAttribute('aria-haspopup','dialog');panel.className='read-open';
   q('.site-actions')?.prepend(panel);
@@ -287,7 +298,7 @@
   });
   function memoryPoint(){
     const active=[...headings].reverse().find(({node})=>node.getClientRects().length&&node.getBoundingClientRect().top<innerHeight*.4);
-    return active?.node.id||'';
+    return chapterAnchor(active?.node);
   }
   let timer=0;
   remember({at:location.hash.slice(1)||''});
@@ -304,7 +315,8 @@
         requestAnimationFrame(()=>q('#lesson-demo')?.scrollIntoView({block:'start'}));
       }
     }else if((!hash||hash==='#formulas')&&/^\d+$/.test(eq)){
-      const target=qa('figure.principle-equation',main)[Number(eq)];
+      const figures=qa('figure.principle-equation',main);
+      const target=figures.find((el,i)=>Number(el.dataset.equationIndex??i)===Number(eq));
       if(!target)return;
       for(let p=target.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;
       requestAnimationFrame(()=>{target.scrollIntoView({block:'center'});target.focus({preventScroll:true})});

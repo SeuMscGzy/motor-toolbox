@@ -21,12 +21,14 @@
       const script = document.createElement('script');
       script.src = url('finder-data.js');
       script.onload = () => {
-        const sections={passage:'小节',frame:'工况',equation:'公式'};
+        const sections={passage:'小节',frame:'工况',equation:'公式',method:'测算',timing:'原理',diagram:'动画'};
         const topics=new Map(window.motorFinder.filter(row=>row[0]==='topic'&&!row[6]).map(row=>[row[3],row[1]]));
         index = window.motorFinder.map(([type,title,path,slug,aliases,formula,section]) => {
           if(Object.hasOwn(sections,section)){
-            const parent=topics.get(aliases)||aliases;
-            return {inline:true,title:normalize(title),parent:normalize(parent+aliases),section,path,
+            const [key,...terms]=['method','timing','diagram'].includes(section)?aliases.split(' '):[aliases];
+            const parent=topics.get(key)||key;
+            return {inline:true,title:normalize(title),parent:normalize(parent+key),section,path,
+              terms:terms.map(normalize),
               badge:sections[section],display:title+' · '+parent};
           }
           const key = normalize(slug);
@@ -49,10 +51,36 @@
     const matches=[];
     const literal=normalize(raw).replace(/[?？。！]/g,'');
     const brief=literal.replace(/^(?:请问|我想看|打开|查找|请解释一下|请解释)/,'');
+    const harmonicDesk=/谐波/.test(brief)&&/工具|csv|导入|工作台|实测波形/.test(brief)&&!/代码|手册|谐波减速|谐波传动/.test(brief)
+      ? (/阶次|随转速|变速/.test(brief)?'analysis/order-spectrum.html':'analysis/record-spectrum.html'):'';
     for(const item of index) {
+      if(harmonicDesk&&item.path===harmonicDesk){
+        matches.push({row:[label[item.type],item.display,item.path],score:1e6});
+        continue;
+      }
       if(item.inline){
+        if(item.section==='timing'||item.section==='diagram'){
+          if(item.path.includes('#sensor-')&&/tmcs\d|ina\d|芯片|手册|工作台|标定|零漂|零点|饱和|偏移|采样点|采样窗口|原码换算/.test(brief))continue;
+          if(item.path.endsWith('#sensor-principles')&&/传感器.*(?:建立时间|响应时间)|采样建立时间/.test(brief))continue;
+          if(item.path.includes('#harmonic-')&&/谐波减速|谐波传动|频谱泄漏|加窗|实测|测算|怎么测/.test(brief))continue;
+          const diagram=intent==='动画'||/时序图|波形图|示意图|采样图/.test(brief);
+          const name=brief.replace(/的|怎么|如何|怎样|请问|一下|-/g,'');
+          if((!intent||intent==='动画')&&!/工具|csv|代码|手册|导入|工作台/.test(brief)&&
+             (item.terms.some(t=>name.includes(t))||item.path.includes('current-sensing.html#')&&/^(?:相)?电流采样$/.test(name))){
+            matches.push({row:[item.badge,item.display,item.path],score:diagram===(item.section==='diagram')?(item.path.includes('#harmonic-')&&/成因|形成|产生|原因|为什么/.test(brief)?95e3:8e4):7e4});
+            continue;
+          }
+        }
+        if(item.section==='method'&&!intent){
+          const clean=brief.replace(/的|怎么|如何|怎样|请问|一下/g,'');
+          const exactMethod=item.terms.some(s=>s===brief||s===clean||s.length>=4&&(clean.includes(s)||brief.includes(s)));
+          if(exactMethod&&!/工具|csv|工作台|代码|导入/.test(brief)){
+            matches.push({row:[item.badge,item.display,item.path],score:9e4});
+            continue;
+          }
+        }
         const exact=item.title===literal || item.title===brief;
-        const wanted=item.section==='frame'?'动画':item.section==='equation'?'公式':'';
+        const wanted=['frame','diagram'].includes(item.section)?'动画':item.section==='equation'?'公式':'';
         if(!exact && ((intent&&intent!==wanted)||!tokens.length||
           !tokens.every(t=>item.title.includes(t)||item.parent.includes(t))||
           !tokens.some(t=>item.title.includes(t)&&!item.parent.includes(t)))) continue;

@@ -33,14 +33,31 @@ const DeadtimeLesson = (() => {
       set('upper','d',upper ? 'M75 92V66' : 'M75 92l12 -25');
       set('lower','d',lower ? 'M75 168V141' : 'M75 168l12 -25');
       for (const id of ['dh','dl']) set(id,'stroke',device.toLowerCase()===id ? '#9be3ab' : '#94a9bf');
-      set('flow','d', sign>0 ? 'M'+branch+' '+rail+' V117 H190' : 'M190 117 H'+branch+' V'+rail);
+      const path=sign>0 ? 'M'+branch+' '+rail+' V117 H190' : 'M190 117 H'+branch+' V'+rail;
+      set('wire','d',path);
+      set('flow','d',path);
+      set('device','x',branch-16);
+      set('device','y',device[1]==='H'?63:138);
+      const instant=gap?'双关断':(upper?'上管导通':'下管导通');
+      get('instant').textContent=printed(t)+' µs · '+instant;
+      for(const [id,y] of [['h',upper?38:62],['l',lower?87:111]]) {
+        set('sample-'+id,'cx',X(t));
+        set('sample-'+id,'cy',y);
+      }
       set('cursor','d','M'+X(t)+' 24V182');
       set('sample','cx',X(t));
       set('sample','cy',poleHigh?135:159);
       get('branch').textContent=pathNames[device];
       get('voltage').textContent='A 点对负母线 '+(poleHigh ? 48 : 0)+' V';
       get('clock').textContent=printed(t)+' µs';
-      time.setAttribute('aria-valuetext',printed(t)+' 微秒，'+pathNames[device]+'，A 点 '+(poleHigh?48:0)+' 伏');
+      time.setAttribute('aria-valuetext',printed(t)+' 微秒，'+instant+'，'+pathNames[device]+'，A 点 '+(poleHigh?48:0)+' 伏');
+      // A time cursor changes the instantaneous path, never the period average.
+      const ideal=DeadtimeModel.state(model.commandHigh,t);
+      const effect=Boolean(ideal)===Boolean(poleHigh)?'此刻实际电压与理想命令一致。':
+        (poleHigh?'此刻理想值为 0 V，多出的高电平会增加平均电压。':'此刻理想值为 48 V，缺少的高电平会降低平均电压。');
+      const info=card.querySelector('[data-demo-note]');
+      const next=instant+'，'+(sign>0?'电流流向绕组':'电流从绕组返回')+'，经过'+pathNames[device]+'。'+effect;
+      if(info.textContent!==next)info.textContent=next;
     }
     function refresh() {
       const phase=DeadtimeModel.phaseModel(model,Number(direction.value),48);
@@ -66,7 +83,7 @@ const DeadtimeLesson = (() => {
     }
     time.addEventListener('input',()=>{stop();seek(time.value);});
     direction.addEventListener('change',()=>{stop();refresh();});
-    return {select,seek,get time(){return Number(time.value);},get end(){return Number(time.max);}};
+    return {select,seek,get gaps(){return model.off;},get time(){return Number(time.value);},get end(){return Number(time.max);}};
   }
   return {mount};
 })();

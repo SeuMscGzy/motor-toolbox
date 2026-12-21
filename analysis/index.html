@@ -1,6 +1,6 @@
 <!doctype html><html data-workbench="analysis-index" lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="电机百宝箱波形工作台。本机读取 CSV、多通道绘制、游标和导出。"><title>波形工作台 · 电机百宝箱</title>
-<link rel="icon" href="../mark.svg"><link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="./scope.css"><script defer src="./record-spectrum-core.js"></script><script defer src="./record-transfer.js"></script><script defer src="./scope.js"></script>
+<link rel="icon" href="../mark.svg"><link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="./scope.css"><script defer src="./record-spectrum-core.js"></script><script defer src="./record-transfer.js"></script><link rel="stylesheet" href="./deadtime-record.css"><script defer src="../guide/measurement-models.js"></script><script defer src="./deadtime-record.js"></script><script defer src="./scope.js"></script>
 <link rel="stylesheet" href="../lab/instrument-system.css"><link rel="stylesheet" href="../lab/phone-instruments.css"><script defer src="../lab/phone-instruments.js"></script><link rel="stylesheet" href="../workbench-reading.css"><link rel="stylesheet" href="./record-tools.css"><link rel="stylesheet" href="./csv-desk.css"><link rel="stylesheet" href="../nav.css"><script defer src="../desktop.js"></script></head><body class="scope-page instrument-page"><a class="skip" href="#main">跳到工具</a>
 <header class="header site-shell" data-site="../"><div class="wrap nav">
 <a class="logo" href="../index.html" aria-label="电机百宝箱首页"><img src="../mark.svg" width="36" height="36" alt=""><span>电机百宝箱<small>MOTOR TOOLBOX</small></span></a>
@@ -15,8 +15,8 @@
 <h2 id="scope-title" class="csv-sr">时序记录</h2>
 <div class="console-controls csv-source">
 <label class="file-input csv-open">打开本机 CSV<input id="csv" type="file" accept=".csv,text/csv"></label>
-<label class="select-field">合成样例<select id="preset"><option value="current">三相电流 · 谐波与尖峰</option><option value="speed">转速阶跃 · 两组响应</option><option value="wrap">位置角跨零 · 展开前后</option><option value="" disabled hidden>选择合成样例</option></select></label>
-<a href="./sample.csv" download>下载样例 CSV</a><span id="origin" class="csv-origin">合成样例 · 电流</span></div>
+<label class="select-field">合成样例<select id="preset"><option value="current">三相电流 · 谐波与尖峰</option><option value="speed">转速阶跃 · 两组响应</option><option value="wrap">位置角跨零 · 展开前后</option><option value="deadtime">等效死区 · 正负电流配对</option><option value="" disabled hidden>选择合成样例</option></select></label>
+<a id="scope-example" href="./sample.csv" download>下载样例 CSV</a><span id="origin" class="csv-origin">合成样例 · 电流</span></div>
 <p class="info" id="source-note" aria-live="polite"></p>
 <div class="record-body"><div class="record-traces">
 <div id="channels" class="channel-bar" role="group" aria-label="显示信号"></div>
@@ -29,6 +29,40 @@
 </aside></div>
 <div class="record-actions"><div><button type="button" id="to-spectrum" class="quiet">用此记录查看频谱 ↗</button><span id="handoff-note"></span></div><button type="button" id="save" class="quiet">导出波形 SVG</button></div>
 <details class="record-metrics"><summary>起点至游标的通道统计</summary><div id="metrics" class="metrics" aria-label="当前数据统计"></div></details>
+<details id="deadtime-check" class="dt-record">
+<summary>等效死区测算<span>按完整 PWM 周期统计</span></summary>
+<div class="dt-main">
+<p class="dt-instruction">用 A 点对负母线的电压和同相电流，按整段记录计算。正方向为 A 点流向绕组。请选择母线、指令和温度基本不变的片段，确认通道已对时、没有削顶。</p>
+<div class="dt-params">
+<label>极点电压（V）<select id="dt-voltage"></select></label>
+<label>相电流（A）<select id="dt-current"></select></label>
+<label>母线（V）<input id="dt-bus" type="number" step="any" min="0" value="48"></label>
+<label>周期（µs）<input id="dt-period" type="number" step="any" min="0" value="50"></label>
+<label>上管指令（%）<input id="dt-duty" type="number" step="any" min="0" max="100" value="50"></label>
+</div>
+<details class="dt-settings">
+<summary>载波对齐与筛选条件</summary>
+<div class="dt-params">
+<label>首个边界相对首点（µs）<input id="dt-offset" type="number" step="any" min="0" value="0"></label>
+<label>过零排除带 ±（A）<input id="dt-zero" type="number" step="any" min="0" value="0.1"></label>
+<label>电流幅值容差（%）<input id="dt-match" type="number" step="any" min="0" max="100" value="5"></label>
+</div>
+<p>按插入死区前的实际指令填写。首个边界取与载波同相位的已知时刻，偏移从首点起算。区间端点线性插值，按真实时间间隔作梯形积分。开头和末尾不完整的片段不参与。</p>
+<p>适用于每周期一个高脉冲。周期内相电流须始终位于零区同侧。以正负两组平均电流幅值的算术平均为基准，两组幅值之差、每周期幅值相对基准的偏差均不得超过设定比例。两方向各自求均值，再等权配对。</p>
+<p>初筛要求最大采样间隔不超过周期的 1/40，电压在母线的 20% 以下及 80% 以上各有记录，一个周期仅有一次完整高低往返。低于 −50% 或高于 150% 的读数单列。筛选值仅用于排除明显异常，不能确认带宽、探头削顶、脉冲质量或测量精度。</p>
+</details>
+<div class="dt-values" id="dt-values" aria-live="polite"></div>
+<div id="dt-summary" class="dt-summary"></div>
+<div id="dt-warning" role="status"></div>
+<details id="dt-cycles" class="dt-cycles" hidden>
+<summary>逐周期读数与排除原因</summary>
+<div class="dt-scroll"><table>
+<thead><tr><th>周期</th><th>起点 / µs</th><th>均值 / V</th><th>均值 / A</th><th>单向折算 / µs</th><th>筛选结果</th></tr></thead>
+<tbody id="dt-rows"></tbody></table></div>
+<p>时间从记录首点算起。单向折算保留共同偏置。正负半差可消除共同偏置，但仍包含随电流反向的压降。结果仅用于量化电压误差。</p>
+</details>
+</div>
+</details>
 </section>
 <details class="scope-help"><summary>CSV 格式、单位与统计口径</summary><p>首列须为 <code>time_s</code>，时间单位为秒。其后是 1–8 个命名不重复的数值通道，例如 <code>time_s,i_a[A],i_b[A]</code>。文件可有 2–20,000 个样本，最大 2 MiB。使用逗号分列、小数点表示小数，每行列数一致。时间须严格递增；空值、重复时刻和带引号的字段会被拒绝，原记录会保留。</p><p>多个通道共用纵轴。同图对照时统一单位，归一化量还须核对基值。样点之间的连线用于阅读，跨设备比较先后之前，应先核对时间基和记录延迟。统计范围从文件起点到当前游标，两端样本均计入。样本 RMS 是这些读数的平方平均后再开方，单位与通道相同，包含直流偏置。非等间隔记录的各点仍等权重。</p></details>
 <p class="record-return"><a href="../guide/signal-workflow.html#steps">原理学习 · 采样与录波对时 →</a> · <a href="../guide/diagnose.html#faq">常见波形异常 →</a></p></main><footer class="scope-footer"><div class="wrap"><strong>电机百宝箱 · 波形分析</strong><span>可导入自有记录，也可用内置的合成样例试算。</span></div></footer>

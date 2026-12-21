@@ -1,0 +1,53 @@
+.lesson-layout :is(#sensor-principles,#sensor-response,#sensor-lab){scroll-margin-top:5.55rem}
+#sensor-lab .cs-prose{max-width:var(--reading-width,44rem);margin:.65rem auto 1rem;font-size:1rem;line-height:1.85;color:#25484b}
+#sensor-lab .cs-key{margin-top:1rem;font-size:.93rem;color:#456065}
+#cs-board{--cs-mint:#91efd4;--cs-gold:#ffd08a;--cs-txt:#e3f4f5;--cs-mid:#bdd6df;color:var(--cs-txt);border:1px solid #224853;overflow:hidden;border-radius:16px;box-shadow:0 10px 22px #0f323418;background:linear-gradient(125deg,#0e2b39,#10363e);font-variant-numeric:tabular-nums}
+#cs-board[hidden]{display:none}
+#cs-board :is(.cs-top,.cs-types,.cs-controls,.cs-controls label){display:flex;align-items:center;gap:1rem}
+#cs-board .cs-top{padding:1rem 1.3rem .3rem;justify-content:space-between;flex-wrap:wrap;gap:.5rem}
+#cs-board .cs-types{gap:2px;padding:3px;border:1px solid #42626c;border-radius:9px;background:#0d2b35}
+#cs-board .cs-ref{color:var(--cs-mid);font-size:.92rem}
+#cs-board button{padding:.35rem .9rem;min-height:2rem;margin:0;background:none;color:var(--cs-txt);border:0;border-radius:6px;box-shadow:none;cursor:pointer;font:inherit;font-weight:500;line-height:1.55;white-space:nowrap}
+#cs-board button:hover{color:white;background:#305a66}
+#cs-board .cs-types [aria-pressed=true]{color:#103636;background:var(--cs-mint);font-weight:650}
+#cs-board :is(button,input):focus-visible{outline:2px solid var(--cs-gold);outline-offset:2px}
+#cs-graph{display:block;width:100%;height:auto;user-select:none;overflow:hidden}
+#cs-graph text{fill:var(--cs-txt);font:16px "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+#cs-graph .cs-head{font-size:18px;font-weight:600}
+#cs-graph .cs-note{fill:var(--cs-mid);font-size:15px}
+#cs-graph .cs-mint{fill:var(--cs-mint)}
+#cs-graph .cs-gold{fill:var(--cs-gold)}
+#cs-graph .cs-val{font-size:20px;font-weight:600;letter-spacing:.2px}
+#cs-graph .cs-grid{fill:none;stroke:#a5cbd43b;stroke-width:1}
+#cs-graph .cs-wire{stroke:#86c6c9;stroke-width:2;fill:none;stroke-linejoin:round}
+#cs-graph .cs-direction{stroke-dasharray:4 10;stroke-linecap:round;animation:cs-pulse 1.6s linear infinite;animation-play-state:paused}
+#cs-graph .cs-reverse{animation-direction:reverse}
+#cs-board.cs-running .cs-direction{animation-play-state:running}
+@keyframes cs-pulse{to{stroke-dashoffset:-56}}
+#cs-drag{cursor:ew-resize;touch-action:pan-y}
+#cs-board .cs-controls{margin:0 1.3rem;padding:.8rem 0 1rem;gap:1.25rem;border-top:1px solid #a5cbd43b}
+#cs-board .cs-controls label{flex:1;min-width:0;gap:.65rem;white-space:nowrap;font:inherit;color:inherit;margin:0}
+#cs-board input[type=range]{width:0;flex:1;min-width:4.5rem;margin:0;accent-color:var(--cs-mint);cursor:pointer}
+#cs-board #cs-hold{accent-color:var(--cs-gold)}
+#cs-board output{min-width:3.8rem;text-align:right;font:inherit;font-weight:650;color:var(--cs-mint)}
+#cs-board #cs-time-val{color:var(--cs-gold)}
+#cs-board #cs-play{display:flex;gap:.6rem;align-items:center;justify-content:center;min-width:7.6rem;background:#2c535d;color:#ddfcf1}
+#cs-board #cs-play:hover{background:#3a6470}
+#cs-board #cs-play::before{content:"";width:.69rem;height:.75rem;background:var(--cs-mint);clip-path:polygon(7% 0,100% 50%,7% 100%)}
+#cs-board #cs-play[aria-pressed=true]::before{clip-path:none;background:linear-gradient(90deg,#9af1db 0 35%,transparent 35% 65%,#9af1db 65%)}
+#cs-board #cs-reset{color:#cde4e7;text-decoration:underline;text-underline-offset:.25rem;padding-inline:.25rem}
+#cs-result{padding:.95rem 1.4rem .98rem;background:#e8f6f1;color:#124f46}
+#cs-result.cs-early{background:#fff2df;color:#824316}
+#cs-result .cs-numbers{display:grid;grid-template-columns:1.18fr 1.2fr .76fr .92fr;margin:0;padding:0;gap:.5rem}
+#cs-result :is(dd,dt){margin:0;padding:0;color:inherit;line-height:1.55}
+#cs-result dt{font-size:.88rem}
+#cs-result dd{font-size:1.15rem;font-weight:650;white-space:nowrap}
+#cs-result #cs-verdict{color:inherit;font-size:.96rem;max-width:none;line-height:1.65;margin:.46rem 0 0}
+@media screen and (max-width:1060px){
+  #cs-board .cs-controls{gap:.6rem;margin-inline:.85rem;font-size:.91rem}
+  #cs-board .cs-controls label{gap:.4rem}
+  #cs-board .cs-top{padding-inline:.85rem}
+  #cs-board .cs-ref{font-size:.85rem}
+}
+@media(prefers-reduced-motion:reduce){#cs-graph .cs-direction{animation:none}}
+@media print{#cs-board{print-color-adjust:exact;break-inside:avoid}#cs-board .cs-controls{display:none}}

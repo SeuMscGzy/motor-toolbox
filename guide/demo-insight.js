@@ -24,7 +24,11 @@ window.lessonInsight = function (slug, pos, frame, data, q, ms) {
     case 'deadtime': {
       const positive = Number(q('[data-leg-direction]').value)>0;
       const high=positive?v[0]:50-v[1];
-      return `${positive?'正电流时，A 点只在上管导通时接高':'负电流时，A 点只在下管导通时接低'}。高电位共 ${f(high)} µs，平均极点电压为 48 × ${f(high)} ÷ 50 = ${f(.96*high)} V。`;
+      const ideal=50*frame.duty, area=48*(high-ideal);
+      const result=`高电平 ${f(high)} µs，周期均值 ${f(.96*high)} V。有符号面积 48 × (${f(high)} − ${f(ideal)}) = ${area>0?'+':''}${f(area)} V·µs。`;
+      if(frame.duty===0 || frame.duty===1)return result+'整周期钳位，没有换向，不能据此辨识死区。';
+      if(!v[0] || !v[1])return result+'有脉冲被吞没，误差受脉宽限制，不能用这一拍标定死区。';
+      return result+`按${positive?'正':'负'}电流折算，等效时间为 ${f(Math.abs(area))} ÷ 48 = ${f((positive?-1:1)*area/48)} µs。`;
     }
     case 'modulation-tradeoffs': {
       const [u,sp,sv]=v;
@@ -203,7 +207,9 @@ window.lessonInsight = function (slug, pos, frame, data, q, ms) {
       return `扣除电阻压降后，电感还分到 ${f(u,3)} − ${f(drop,3)} ≈ ${f(u-drop,3)} V。除以 1.2 mH，电流此刻上升约 ${f((u-drop)/1.2,3)} A/ms。`;
     }
     case 'pi': {
-      const e=(pos===0?1:0)-v[0], x=v[2]-.004*e, request=2*e+x;
+      if(pos===1.87)return '普通组的请求约为 0.6012，仍被限制为 +0.6。再前进 1 ms，观察请求是否已经小于上限。';
+      if(pos===1.871)return '普通组输出约为 0.5988，首次退出正限幅。距给定归零已经过去 1.871 − 1.500 = 0.371 s，此时反馈仍接近 0.6。';
+      const e=(pos<1.5?1:0)-v[0], x=v[2]-.004*e, request=2*e+x;
       const action=request>.6?'仍受 +0.6 上限约束':'已退出限幅，仍给正向输出';
       return `普通组拍初积分约 ${f(x,3)}，加上比例项 ${f(2*e,3)}，请求约 ${f(request,3)}。${action}，图中积分是本拍写回值。`;
     }
@@ -218,7 +224,9 @@ window.lessonInsight = function (slug, pos, frame, data, q, ms) {
       return `跟踪代价 10 × ${f(e,5)}² ≈ ${f(follow,4)}，另加输入代价 ${f(cost,4)}。总计约 ${f(follow+cost,4)}，同一权重下不动作的代价为 2.5。`;
     }
     case 'dob': {
-      const [,y,d]=v, u=.5+.9*(1-y)-d/3, slope=-1.5*y+3*u+(pos===0?0:-.8);
+      if(pos===3.58 || pos===3.59)return `估计量为 ${f(v[2],5)} /s，达到已知扰动的 ${f(v[2]/-.8*100)}%。`+
+        (pos===3.58?'此拍还未达到 90%，下一拍相隔 10 ms。':'这是首次达到 90% 的采样点，距扰动开始已有 0.59 s。');
+      const [,y,d]=v, u=.5+.9*(1-y)-d/3, slope=-1.5*y+3*u+(pos<3?0:-.8);
       const trend=Math.abs(slope)<.001?'变化率已接近零':`反馈正以约 ${f(Math.abs(slope),3)}/s ${slope>0?'回升':'下降'}`;
       return `补偿组把估计值除以 −3，额外输入约 ${f(-d/3,3)}。总输入约 ${f(u,3)}，代回对象方程，${trend}。`;
     }
@@ -226,7 +234,7 @@ window.lessonInsight = function (slug, pos, frame, data, q, ms) {
       const E=v[2];
       if (!E) return '两个分量都是 0 V，任意磁极角都能产生这组读数。即使函数对零向量返回一个数，也不能当作有效角度。';
       const err=Math.atan(.01/E)*180/Math.PI;
-      return `若另加 0.01 V 垂直误差，方向偏差为 arctan(0.01 ÷ ${f(E)}) ≈ ${f(err)}°。${v[3]?'通过幅值检查仍有可能偏角。':'本帧信号低于 0.1 V 门槛。'}`;
+      return `若另加 0.01 V 垂直误差，方向偏差为 arctan(0.01 ÷ ${f(E,3)}) ≈ ${f(err)}°。${v[3]?'通过幅值检查仍有可能偏角。':'本帧信号低于 0.1 V 门槛。'}`;
     }
     case 'signal-workflow': {
       const detail=['这四点均匀排列，其他时段仍要逐段核对。','最后一段长达 2 ms，不能据此确认缺样原因。','中间两点时间相同，这一段无法用时间差作分母。','第 2 个点提前 0.1 ms，邻段一短一长。'][pos];

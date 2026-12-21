@@ -23,6 +23,10 @@
     const amps = value => (Math.abs(value)<.0005?0:value).toFixed(3).replace('-','−');
     const phaseText = values => values.map((v,i) => 'ABC'[i]+' '+amps(v)).join('　 ');
     attr(q('[data-park-stator-current]'),{x2:5.6*alpha,y2:-5.6*beta});
+    const real = angle(rotor);
+    attr(q('[data-park-d-axis]'),{x2:56*Math.cos(real),y2:-56*Math.sin(real)});
+    attr(q('[data-park-angle]'),{d:rotor===360?'M22 0A22 22 0 1 0 -22 0A22 22 0 1 0 22 0':
+      'M0 0H22 A22 22 0 '+(rotor>180?1:0)+' 0 '+(22*Math.cos(real))+' '+(-22*Math.sin(real))+'Z'});
     let sumX=0, sumY=0;
     const chain=['0,0'];
     for (let i=0;i<phases.length;i++) {
@@ -98,6 +102,31 @@
           '白点位于绿色线段内，电压与电流均满足限制。直轴电流的绝对值越大，铜耗越高，允许的交轴电流就越小。'};
   }
 
+  // In one PWM period use the very same seven dwell times for the strip, gates
+  // and instantaneous space vector. A boundary belongs to the following segment.
+  function scanPeriod(q,bands) {
+    const control=q('[data-svm-us]');
+    const time=Number(control.value);
+    const states=['000','100','110','111','110','100','000'];
+    let edge=0, index=0;
+    while(index<6 && time+1e-9>=edge+bands[index]*50)edge+=50*bands[index++];
+    const code=states[index];
+    const width=bands[index]*326;
+    const tone=code==='100'?'#82ddeb':code==='110'?'#ffc986':'#d2a9f3';
+    const instant=code==='100'?[231,121]:code==='110'?[183,121-48*Math.sqrt(3)]:[135,121];
+    attr(q('[data-svm-window]'),{x:66+326*edge/50,width,fill:tone,opacity:.14});
+    attr(q('[data-svm-instant]'),{cx:instant[0],cy:instant[1],visibility:'visible',stroke:tone});
+    attr(q('[data-svm-probe]'),{transform:'translate('+(66+326*time/50)+',0)',visibility:'visible'});
+    for(let j=0;j<3;j++){
+      attr(q('[data-svm-level="'+j+'"]'),{cy:298+j*27-13*Number(code[j])});
+    }
+    const detail=code==='000'||code==='111'?'零矢量':code==='100'?'矢量 1':'矢量 2';
+    const span=reading(edge)+'–'+reading(edge+bands[index]*50)+' µs';
+    q('[data-svm-status]').textContent=code+' · '+detail+'    '+span;
+    q('[data-svm-read]').textContent=reading(time)+' µs';
+    control.setAttribute('aria-valuetext',reading(time)+' 微秒，状态 '+code.split('').join(' ')+'，'+detail);
+  }
+
   function spaceVectorPicture(q, values) {
     const x = 135, y = 121, radius = 96;
     const [a,b] = values.map(p => p/100);
@@ -122,6 +151,7 @@
     });
     const z = values[2]/400, left=66, span=326;
     const bands = [z,a/2,b/2,2*z,b/2,a/2,z];
+    scanPeriod(q,bands);
     let boundary=left;
     bands.forEach((share,j)=>{
       const width=span*share;
@@ -213,7 +243,126 @@
 
   // Each live demonstration has one physical input. Its picture and readouts use the
   // same mathematical state, including values between the examples in the appendix.
+  function sampledTrace(hz,readNote) {
+    return (card,q,data)=>{
+      const line=q('[data-replay-line]'), dots=Array.from(card.querySelectorAll('[data-replay-dot]'));
+      const start=+line.dataset.start, end=+line.dataset.end;
+      const origin=Math.round(data.frames[0].position*hz);
+      let lastIndex=-1;
+      return seconds=>{
+        const index=Math.round(seconds*hz)-origin;
+        const row=data.replay[index];
+        if (index!==lastIndex) {
+          const cx=start+(end-start)*index/(data.replay.length-1);
+          attr(line,{x1:cx,x2:cx});
+          for(const dot of dots){
+            attr(dot,{cx,cy:+dot.dataset.shift-dot.dataset.scale*row[+dot.dataset.replayDot]});
+          }
+          lastIndex=index;
+        }
+        return {values:row.slice(0,data.series.length),note:readNote(seconds,row)};
+      };
+    };
+  }
+
   const live = {
+    'thermal-duty':{
+      min:1,max:10,step:1,start:1,title:k=>'第 '+k+' 周期',
+      draw:(card,q,data)=>{
+        const layers=[...card.querySelectorAll('[data-scene-step]')], control=q('[data-cycle-seconds]');
+        const {run_s:run,pause_s:rest,tau_s:tau,steady_running_rise_k:ss}=data.model;
+        const period=run+rest;
+        control.max=period;
+        let selected=0;
+        return cycle=>{
+          if(selected!==cycle){
+            layers.forEach((g,j)=>{
+              g.classList.toggle('is-active',j+1===cycle);
+              g.setAttribute('aria-hidden',String(j+1!==cycle));
+            });
+            selected=cycle;
+          }
+          const initial=data.cycleStarts[cycle-1];
+          const heating=t=>ss+(initial-ss)*Math.exp(-t/tau);
+          const peak=heating(run), cooldown=t=>peak*Math.exp(-(t-run)/tau);
+          const time=Number(control.value), temp=time<=run?heating(time):cooldown(time);
+          const x=58+363*((cycle-1)+time/period)/layers.length;
+          const zoom=58+363*time/period;
+          attr(q('[data-cycle-dot]'),{cx:x,cy:151-3.7*temp});
+          attr(q('[data-cycle-zoom]'),{cx:zoom,cy:314-3.6*temp});
+          attr(q('[data-cycle-stem]'),{d:'M'+x+' 35V151 M'+zoom+' 210V314'});
+          const phase=time===run?'切换':time<run?'运行':'冷却';
+          q('[data-cycle-temp]').textContent=phase+' · 温升 '+temp.toFixed(2)+' K';
+          q('[data-cycle-read]').textContent=fmt(time)+' s';
+          control.setAttribute('aria-valuetext',fmt(time)+' 秒，'+phase+'，温升 '+temp.toFixed(2)+' K');
+          attr(q('[data-cycle-marker]'),{visibility:'visible'});
+          const values=[initial,peak,cooldown(period)].map(v=>Number(v.toFixed(2)));
+          const note='这一轮从 '+values[0]+' K 开始。运行 30 s 后升到 '+values[1]+' K，再冷却到 '+values[2]+' K。';
+          return {values,note};
+        };
+      }
+    },
+    pi:{
+      pauses:[[1.499,950],[1.5,1500],[1.6,950],[1.87,850],[1.871,1450],[2,600]],
+      min:1.4,max:3,step:.001,start:1.4,title:t=>t.toFixed(3)+' s · 给定 '+(t<1.5?'1':'0'),
+      draw:sampledTrace(1000,(t,[yp,ya,ip,ia,up,ua])=>{
+        const action=t<1.5?'反馈接近，但积分在分离。':up>=.6?'给定已归零，普通组仍被积分推在正限幅上。':'普通组已退出正限幅，反馈开始下降。';
+        return action+'此拍输出为普通组 '+reading(up)+'、回算组 '+reading(ua)+'。';
+      })
+    },
+    dob:{
+      pauses:[[3,1100],[3.01,1100],[3.1,850],[3.5,650],[3.58,800],[3.59,1350]],
+      min:2.9,max:8.99,step:.01,start:2.9,title:t=>t.toFixed(2)+' s',
+      draw:sampledTrace(100,(t,[base,compensated,estimate])=>{
+        if(t<3)return '负载未变化，补偿量接近零。';
+        if(t===3)return '本拍负载刚改变，测得的反馈仍是上一个采样间隔的结果。下一拍才会看到扰动的影响。';
+        return '真实扰动为 −0.8 /s，估计还相差 '+reading(Math.abs(-.8-estimate))+' /s。'+
+          (t<3.25?'滤波器逐拍吸收残差，补偿尚未完全建立。':'再看上图两组反馈的恢复程度。');
+      })
+    },
+    regeneration:{
+      pauses:[[.36,900],[.75,1100]],
+      min:0,max:1,step:.001,start:0,title:e=>'电容吸收 '+e.toFixed(3)+' J',
+      draw:(_,q)=>e=>{
+        const speed=100*Math.sqrt(1-e),u=Math.sqrt(48**2+1000*e);
+        const x=72+348*e,y=270-10.4*(u-48);
+        attr(q('[data-regen-dot]'),{cx:x,cy:y});
+        attr(q('[data-regen-guide]'),{d:'M72 '+y+' H'+x+' V270'});
+        for(const key of ['clip','energy'])attr(q('[data-regen-'+key+']'),{width:348*e});
+        q('[data-regen-speed]').textContent='终速 '+fmt(speed)+' rad/s';
+        q('[data-regen-gain]').textContent='进入电容 '+e.toFixed(3)+' J';
+        q('[data-regen-rest]').textContent='轴上剩余 '+(1-e).toFixed(3)+' J';
+        q('[data-regen-volts]').textContent=u.toFixed(3)+' V';
+        const note=e<.75?'转速仍高于初始值的一半，剩余动能超过四分之一。':'转速降到初始值的一半以下，剩余动能已不足四分之一。';
+        return {values:[speed,e,Number(u.toFixed(3))],note};
+      }
+    },
+    sensorless:{
+      pauses:[[.05,850],[.099,950],[.1,1200],[.5,720]],
+      min:0,max:1,step:.001,start:0,title:emf=>'反电动势 '+emf.toFixed(3)+' V',
+      draw:(card,q)=>{
+        const plots=[...card.querySelectorAll('[data-emf-vector]')];
+        return emf=>{
+          const valid=+(emf>=.1);
+          for(const plot of plots) {
+            const [alpha,beta,vector,arrow,dot]=plot.children;
+            const x=+plot.dataset.cx, reach=Math.min(1,plot.dataset.emfVector==='1'?.12:1,emf)*plot.dataset.scale;
+            const u=x-reach*.5, v=135-reach*Math.sqrt(3)/2;
+            attr(alpha,{x1:x,x2:u,y1:v,y2:v});
+            attr(beta,{x1:u,x2:u,y1:135,y2:v});
+            attr(vector,{x2:u,y2:v});
+            attr(arrow,{transform:'translate('+u+' '+v+') rotate(-30)',visibility:reach>=12?'visible':'hidden'});
+            attr(dot,{cx:u,cy:v,visibility:reach>=12?'hidden':'visible'});
+          }
+          const status=q('[data-emf-valid]');
+          status.textContent=valid?'幅值门槛通过':'幅值不足';
+          attr(status,{fill:valid?'#9be3ab':'#ffda9f'});
+          q('[data-emf-zoom]').textContent=emf>.12?'已超出右图范围':'阈值差 '+reading(emf-.1)+' V';
+          const note=valid?'紫色矢量达到幅值门槛。判断位置是否可信还要考虑电压误差。':'矢量端点仍在阈值圆内。即使分量之比不变，电压误差对角度的影响也会随幅值降低而增大。';
+          return {values:[-.5*emf,emf*Math.sqrt(3)/2,emf,valid],note};
+        };
+      }
+    },
     'fixed-point': {
       min:-22,max:22,step:.01,start:-22,title:amps=>'输入 '+fmt(amps)+' A',
       draw:(_,q) => amps => {
@@ -383,10 +532,17 @@
       const current=Math.cos(angle(electricalAngle-axis));
       const x2=x+39*current*Math.cos(angle(axis)), y2=y-39*current*Math.sin(angle(axis));
       attr(q('[data-field-part="'+i+'"]'),{x1:x,y1:y,x2,y2});
+      attr(q('[data-field-end="'+i+'"]'),{cx:x2,cy:y2});
       x=x2;y=y2;
       return Math.abs(current)<.005?'0.00':(current>0?'+':'−')+Math.abs(current).toFixed(2);
     });
     attr(q('[data-field-result]'),{transform:'rotate('+(-electricalAngle)+' 120 108)'});
+    const az=angle(electricalAngle);
+    // Trace the tip over the last 1/6 electrical cycle. Angles are mechanical on the right.
+    const tail=angle(Math.max(electricalAngle-60,0));
+    const onOrbit=t=>(120+58.5*Math.cos(t))+' '+(108-58.5*Math.sin(t));
+    attr(q('[data-field-arc]'),{d:'M'+onOrbit(tail)+'A58.5 58.5 0 0 0 '+onOrbit(az)});
+    attr(q('[data-slip-poles]'),{transform:'rotate('+(-fieldAngle)+' 237 99)'});
     q('[data-field-currents]').textContent=samples.join(' / ');
     const tip=a=>(237+62*Math.cos(angle(a))).toFixed(3)+' '+(99-62*Math.sin(angle(a))).toFixed(3);
     attr(q('[data-slip-field]'),{transform:'rotate('+(-fieldAngle)+' 237 99)'});
@@ -421,14 +577,16 @@
     const columnHeads = q('.reference-headings');
     const scenes = Array.from(card.querySelectorAll('[data-scene-step]'));
     const model = live[card.dataset.lesson];
-    const calculate = model?.draw(card,q);
+    const calculate = model?.draw(card,q,data);
     const jumpButtons = new Map(Array.from(card.querySelectorAll('[data-demo-jump]'),
       button => [Number(button.dataset.demoJump),button]));
     let activeJump=null;
     const checkpoints = new Map(model ? data.frames.map(frame => [frame.position,frame]) : []);
-    let position=model?.start??data.startIndex??0, timer=null, autoFrame=null;
+    let position=model?.start??data.startIndex??0, timer=null, autoFrame=null, resumeStage=null;
+    const cycleTime=card.dataset.lesson==='thermal-duty' && q('[data-cycle-seconds]');
     let referenceValues=null, shownValues;
     const rotorLesson=card.dataset.lesson==='machine-comparison';
+    const svm=card.dataset.lesson==='svpwm' && q('[data-svm-us]');
     const bridge=card.dataset.lesson==='deadtime' ? DeadtimeLesson.mount(card,stop) : null;
     let rotorElapsed=250;
     const rotorTime=rotorLesson && q('[data-rotor-ms]');
@@ -492,14 +650,13 @@
 
     function sweepField(){
       if(position===0 || Number(fw.value)<=-45)show(1);
-      const start=performance.now(),initial=Number(fw.value);
-      const frame=t=>{
-        const current=Math.max(-45,Math.round(10*(initial-(t-start)/175))/10);
-        changeField(current);
-        if(current===-45)stop();
-        else autoFrame=requestAnimationFrame(frame);
-      };
-      autoFrame=requestAnimationFrame(frame);
+      const initial=Number(fw.value);
+      let prev=initial;
+      const stops=[[-9,820],[-20,950],[-42.4,820],[-45,0]].filter(([x])=>x<initial);
+      traverse(initial,stops,151,raw=>{
+        const value=Math.round(10*raw)/10;
+        if(value!==prev){changeField(value);prev=value;}
+      });
     }
 
     function changeField(value) {
@@ -553,7 +710,10 @@
         activeJump=selected;
       }
       if (!model) {
-        if (bridge) bridge.select(frame);
+        if (bridge) {
+          bridge.select(frame);
+          note.textContent=observation;
+        }
         if (rotorLesson) {
           moveRotor(rotorElapsed);
         }
@@ -572,20 +732,93 @@
       explain(frame);
     }
 
-    function stop() {
+    function stop(keepStage=false) {
       if (timer!==null) {clearInterval(timer);timer=null;}
       if (autoFrame!==null) {cancelAnimationFrame(autoFrame);autoFrame=null;}
+      if(keepStage!==true)resumeStage=null;
       play.textContent='播放';
       play.setAttribute('aria-pressed','false');
     }
 
+    // Run a physical variable linearly between named points. Hold only at
+    // author-selected snapshots; never interpolate measured data or flags.
+    function traverse(from,stops,speed,paint,finish=stop) {
+      let begin=performance.now(), last=from, idx=0;
+      function schedule(now){
+        const spent=Math.max(0,now-begin);
+        resumeStage=()=>{
+          begin=performance.now()-spent;
+          autoFrame=requestAnimationFrame(tick);
+        };
+        autoFrame=requestAnimationFrame(tick);
+      }
+      function tick(now){
+        const [end,hold=0]=stops[idx];
+        const duration=Math.abs(end-last)*speed;
+        const elapsed=Math.max(0,now-begin);
+        if(elapsed<duration) paint(last+(end-last)*elapsed/duration,false);
+        else {
+          paint(end,true);
+          if(elapsed>=duration+hold){
+            last=end;
+            if(++idx===stops.length){finish();return;}
+            begin=now;
+          }
+        }
+        schedule(now);
+      }
+      schedule(begin);
+    }
+
+    function playModulation() {
+      if (position===model.max) {
+        show(model.start);
+        movingToMinimum=model.start>model.min;
+      }
+      const order=[...checkpoints.keys()].sort((a,b)=>a-b);
+      const points=movingToMinimum ? order.filter(x=>x<position).reverse().concat(order.filter(x=>x>model.min))
+                                   : order.filter(x=>x>position);
+      const normalized=raw=>Number((model.min+Math.round((raw-model.min)/model.step)*model.step).toFixed(6));
+      const render=raw=>{
+        const next=Math.max(model.min,Math.min(model.max,normalized(raw)));
+        if (next===model.min) movingToMinimum=false;
+        if (next!==position) show(next);
+      };
+      const path=points.map(x=>[x,x===model.max?0:780]);
+      const speed=5100/(model.max-model.min);
+      if (svm && position<=30) {
+        // Separate a change of the reference angle from the progression of time.
+        const after=path.filter(([x])=>x>30);
+        const scan=()=>{
+          let previous=-1;
+          traverse(0,[[10,700],[15,700],[25,900],[49.999,420]],128,t=>{
+            const us=Math.round(t*1000)/1000;
+            if(us!==previous){previous=us;svm.value=us;spaceVectorPicture(q,shownValues);}
+          },()=>{svm.value=25;spaceVectorPicture(q,shownValues);traverse(position,after,speed,render);});
+        };
+        if(position===30)scan();
+        else traverse(position,path.filter(([x])=>x<=30),speed,render,scan);
+      } else traverse(position,path,speed,render);
+    }
+
     function playSweep() {
+      if (svm) { playModulation();return; }
       if (position===model.max) {
         show(model.start);
         movingToMinimum=model.start>model.min;
       }
       const startedAt=performance.now(), from=position;
       const fullRange=model.max-model.min;
+      if (model.pauses) {
+        // Keep the two sides of a sampled event legible even on a slow display.
+        const stops=model.pauses.filter(([x])=>x>from).concat([[model.max,0]]);
+        traverse(from,stops,5500/fullRange,raw=>{
+          const step=Math.round((raw-model.min)/model.step);
+          const next=Number((model.min+step*model.step).toFixed(6));
+          if(next!==position)show(next);
+        });
+        return;
+      }
       const distanceToTurn=movingToMinimum ? from-model.min : 0;
       const duration=5200;
       function draw(time) {
@@ -615,20 +848,33 @@
     }
 
     play.addEventListener('click',() => {
-      if (timer!==null || autoFrame!==null) {stop();return;}
+      if (timer!==null || autoFrame!==null) {stop(true);return;}
       play.setAttribute('aria-pressed','true');
       play.textContent='暂停';
+      if(resumeStage){resumeStage();return;}
       if (fw) {sweepField();return;}
+      if (cycleTime) {
+        const end=Number(cycleTime.max), first=position===model.max?1:position;
+        const stops=Array.from({length:model.max-first+1},(_,j)=>[(first+j)*end,0]);
+        traverse((first-1)*end,stops,34,t=>{
+          const cycle=Math.min(model.max,Math.floor(t/end)+1);
+          const phase=Math.min(end,Math.round((t-(cycle-1)*end)*10)/10);
+          if (cycle!==position || phase!==Number(cycleTime.value)) {
+            cycleTime.value=phase;
+            if(cycle!==position)show(cycle);else calculate(cycle);
+          }
+        });
+        return;
+      }
       if (model) {playSweep();return;}
       if (bridge) {
-        const from=bridge.time>=bridge.end ? 0 : bridge.time, start=performance.now();
-        function advance(now) {
-          const t=Math.min(bridge.end,from+(now-start)/160);
-          bridge.seek(t);
-          if (t===bridge.end) stop();
-          else autoFrame=requestAnimationFrame(advance);
-        }
-        autoFrame=requestAnimationFrame(advance);
+        const stops=bridge.gaps.map(([a,b])=>[(a+b)/2,1000]).filter(([t])=>t<bridge.end);
+        stops.push([bridge.end,0]);
+        let prev=-1;
+        traverse(0,stops,132,t=>{
+          const next=Math.round(t*10)/10;
+          if(next!==prev){bridge.seek(next);prev=next;}
+        });
         return;
       }
       if (rotorLesson) {playRotor();return;}
@@ -650,33 +896,91 @@
       q('[data-park-position-control]').hidden=false;
       q('[data-park-position]').addEventListener('input',()=>selectPosition(position));
     }
-    const scrub = model && q('[data-demo-scrub]');
-    if (scrub) {
-      function readPointer(event) {
-        const transform = scrub.getScreenCTM();
-        if (!transform) return;
-        const point = new DOMPoint(event.clientX,event.clientY).matrixTransform(transform.inverse());
-        const fraction = Math.max(0,Math.min(1,(point.x-scrub.x.baseVal.value)/scrub.width.baseVal.value));
-        const ticks = Math.round(fraction*(model.max-model.min)/model.step);
-        show(Number((model.min+ticks*model.step).toFixed(6)));
-      }
-      scrub.addEventListener('pointerdown',event=>{
-        if (!event.isPrimary || event.button!==0) return;
+    // Use the SVG coordinate system itself, including any page zoom or aspect ratio.
+    // Capture on the SVG so a layer change does not interrupt a drag.
+    function bindDiagram(region, control, action) {
+      if (!region?.ownerSVGElement || !control) return;
+      const svg=region.ownerSVGElement;
+      const project=event=>{
+        const transform=svg.getScreenCTM();
+        return transform && new DOMPoint(event.clientX,event.clientY).matrixTransform(transform.inverse());
+      };
+      region.classList.add('diagram-handle');
+      region.addEventListener('pointerdown',event=>{
+        if(!event.isPrimary || event.button!==0)return;
+        const point=project(event);
+        if(!point)return;
         event.preventDefault();
         stop();
-        input.focus({preventScroll:true});
-        scrub.setPointerCapture(event.pointerId);
-        readPointer(event);
-      });
-      scrub.addEventListener('pointermove',event=>{
-        if (scrub.hasPointerCapture(event.pointerId)) readPointer(event);
-      });
-      scrub.addEventListener('pointerup',event=>{
-        if (!scrub.hasPointerCapture(event.pointerId)) return;
-        readPointer(event);
-        scrub.releasePointerCapture(event.pointerId);
+        control.focus({preventScroll:true});
+        const start=region.getBBox();
+        const padding=Number(region.dataset.hitPadding||0);
+        const move=e=>{
+          if(e.pointerId!==event.pointerId)return;
+          const p=project(e);
+          if(!p)return;
+          const fraction=Math.max(0,Math.min(1,(p.x-start.x-padding)/(start.width-2*padding)));
+          action(fraction,p);
+        };
+        const release=e=>{
+          if(e.pointerId!==event.pointerId)return;
+          if(e.type==='pointerup')move(e);
+          for(const type of ['pointerup','pointercancel','lostpointercapture'])svg.removeEventListener(type,release);
+          svg.removeEventListener('pointermove',move);
+          svg.classList.remove('is-scrubbing');
+          if(svg.hasPointerCapture(event.pointerId))svg.releasePointerCapture(event.pointerId);
+        };
+        svg.setPointerCapture(event.pointerId);
+        svg.classList.add('is-scrubbing');
+        svg.addEventListener('pointermove',move);
+        for(const type of ['pointerup','pointercancel','lostpointercapture'])svg.addEventListener(type,release);
+        move(event);
       });
     }
+    const adjust=(element,value)=>{
+      element.value=value;
+      element.dispatchEvent(new Event('input',{bubbles:true}));
+    };
+    if(model)bindDiagram(q('[data-demo-scrub]'),input,f=>adjust(input,model.min+f*(model.max-model.min)));
+    if(cycleTime){
+      cycleTime.addEventListener('input',()=>{stop();calculate(position);});
+      bindDiagram(q('[data-cycle-select]'),input,f=>adjust(input,Math.min(10,Math.floor(10*f)+1)));
+      bindDiagram(q('[data-cycle-phase]'),cycleTime,f=>adjust(cycleTime,f*Number(cycleTime.max)));
+    }
+    const discrete=q('[data-case-scrub]');
+    if(discrete)bindDiagram(discrete,input,f=>{
+      const at=Math.round(f*(data.frames.length-1));
+      if(position!==at)selectPosition(at);
+    });
+    const legTime=q('[data-leg-time]');
+    if(legTime)bindDiagram(q('[data-leg-scrub]'),legTime,f=>bridge.seek(50*f));
+    if(svm){
+      svm.addEventListener('input',()=>{stop();spaceVectorPicture(q,shownValues);});
+      bindDiagram(q('[data-svm-scrub]'),svm,f=>adjust(svm,50*f));
+    }
+    if(rotorTime)bindDiagram(q('[data-rotor-scrub]'),rotorTime,f=>moveRotor(f*250));
+    if(fw)for(const zone of card.querySelectorAll('[data-fw-scrub]')) {
+      bindDiagram(zone,fw,f=>adjust(fw,-45+45*f));
+    }
+    if(card.dataset.lesson==='sensorless')for(const zone of card.querySelectorAll('[data-emf-scrub]')){
+      const cx=zone.cx.baseVal.value, scale=cx===128?73:640;
+      bindDiagram(zone,input,(_,p)=>adjust(input,Math.min(cx===128?1:.12,Math.max(0,((cx-p.x)*.5+(135-p.y)*Math.sqrt(3)/2)/scale))));
+    }
+    const rotor=q('[data-park-position]');
+    if(rotor)bindDiagram(q('[data-park-scrub]'),rotor,(_,p)=>{
+      const dx=p.x-115, dy=115-p.y;
+      if(Math.hypot(dx,dy)<7)return;
+      adjust(rotor,(Math.atan2(dy,dx)*180/Math.PI+270)%360);
+    });
+    // Keyboard stepping between authored examples is exact, even between irregular ticks.
+    input.addEventListener('keydown',event=>{
+      if(!['PageUp','PageDown'].includes(event.key)||event.ctrlKey||event.metaKey||event.altKey)return;
+      const direction=event.key==='PageUp'?1:-1;
+      const next=[...jumpButtons.keys()].sort((a,b)=>(a-b)*direction).find(n=>(n-position)*direction>0);
+      event.preventDefault();
+      if(next!==undefined)selectPosition(next);
+    });
+    input.title='Page Up / Page Down 可依次切换到表中的工况';
     for (const [value,button] of jumpButtons) {
       button.disabled=false;
       button.addEventListener('click',()=>selectPosition(value));

@@ -19,32 +19,33 @@
 <main id="main" class="wrap">
 <section class="cover">
 <div class="cover-copy">
+<div class="cover-kicker">电机工程手册</div>
 <h1>电机驱动与控制</h1>
-<p>从绕组里的电流，到轴上的转矩。</p>
+<p>从绕组中的电流到轴上的转矩，读懂电机如何运行。</p>
 <form class="ask-quick" action="./assistant.html" method="get">
 <label for="home-ask" class="visually-hidden">提问或查找专题</label>
 <div class="query">
 <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
-<input id="home-ask" name="q" type="search" required maxlength="500" autocomplete="off" placeholder="问一个问题，或输入专题名称">
-<button type="submit">提问 <span aria-hidden="true">↗</span></button></div>
+<input id="home-ask" name="q" type="search" required maxlength="500" autocomplete="off" placeholder="输入电机问题或专题名称">
+<button type="submit">问小箱 <span aria-hidden="true">↗</span></button></div>
 </form>
 <div class="suggestions"><span>试试</span><button type="button">死区里电流怎么走？</button><button type="button">为什么高速掉转矩？</button></div>
 <a id="resume" hidden></a></div>
-<img class="motor-plate" src="./machine-plate.svg" width="550" height="390" alt="永磁同步电机横截面，标出槽中绕组、内嵌永磁体与转轴">
+<img class="motor-plate" src="./machine-plate.svg" width="550" height="390" alt="永磁同步电机横截面，标出槽中绕组、气隙、内嵌永磁体与转轴">
 </section>
 <nav aria-label="板块入口">
 <ol class="home-entries" id="development-path">
 <li><a href="./guide/learn.html">
 <svg viewBox="0 0 48 40" aria-hidden="true"><circle cx="22" cy="21" r="15"/><path d="M22 2v38M3 21h39" opacity=".5"/><path d="m22 21 12-12m-7 1 7-1-1 7" class="accent"/><path d="m22 21-8-6m8 6-4 9"/></svg>
-<span class="entry-meta">47 篇专题</span><h2>原理学习</h2><p>沿电流闭环学原理，用动画比较工况。</p><span class="entry-link">查看学习路线 <b>→</b></span>
+<span class="entry-meta">47 篇专题</span><h2>原理学习</h2><p>从磁场、逆变器到闭环控制，结合动画读懂公式和工况。</p><span class="entry-link">查看学习路线 <b>→</b></span>
 </a></li>
 <li><a href="./guide/implement.html">
 <svg viewBox="0 0 48 40" aria-hidden="true"><rect x="9" y="6" width="30" height="28" rx="4"/><path d="M16 1v5m8-5v5m8-5v5M16 34v5m8-5v5m8-5v5M4 12h5m-5 8h5m-5 8h5m30-16h5m-5 8h5m-5 8h5"/><path class="accent" d="m20 15-5 5 5 5m8-10 5 5-5 5m-2-12-4 14"/></svg>
-<span class="entry-meta">19 组代码</span><h2>具体实施</h2><p>查找 C99、Python 范例与原厂手册。</p><span class="entry-link">查代码与手册 <b>→</b></span>
+<span class="entry-meta">19 组代码 · 25 份手册</span><h2>具体实施</h2><p>按算法查 C99 与 Python 源码，按器件型号查原厂手册。</p><span class="entry-link">查代码与手册 <b>→</b></span>
 </a></li>
 <li><a href="./guide/diagnose.html">
 <svg viewBox="0 0 48 40" aria-hidden="true"><path d="M5 4v31h39"/><path d="M6 21h38" stroke-dasharray="2 4" opacity=".5"/><path class="accent" d="M5 24h6l5-13 7 19 6-24 6 18h9"/></svg>
-<span class="entry-meta">5 个工作台</span><h2>分析工具</h2><p>分析运行记录，按症状排查故障。</p><span class="entry-link">选择分析工具 <b>→</b></span>
+<span class="entry-meta">5 个工作台 · 16 条答疑</span><h2>分析工具</h2><p>导入运行记录，分析波形、频谱和阶次，按故障现象查原因。</p><span class="entry-link">选择分析工具 <b>→</b></span>
 </a></li>
 </ol></nav>
 <a id="motor-cover" data-former-hash="#motor-cover" href="./rotating-field.html#motor-cover" hidden></a>

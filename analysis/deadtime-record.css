@@ -1,0 +1,48 @@
+.scope-console .dt-record {
+  margin-top:1rem; border-top:1px solid var(--rule,#354962); color:var(--ink,#dbe7f6); padding: .85rem 0 .2rem;
+  font-size:.91rem; line-height:1.7; scroll-margin-top:6rem; font-variant-numeric:tabular-nums;
+}
+.dt-record summary {width:fit-content;cursor:pointer;color:#bfdbf4;font-size:.92rem;font-weight:580;}
+.dt-record > summary {color:#e6f1ff;font-size:1rem;}
+.dt-record > summary span {font-size:.84rem;font-weight:400;margin-left:1rem;color:#aac1de;}
+.dt-record summary:hover {color:#78e7d1;}
+.dt-record .dt-main {margin-top:.75rem;display:grid;gap:.85rem;}
+.dt-record .dt-main p,.dt-record .dt-summary {font-size:.87rem;line-height:1.8;margin:0;color:#bfd0e6;}
+.dt-record .dt-main [hidden],.dt-record .dt-main :empty:not(input,option,select,td) {display:none;}
+.dt-record .dt-params,.dt-record .dt-values {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.85rem;}
+.dt-record .dt-params label {display:grid;gap:.35rem;color:#c1d3ed;font-size:.87rem;align-content:end;}
+.dt-record .dt-params :is(input,select) {
+  width:100%;min-width:0; max-width:100%;padding:.5rem .55rem;margin:0;background:#0b192b;border:1px solid #435c78;
+  color:#e8f2ff;font-size:.95rem;line-height:1.4;border-radius:.4rem;box-sizing:border-box;height:2.5rem;
+}
+.dt-record .dt-settings .dt-params {grid-template-columns:repeat(3,minmax(0,1fr));max-width:48rem;margin:.65rem 0;}
+.dt-record .dt-main p+p,.dt-record .dt-cycles p {margin-top:.5rem;}
+.dt-record :is(input,select,summary):focus-visible {outline:2px solid #79e9d1;outline-offset:2px;}
+.dt-record .dt-values {border-radius:.65rem; padding:.85rem 1rem;background:#0a1729;}
+.dt-record .dt-values>div {color:#b8cce5;display:grid;gap:.15rem;overflow-wrap:anywhere;font-size:.83rem;}
+.dt-record .dt-values strong {font-size:1.15rem;color:#f0f7ff;font-weight:580;line-height:1.5;}
+.dt-record .dt-values>div:first-child strong {color:#79e9d1;}
+#dt-warning {color:#ffca8d;}
+.dt-record .dt-scroll {max-height:18rem;overflow:auto;margin-top:.65rem;}
+.dt-record .dt-scroll table {margin:0;width:100%;color:inherit;border-collapse:collapse;font-size:.88rem;}
+.dt-record .dt-scroll :is(th,td) {text-align:right;border:0;border-bottom:1px solid #304660;padding:.44rem .6rem;background:transparent;}
+.dt-record .dt-scroll th {font-weight:540;position:sticky;top:0;background:#13233a; color:#a3c1e7;}
+.dt-record .dt-scroll td:last-child,.dt-record .dt-scroll th:last-child {text-align:left;}
+.dt-record .dt-scroll .dt-rejected td {color:#ffca8d;background:#392e29;}
+@media (min-width:961px), print {
+  #main .scope-console .dt-record {color:#17383d;border-color:#d9e4e0;}
+  #main .dt-record summary {color:#174b47;}
+  #main .dt-record summary:hover {color:#006f60;}
+  #main .dt-record summary span,#main .dt-record .dt-summary,#main .dt-record .dt-main p {color:#486268;}
+  #main .dt-record .dt-values {background:#102c35;}
+  #main .dt-record .dt-values>div {color:#bfdbdf;}
+  #main .dt-record .dt-scroll {max-height:21rem;}
+  #main .dt-record .dt-scroll :is(th,td) {border-color:#d9e4e0;}
+  #main .dt-record .dt-scroll th {background:#ecf5f2; color:#214a45;}
+  #main .dt-record .dt-scroll .dt-rejected td {color:#873d0b; background:#fff4e5;}
+  #main .dt-record #dt-warning {color:#923f0c;}
+  #main .dt-record :is(input,select,summary):focus-visible {outline-color:#268f7c;}
+}
+@media (max-width:1100px) {
+  .dt-record .dt-params,.dt-record .dt-values {grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));}
+}

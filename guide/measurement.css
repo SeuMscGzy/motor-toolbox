@@ -1,0 +1,104 @@
+/* Keep the worked method in the same reading column as the derivation. */
+.lesson-layout .lesson-measurement {
+  border-top: 1px solid #d5e4df;
+  margin-top: 2rem;
+  padding-top: .15rem;
+}
+.lesson-layout .lesson-measurement > h3:first-child { margin-top: 1.35rem; }
+.lesson-layout .lesson-measurement .measurement-sheet {
+  font-weight:400;
+  font-family: inherit;
+  font-size: .94rem;
+  line-height: 1.65;
+  font-variant-numeric: tabular-nums;
+  margin: 1.55rem 0 2rem;
+  width: 100%;
+  max-width: 100%;
+  background:#f5f9f8;
+  color: #24443d;
+  border: 1px solid #d0e3dc;
+  border-radius: 12px;
+  padding: 0;
+  box-shadow: none;
+  scroll-margin-top: 6rem;
+}
+.measurement-sheet *, .measurement-sheet { box-sizing: border-box; }
+.lesson-layout .measurement-sheet > summary {
+  cursor:pointer;list-style:none;
+  display:flex; align-items:center; gap: .6rem; padding: .9rem 1.1rem;
+  color:#114f45; font-size: .99rem; font-weight: 600;
+}
+.measurement-sheet > summary::-webkit-details-marker { display:none; }
+.lesson-layout .measurement-sheet > summary small {
+  margin-left:auto; color:#536f67; font-size:.84rem; font-weight:400; white-space:nowrap;
+}
+.lesson-layout .measurement-sheet > summary::after {
+  content:''; width: .45rem;height:.45rem;flex:0 0 auto; margin: -.16rem .14rem 0 .16rem;
+  border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+}
+.lesson-layout .measurement-sheet[open] > summary::after {transform:rotate(225deg);margin-top:.15rem;}
+.measurement-sheet > summary:hover {background:#eaf3ef;border-radius:12px;}
+.measurement-sheet .ms-body {padding:.1rem 1.1rem 1rem;display:grid;gap:.85rem;}
+.measurement-sheet .ms-intro,.measurement-sheet .ms-note {color:#455f57;font-size:.91rem;line-height:1.7;letter-spacing:0;}
+.measurement-sheet .ms-intro:empty, .measurement-sheet .ms-note:empty, .measurement-sheet [hidden]{display:none!important;}
+.measurement-sheet .ms-inputs, .measurement-sheet .ms-output {
+  display:grid; gap:.75rem 1rem; grid-template-columns:repeat(auto-fit,minmax(min(10rem,100%),1fr));
+}
+.measurement-sheet .ms-inputs {align-items:end;}
+.measurement-sheet .ms-body {container-type:inline-size;}
+@container (min-width: 38rem) {
+  .measurement-sheet :is(.ms-inputs,.ms-output):has(> :nth-child(5):last-child) {
+    grid-template-columns:repeat(5,minmax(0,1fr));gap:.7rem;
+  }
+  .measurement-sheet :is(.ms-inputs,.ms-output):has(> :nth-child(6):last-child) {
+    grid-template-columns:repeat(3,minmax(0,1fr));
+  }
+  .measurement-sheet .ms-inputs:has(>label:nth-child(6) select) {
+    grid-template-columns:repeat(6,minmax(0,1fr));gap:.65rem;
+  }
+}
+.measurement-sheet label {display:grid;gap:.28rem; min-width:0; color:#31554c; font-weight:500;}
+.measurement-sheet .ms-name {display:flex;align-items:baseline;justify-content:space-between;font-size:.9rem;gap:.35rem;}
+.measurement-sheet .ms-name small {color:#4c6b63;font-size:.85rem;white-space:nowrap;}
+.lesson-layout .measurement-sheet :is(input,select){
+  border:1px solid #b4cec4; background:#fff; color:#153e36;
+  border-radius:6px;min-width:0;width:100%; min-height:2.4rem;
+  font: inherit; font-size:.97rem; line-height:1.5;
+  margin:0; padding:.38rem .6rem;
+}
+.measurement-sheet :is(select,button,summary,input):focus-visible{
+  outline:3px solid #479d91;outline-offset:2px;
+}
+.measurement-sheet select {cursor:pointer;}
+.measurement-sheet .ms-output {padding-top:.85rem; border-top:1px solid #ccdfd8;}
+.measurement-sheet .ms-cell {min-width:0; display:grid; gap:.1rem;color:#47645c;font-size:.85rem;}
+.measurement-sheet .ms-cell strong {
+  display:flex; flex-wrap:wrap;align-items:baseline;gap:.3em;font-size:1.16rem; line-height:1.42;
+  color:#104f44; font-weight:630; overflow-wrap:anywhere;
+}
+.measurement-sheet .ms-cell strong span {color:#42685e; font-size:.85rem; font-weight:400;}
+.measurement-sheet .ms-footer {display:flex;gap:.75rem;align-items:flex-start;justify-content:space-between;}
+.measurement-sheet .ms-note {font-size:.86rem;}
+.lesson-layout .measurement-sheet .ms-reset {
+  cursor:pointer; margin:0 0 0 auto; padding:.15rem .5rem; border-radius:5px;
+  white-space:nowrap; flex:0 0 auto; text-decoration:none;
+  color:#105b50; background:#fff; border:1px solid #b7d3c8; font:inherit; font-size:.85rem;
+}
+.measurement-sheet .ms-reset:hover {background:#e2f1ec;}
+.measurement-sheet :is(.ms-error,[role=alert]),.measurement-sheet[data-warning] .ms-note {color:#98470d;}
+.measurement-sheet .ms-error {grid-column:1/-1;}
+.measurement-sheet .ms-plot {display:grid;gap:.18rem;padding:.75rem .85rem;background:#fff;border-radius:7px;}
+.measurement-sheet .ms-plot svg {max-width:100%;width:100%;height:auto;}
+.measurement-sheet .ms-midpoint {font-size:.83rem;color:#496861;margin:0 0 .35rem;}
+.measurement-sheet .ms-delta {display:grid;grid-template-columns:4.4rem 1fr 6rem; align-items:center;gap:.45rem;font-size:.88rem;}
+.measurement-sheet .ms-delta b {text-align:right; font-weight:550; overflow-wrap:anywhere;}
+.measurement-sheet .ms-rail {position:relative;height:1.4rem;}
+.measurement-sheet .ms-rail::before,.measurement-sheet .ms-rail::after {content:"";position:absolute;top:50%;width:100%;height:1px;background:#d7e4e0;}
+.measurement-sheet .ms-rail::after {left:50%;top:0;height:100%;width:1px;background:#738c83;}
+.measurement-sheet .ms-rail i {position:absolute;top:26%;height:48%;border-radius:2px;background:#0f8177;}
+.measurement-sheet .ms-rail .ms-neg {background:#b46728;}
+@media print {
+  .measurement-sheet {break-inside:avoid;}
+  .measurement-sheet .ms-reset {display:none;}
+}

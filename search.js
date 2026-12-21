@@ -231,6 +231,20 @@
       return topics.map(({slug,title})=>({slug,title,score:score.get(slug)})).sort((a,b)=>b.score-a.score);
     }
     const headings=byType('section').filter(k=>/:principle-\d+$/.test(k));
+    const methods=new Map();
+    for(const id of byType('section').filter(k=>k.endsWith(':measurement'))){
+      const m=docs[id];
+      for(const term of [m.title,...(m.keys||[])])methods.set(compact(term),id);
+    }
+    const methodKeys=[...methods.keys()].filter(k=>k.length>=4).sort((a,b)=>b.length-a.length);
+    const harmonicIntro=sectionId('spectrum','harmonic-origins'),harmonicLab=sectionId('spectrum','harmonic-lab');
+    const harmonicTerms=(docs[harmonicIntro]?.keys||[]).map(compact);
+    const sensorIntro=sectionId('hw-current-chain','sensor-principles'),sensorLab=sectionId('hw-current-chain','sensor-lab');
+    const sensorResponse=sectionId('hw-current-chain','sensor-response');
+    const responseTerms=(docs[sensorResponse]?.keys||[]).map(compact);
+    const sensorTerms=(docs[sensorIntro]?.keys||[]).map(compact);
+    const pwmIntro=sectionId('current-sensing','pwm-sampling'),pwmMap=sectionId('current-sensing','sampling-map');
+    const pwmTerms=(docs[pwmIntro]?.keys||[]).map(compact);
     const headingIndex=new Map(),sectionTerms=new Map(),freq=new Map();
     for(const id of headings){
       const title=compact(docs[id].title);
@@ -392,6 +406,10 @@
       }
       const heading=headingIndex.get(terse)||headingIndex.get(cleaned);
       if(heading)return detail(heading);
+      if(methods.has(terse)){
+        const id=methods.get(terse);
+        return make(docs[id].slug,docs[id].summary,[[id,'测算与核对']]);
+      }
       const exact=additions.find(a=>compact(a.title)===terse||compact(a.title)===cleaned);
       if(exact)return addition(exact.id);
       const currentTopic=publishedTopics.get(previousSlug);
@@ -426,6 +444,12 @@
       for(const [g,note,related] of limits)
         if(all(q,g))return make('',note,related.map(id=>[id,'相关基础']),false);
       if(/(?:手册|数据表|datasheet|芯片资料|芯片选型)/.test(q)){
+        const hall=chips.get('tmcs1100');
+        if(hall&&/霍尔电流|电流传感器/.test(terse)){
+          const shunt=chips.get('ina240');
+          if(shunt&&!/霍尔/.test(terse))return make('','可对照霍尔电流传感器与分流电流检测放大器的手册。',[[hall,'霍尔传感器'],[shunt,'分流检测放大器']]);
+          return make('',docs[hall].title+'。请核对型号、量程和隔离规格。',[[hall,'原厂资料']]);
+        }
         const models=manual.filter(k=>docs[k].title).slice(0,1);
         if(models.length && /(?:[a-z]{2,}\d|芯片|原厂|^手册)/.test(q)){
           const part=docs[models[0]].url.split('#')[0];
@@ -441,6 +465,69 @@
       const experiment=/工作台|工具|导入|画图|绘制|怎么看|在哪|绘图|测得|分析|怎么看|查|看.*超调/.test(q);
       const sv=any(q,['svpwm','空间矢量调制','空间矢量脉宽调制']);
       const dt=/死区|死时/.test(q);
+      if(!code&&/谐波/.test(q)&&/工作台|工具|csv|导入|实测波形/.test(q)&&!/谐波减速|谐波传动/.test(q)){
+        const desk='tool:analysis-'+(/变速|阶次|随转速/.test(q)?'order-spectrum':'record-spectrum');
+        if(docs[desk])return make(docs[desk].slug,docs[desk].summary,[[desk,'分析工具']]);
+      }
+      if(docs[harmonicIntro]&&docs[harmonicLab]&&!code&&!verify&&!/故障|复测|验证|验收|芯片|工具|工作台|csv|导入|排查|实测|测算|怎么测|如何测|怎么查|如何查|怎么验证|谐波减速|谐波传动|谐波齿轮|滤波器设计|电网|音频|音乐|频谱泄漏|加窗|傅里叶变换|fft/.test(q)){
+        const related=previousSlug==='spectrum'&&previousTurn?.links?.some(l=>/#(?:harmonic-origins|harmonic-lab)$/.test(l.url))&&
+          /^(?:那|这个|它的|我想看|打开|看一下|看看|看)?(?:动画|演示|动图|原理|正文|成因|阶次|五次|七次|六次)(?:呢|啊|吗)?$/.test(terse);
+        const fftPreset=matchFrame(docs[sectionId('spectrum','lesson-demo')]?.frames,terse);
+        if(fftPreset<0&&(related||(!methods.has(terse)&&harmonicTerms.some(t=>terse.includes(t))))){
+          if(anim||/波形图|示意图|播放/.test(terse))
+            return make('spectrum',docs[harmonicLab].summary,[[harmonicLab,'谐波动画']]);
+          return make('spectrum',docs[harmonicIntro].summary,[[harmonicIntro,'谐波成因'],[harmonicLab,'谐波动画']]);
+        }
+      }
+      if(docs[sensorIntro]&&docs[sensorLab]&&!code&&!verify){
+        const name=terse.replace(/[的-]/g,'');
+        const related=previousSlug==='hw-current-chain'&&previousTurn?.links?.some(l=>/#sensor-(?:principles|response|lab)$/.test(l.url))&&
+          /^(?:那|这个|它的|我想看|打开|看一下|看看|看)?(?:动画|演示|动图|原理|正文|开环|闭环|分流电阻)(?:呢|啊|吗)?$/.test(terse);
+        const dynamic=responseTerms.some(term=>name.includes(term))||
+          (related&&previousTurn?.links?.[0]?.url.endsWith('#sensor-response'));
+        if((related||dynamic||sensorTerms.some(term=>name.includes(term)))&&
+            !/手册|芯片|数据表|datasheet|故障|工具|工作台|csv|公式|推导|标定|线性度|零漂|零点|削顶|饱和|偏移|原码换算|采样窗口|采样点|信号调理电路/.test(name)){
+          if(anim||/示意图|播放/.test(name))return make('hw-current-chain',docs[sensorLab].summary,[[sensorLab,'传感器动画']]);
+          if(dynamic&&docs[sensorResponse])return make('hw-current-chain',docs[sensorResponse].summary,[[sensorResponse,'建立时间'],[sensorLab,'传感器动画']]);
+          if(name.includes('电流采样')&&name.includes('电流传感器')&&docs[pwmIntro])
+            return make('hw-current-chain',docs[sensorIntro].summary+'采样还要核对开关状态、有效窗口和 ADC 锁存时刻。',[[sensorIntro,'传感器原理'],[pwmIntro,'采样原理']]);
+          return make('hw-current-chain',docs[sensorIntro].summary,[[sensorIntro,'传感器原理'],[sensorLab,'传感器动画']]);
+        }
+      }
+      if(docs[pwmIntro]&&docs[pwmMap]&&!code&&!verify&&!/故障|芯片|工具|工作台|csv/.test(q)){
+        const name=terse.replace(/[的-]/g,'');
+        const sameMap=previousSlug==='current-sensing'&&previousTurn?.links?.some(l=>/#(?:pwm-sampling|sampling-map)$/.test(l.url))&&
+          /^(?:那|这个|它的|我想看|打开|看一下|看看|看)?(?:动画|演示|时序图|原理|正文|采样点|低侧|母线单电阻|相线直测)(?:呢|啊|吗)?$/.test(terse);
+        const overview=/^(?:请问|我想看|什么是|讲讲|介绍一下|看看|怎么|如何)?(?:相)?电流采样(?:原理|是什么|怎么做|方法|动画|演示|时序图|怎么采|有哪些方法|在哪个点采样)?$/.test(name);
+        const focused=overview||sameMap||pwmTerms.some(term=>name.includes(term))||
+          (/电流|低侧|分流|电阻|pwm|adc/.test(name)&&/在哪.{0,5}采样|何时采样|什么时候采样|采样点|采样时刻|采样位置|在哪采|采样时间怎么选|采样在.{0,6}(?:arr|谷值|峰值)/.test(name));
+        if(focused&&!/采样窗口怎么算|采样窗口余量|最小矢量时间/.test(name)){
+          if(anim||/时序图|波形图|示意图|采样图|播放/.test(name))
+            return make('current-sensing',docs[pwmMap].summary,[[pwmMap,'采样时序图']]);
+          return make('current-sensing',docs[pwmIntro].summary,[[pwmIntro,'采样原理'],[pwmMap,'采样时序图']]);
+        }
+      }
+      if(!code&&!anim&&methods.size){
+        const followMeasure=/^(?:那|这个|它的)?(?:等效时间|死区补偿量|等效死区|这个时间)?(?:怎么测|如何测量|怎么测算|如何反算|怎么反算|怎么试算|测算方法|如何试算|怎么用读数核对)(?:呢|啊|吗)?$/.test(terse);
+        const bridge=dt||previousSlug==='deadtime'&&/等效时间|补偿量|怎么测|如何测|如何反算|怎么反算|双频|伏秒/.test(terse);
+        const desk='tool:analysis-deadtime';
+        if(bridge&&docs[desk]&&/csv|工作台|导入|测算工具|分析工具|测算波形|波形测算/.test(terse))
+          return make('deadtime',docs[desk].summary,[[desk,'波形工作台']]);
+        let method=methods.get(terse)||methods.get(cleaned);
+        if(!method&&!/复测|如何验证|怎么验证|故障排查|验收/.test(terse)){
+          const terms=terse.replace(/怎么|如何|怎样|的|请问|一下/g,'');
+          method=methods.get(methodKeys.find(k=>terse.includes(k)||terms.includes(k)));
+          if(!method&&bridge&&/等效|测算|测量|实测|反算|辨识|标定|伏秒|双频|怎么测|如何测|补偿量|补偿时间/.test(terse))
+            method=sectionId('deadtime','measurement');
+          if(!method&&/电流环/.test(terse)&&/带宽/.test(terse)&&/测|反算|阶跃|上升时间/.test(terse))
+            method=sectionId('current-loop','measurement');
+          if(!method&&/占空比/.test(terse)&&/还原|反算|倒推/.test(terse)&&/驻留|矢量|svpwm/.test(terse))
+            method=sectionId('svpwm','measurement');
+          if(!method&&previousSlug&&followMeasure&&!/等效时间|死区/.test(terse))
+            method=sectionId(previousSlug,'measurement');
+        }
+        if(docs[method])return make(docs[method].slug,docs[method].summary,[[method,'测算与核对']]);
+      }
       const comparison=/与|区别|对比|比较|和|差别|差异|同一|有何|关系|是不是/.test(q);
       if(!code&&!anim&&!verify){
         if((dt&&(sv||previousSlug==='svpwm'&&/补偿/.test(q))) || (sv && previousSlug==='deadtime'&&/补偿/.test(q))){

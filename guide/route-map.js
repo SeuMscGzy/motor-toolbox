@@ -49,6 +49,7 @@
     const topics = [...map.querySelectorAll('.route-panel .route-chapters a')].map(link => ({
       link,
       name: normalizeSearch(link.querySelector('strong').textContent),
+      methods: normalizeSearch([link.dataset.measure,link.dataset.terms].join(' ')),
       terms: normalizeSearch([link.title, link.dataset.keywords, link.textContent].join(' '))
     }));
     const list = results.querySelector('ul');
@@ -58,12 +59,45 @@
       results.hidden = terms.length === 0;
       map.classList.toggle('is-searching', !results.hidden);
       if (terms.length) {
-        const matches = topics.filter(topic => terms.every(term => matchesSearchTerm(topic.terms,term)));
-        const priority = topic => terms.filter(term => topic.name.includes(term)).length;
+        const phrase=terms.join('').replace(/的|怎么|如何|怎样|请问|一下/g,'');
+        const isMethod=topic=>phrase.length>=3&&topic.methods.split(' ').some(key=>{
+          const term=key.replace(/的/g,'');
+          return term===phrase||term.length>=4&&phrase.includes(term);
+        });
+        const sampling=topic=>topic.link.getAttribute('href')==='./current-sensing.html'&&
+          /^(?:相)?电流采样(?:原理|方法|动画|演示)?$|中心对齐|边沿对齐|电流采样点|电流采样时刻|电流采样在哪|低侧采样|三电阻采样|双电阻采样|采样时序图|adc触发/.test(phrase);
+        const response=/传感器建立时间|电流传感器响应时间|电流采样过早|电流采样太早|采样建立时间|滤波器建立时间|adc锁存时刻|半格误差|半个lsb建立时间/.test(phrase);
+        const sensor=topic=>topic.link.getAttribute('href')==='./hw-current-chain.html'&&
+          (response||/电流传感器|开环霍尔|闭环霍尔|霍尔电流|开尔文|分流电阻|补偿式霍尔|磁平衡式|电流互感器|电流钳|罗氏线圈|电流采样电路|rogowski|电流采样硬件/.test(phrase))&&
+          !/零点|漂移|标定|饱和|原码|采样点|信号调理电路/.test(phrase);
+        const harmonics=topic=>topic.link.getAttribute('href')==='./spectrum.html'&&
+          /谐波|极弧系数|磁极宽度|短距线圈|线圈跨距|短距系数|铁芯饱和|正负增益|采样不对称|pwm边带|载波边带|三倍次|六次转矩|五次七次|5次7次/.test(phrase)&&
+          !/谐波减速|谐波传动|频谱泄漏|加窗|工作台/.test(phrase)&&
+          (!isMethod(topic)||/动画|演示|交互|成因|产生|形成|为什么|原因/.test(phrase));
+        const matches = topics.filter(topic => harmonics(topic)||sensor(topic)||sampling(topic)||isMethod(topic)||terms.every(term => matchesSearchTerm(topic.terms+' '+topic.methods,term)));
+        const priority = topic => (harmonics(topic)?30:isMethod(topic)?20:sensor(topic)||sampling(topic)?10:0)+terms.filter(term => topic.name.includes(term)).length;
         matches.sort((a,b) => priority(b) - priority(a));
-        for (const {link} of matches) {
+        for (const topic of matches) {
+          const {link}=topic;
           const row = link.parentElement.cloneNode(true);
           row.querySelector('strong').removeAttribute('id');
+          if(harmonics(topic)){
+            const diagram=/动画|演示|交互|仿真|波形图|示意图/.test(phrase);
+            row.querySelector('a').hash=diagram?'harmonic-lab':'harmonic-origins';
+            row.querySelector('span').textContent=diagram?'谐波成因与阶次动画':'电机谐波的成因、阶次与相序';
+          }else if(sensor(topic)&&!isMethod(topic)){
+            const diagram=/动画|演示|交互|仿真|示意图/.test(phrase);
+            row.querySelector('a').hash=diagram?'sensor-lab':response?'sensor-response':'sensor-principles';
+            row.querySelector('span').textContent=diagram?'电流传感器与 ADC 锁存时刻动画':response?'采样建立时间与动态测量误差':'电流传感器的原理与选型';
+          }else if(sampling(topic)&&!isMethod(topic)){
+            const diagram=/时序图|波形图|动画|演示|交互/.test(phrase);
+            row.querySelector('a').hash=diagram?'sampling-map':'pwm-sampling';
+            row.querySelector('span').textContent=diagram?'中心对齐 PWM 与电流采样时序图':'中心对齐 PWM 与电流采样时刻';
+          }else if(isMethod(topic)||!terms.every(term=>matchesSearchTerm(topic.terms,term))){
+            const target=row.querySelector('a');
+            target.hash='measurement';
+            row.querySelector('span').textContent=link.dataset.measure;
+          }
           list.append(row);
         }
         results.querySelector('h2').textContent = matches.length ? '找到 ' + matches.length + ' 篇专题' : '没找到相关专题';
@@ -101,25 +135,49 @@
   function signed(number, places) {
     return (number < 0 ? '−' : number > 0 ? '+' : '') + Math.abs(number).toFixed(places);
   }
+  const plot=document.querySelector('.route-current-chart');
+  const marker=document.getElementById('route-point'), guides=document.getElementById('route-guides');
+  const phaseError = rpm=>-360*(4*rpm/60)*50e-6;
+  const dCurrent = angle=>10*Math.sin(angle*Math.PI/180);
+  const xAt = rpm=>135+88*rpm/6000, yAt = id=>87-40*id;
+  if(plot){
+    document.getElementById('route-curve').setAttribute('d',Array.from({length:121},(_,j)=>{
+      const rpm=(j-60)*100;
+      return (j?'L':'M')+xAt(rpm)+' '+yAt(dCurrent(phaseError(rpm)));
+    }).join(' '));
+    function track(event){
+      const ctm=plot.getScreenCTM();
+      if(!ctm)return;
+      const point=new DOMPoint(event.clientX,event.clientY).matrixTransform(ctm.inverse());
+      speed.value=Math.round((point.x-135)*60/88)*100;
+      compare();
+    }
+    plot.addEventListener('pointerdown',event=>{
+      if(event.button!==0||!event.isPrimary)return;
+      event.preventDefault();speed.focus({preventScroll:true});plot.setPointerCapture(event.pointerId);track(event);
+    });
+    plot.addEventListener('pointermove',event=>{if(plot.hasPointerCapture(event.pointerId))track(event);});
+    plot.addEventListener('pointerup',event=>{if(plot.hasPointerCapture(event.pointerId)){track(event);plot.releasePointerCapture(event.pointerId);}});
+  }
   function compare() {
     const rpm = speed.valueAsNumber;
-    const frequency = 4 * rpm / 60;
-    const delta = -360 * frequency * 50e-6;
+    const delta = phaseError(rpm);
     const rad = delta * Math.PI / 180;
-    const id = 10 * Math.sin(rad);
-    const projection = id / (10 * Math.sin(7.2 * Math.PI / 180));
-    map.style.setProperty('--projection-width', Math.abs(projection) * 50 + '%');
-    map.style.setProperty('--projection-start', 50 + Math.min(0, projection) * 50 + '%');
+    const id = dCurrent(delta);
+    if(marker){
+      marker.setAttribute('transform','translate('+xAt(rpm)+' '+yAt(id)+')');
+      guides.setAttribute('d','M135 '+yAt(id)+'H'+xAt(rpm)+'V87');
+    }
     map.style.setProperty('--speed-pos', ((rpm / 6000 + 1) * 50) + '%');
     speed.setAttribute('aria-valuetext', signed(rpm,0) + ' 转每分钟');
     set('route-speed', signed(rpm,0) + ' rpm');
     set('route-delta', signed(delta,2) + '°');
     set('route-id', signed(id,3) + ' A');
     set('route-iq', (10 * Math.cos(rad)).toFixed(3) + ' A');
-    const direction = rpm > 0 ? '滞后于' : '超前';
+    const direction = rpm > 0 ? '落后' : '超前';
     set('route-explain', rpm === 0
       ? '转子静止时，两次采样之间的电角度不变，直轴电流为零，交轴电流仍为 10 A。'
-      : '采样得到的转子电角度' + direction + '电流采样时的实际电角度 ' + Math.abs(delta).toFixed(2) + '°。将 10 A 的电流矢量投影到计算坐标系，所得直轴分量为 10 A × sin(' + signed(delta,2) + '°)。');
+      : '沿电角度正方向看，旧角度比实际位置' + direction + ' ' + Math.abs(delta).toFixed(2) + '°。将电流投影到计算轴，得到 10 × sin(' + signed(delta,2) + '°) ≈ '+signed(id,3)+' A。');
   }
   speed.closest('.route-speed').hidden = false;
   speed.addEventListener('input', compare);

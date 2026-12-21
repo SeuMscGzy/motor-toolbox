@@ -12,6 +12,7 @@ function parse(text){
  return {...record, note:record.rows.length+" 个样本 · 共用纵轴，请勾选单位相同的通道。", origin:"本机 CSV"};
 }
 function examples(kind){
+ if(kind==="deadtime")return DeadtimeRecord.example();
  if(kind==="speed"){
   let a=0,b=0;
   return {names:["给定 [rpm]","快速响应 [rpm]","慢速响应 [rpm]"],rows:Array.from({length:601},(_,i)=>{
@@ -28,6 +29,7 @@ function examples(kind){
  }),note:"合成 50 Hz 基波与 250 Hz 分量，A 相另含一个瞬态尖峰。可定位到 0.106 s 读出尖峰，再取稳态区间计算频谱。",origin:"合成样例 · 电流"};
 }
 const checkpoints={
+ deadtime:{intro:"两种电流方向下，高电平各持续多久？在下方核对整周期均值。",points:[[.000025,"正向平台"],[.000175,"过零周期"],[.000325,"负向平台"]]},
  current:{intro:"A 相有额外尖峰。先看同一周期里的正常点，再对照瞬态附近的 A、B、C 数据。",points:[[.086,"正常参照"],[.106,"尖峰中心"],[.126,"瞬态之后"]]},
  speed:{intro:"先以给定下降为分界，再查两组响应是否回到同一目标附近。",points:[[3.74,"给定下降前"],[3.75,"下降沿"],[4.5,"下降后 0.75 s"]]},
  wrap:{intro:"找出首次跨零的位置，比较取模角的跳变与展开角的连续性。",points:[[.112,"跨零前"],[.114,"首次跨零"],[.134,"跨零之后"]]},
@@ -49,6 +51,11 @@ function drawCheckpoints(kind){
  }));
 }
 function load(d,kind,selected=null,sample=d.rows.length-1){
+ if(kind==="deadtime"&&selected===null)selected=0;
+ if(!kind&&selected===null&&$('deadtime-check')?.open){
+  const voltage=d.names.map((name,i)=>/(?:_V|\[V\]|\(V\))$/i.test(name.trim())?i:-1).filter(i=>i>=0);
+  if(voltage.length===1)selected=voltage[0];
+ }
  data=d;index=Math.max(0,Math.min(sample,d.rows.length-1));active=d.names.map((_,i)=>selected===null||i===selected);cursor.max=d.rows.length-1;
  $("origin").textContent=d.origin;$("source-note").textContent=d.note;$("source-note").classList.remove("error");
  const time=$("seek-time");time.min=d.rows[0][0];time.max=d.rows.at(-1)[0];time.value=d.rows[index][0];
@@ -56,7 +63,7 @@ function load(d,kind,selected=null,sample=d.rows.length-1){
   const label=document.createElement("label"),check=document.createElement("input"),dot=document.createElement("i");
   check.type="checkbox";check.checked=active[i];dot.style.background=C[i];dot.setAttribute("aria-hidden","true");
   check.addEventListener("change",()=>{active[i]=check.checked;rebuildGraph();render()});label.append(check,dot,document.createTextNode(s));return label;
- }));drawCheckpoints(kind);rebuildGraph();render();}
+ }));drawCheckpoints(kind);rebuildGraph();render();DeadtimeRecord.setRecord(d,kind);}
 let graph;
 function rebuildGraph(){
  const {rows}=data, last=rows.length-1, x0=rows[0][0], x1=rows[last][0];
@@ -166,7 +173,8 @@ $("csv").onchange=async e=>{
 };
 $("save").onclick=()=>{const copy=svg.cloneNode(true);copy.setAttribute("xmlns","http://www.w3.org/2000/svg");copy.setAttribute("width",W);copy.setAttribute("height",H);const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(copy)],{type:"image/svg+xml"}));const a=document.createElement("a");a.href=url;a.download="motor-waveform.svg";a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);};
 const requested=new URLSearchParams(location.search).get("example");
-const initial=Object.prototype.hasOwnProperty.call(checkpoints,requested)?requested:"current";
+const initial=Object.prototype.hasOwnProperty.call(checkpoints,requested)?requested:
+ location.hash==='#deadtime-check'?"deadtime":"current";
 $("preset").value=initial;
 load(examples(initial),initial);
 MotorRecordTransfer.connect({
