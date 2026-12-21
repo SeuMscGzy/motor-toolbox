@@ -3,7 +3,7 @@
   const $ = id => document.getElementById('ask-' + id);
   const field=$('question'), result=$('result'), memory=$('memory');
   const runtime=window.MotorAgent, mode=$('mode');
-  let controller=null,hasModel=false;
+  let controller=null,hasModel=false,preparing=true;
   const intelligent=()=>!!runtime&&mode.value==='agent';
   const validWiki=link=>/^https:\/\/zh\.wikipedia\.org\/\?curid=\d+$/.test(link?.url);
   function updateMode(){
@@ -66,7 +66,7 @@
   function updateField(text){
     if(typeof text==='string')field.value=text.slice(0,500);
     field.style.height='auto';field.style.height=field.scrollHeight+'px';
-    $('submit').disabled=!busy&&((!engine&&!intelligent())||!field.value.trim());
+    $('submit').disabled=!busy&&((!preparing&&!engine&&!intelligent())||!field.value.trim());
     $('counter').textContent=field.value.length+' / 500';
     $('counter').hidden=field.value.length<400;
   }
@@ -251,17 +251,25 @@
     const valid=t=>t.slug && t.revision===revision;
     return current.turns.slice().reverse().find(valid);
   }
-  function select(thread,initial=null){
+  function select(thread,initial=null,keepInput=false){
     controller?.abort();$('hint').textContent='Enter 发送，Shift + Enter 换行';
     sequence++;current=thread;
     showTurns(!!thread.turns.length);result.replaceChildren();
     thread.turns.forEach(render);
     paintContext(initial||topic(latestRelevant()));
-    paintHistory();updateField('');idle();latest();field.focus({preventScroll:true});
+    paintHistory();if(!keepInput)updateField('');idle();latest();field.focus({preventScroll:true});
   }
   async function ask({external='',lookup=false}={}){
     const question=field.value.trim();
-    if(!question||busy||(!engine&&!intelligent()))return;
+    if(!question||busy)return;
+    if(preparing){
+      // An explicit send during startup belongs only to this question and mode.
+      const selected=mode.value;
+      $('hint').textContent='正在载入站内索引，准备好后发送。';
+      await ready;
+      if(busy||selected!==mode.value||field.value.trim()!==question)return;
+    }
+    if(!engine&&!intelligent())return;
     const useModel=intelligent()&&!lookup;
     const seq=++sequence;
     busy=true;$('drop-context').disabled=true;mode.disabled=true;$('wiki').disabled=true;
@@ -373,18 +381,18 @@
     if(e.key===prefKey){remember=e.newValue!=='off';$('remember').checked=remember;paintHistory();}
     if((e.key===historyKey||e.key===null)&&!e.newValue){threads=[];select(fresh());}
   });
-  function enter(){
+  function enter(keepInput=false){
     const url=new URL(location.href);
     const pending=take('motor.pendingQuestion')||url.searchParams.get('q')||new URLSearchParams(url.hash.slice(1)).get('q');
     const slug=(take('motor.contextId')||'').replace(/^topic:/,'');
     const title=take('motor.contextTitle');
     if(pending)history.replaceState(null,'',url.pathname);
     const start=/^[a-z0-9-]+$/.test(slug)?{slug,title:title||'当前专题'}:null;
-    select(start||pending||!remember?fresh():threads[0]||fresh(),start);
-    if(pending){updateField(pending);if(engine)ask({lookup:!hasModel});}
+    select(start||pending||!remember?fresh():threads[0]||fresh(),start,keepInput);
+    if(pending&&!keepInput){updateField(pending);if(engine)ask({lookup:!hasModel});}
     return pending;
   }
-  window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#q='))enter();});
+  window.addEventListener('hashchange',()=>{if(!preparing&&location.hash.startsWith('#q='))enter();});
   async function setup(){
     if(!runtime){mode.value='lookup';mode.disabled=true}
     try{
@@ -398,8 +406,10 @@
       $('unavailable').hidden=false;
     }
     hasModel=await runtime?.cached()||false;
-    updateMode();updateField();enter();
+    // The reader can start typing before the index and model cache are ready.
+    preparing=false;
+    updateMode();enter(!!field.value.trim());
   }
   $('reload').onclick=()=>location.reload();
-  setup();
+  const ready=setup();
 })();
