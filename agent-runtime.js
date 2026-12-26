@@ -224,7 +224,6 @@
       const img=document.createElement('img');
       img.className='ask-drawing';
       img.alt=first.title||'本篇原理示意图';
-      img.addEventListener('error',()=>img.remove(),{once:true});
       img.src='./guide/drawings/'+picture[1]+'.svg';
       const text=box.querySelector('.ask-answer-text');
       if(text)box.insertBefore(img,text);

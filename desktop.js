@@ -33,6 +33,39 @@
     if (document.readyState!=='complete') document.addEventListener('DOMContentLoaded',prepare,{once:true});
     else prepare();
   }
+  // An SVG can fail before the deferred desktop script has executed. Handle
+  // both the initial markup and images that arrive later in an assistant turn.
+  const pendingPictures=new WeakSet();
+  function recoverPicture(img){
+    if(!img?.matches?.('img.math-picture,img.ask-drawing') || !img.isConnected ||
+       !img.complete || img.naturalWidth || pendingPictures.has(img))return;
+    const file=new URL(img.src,location.href);
+    if(file.origin!==location.origin || !/\/guide\/(?:formula|drawings)\/[\w-]+\.svg$/i.test(file.pathname))return;
+    if(/^https?:$/.test(file.protocol) && !file.searchParams.has('reload')){
+      pendingPictures.add(img);
+      const failed=img.src;
+      setTimeout(()=>{
+        pendingPictures.delete(img);
+        if(!img.isConnected || img.src!==failed || img.naturalWidth)return;
+        file.searchParams.set('reload','1');
+        img.src=file.href;
+      },320);
+      return;
+    }
+    pendingPictures.add(img);
+    // Leave the original alt text available for formula selection and lookup.
+    if(img.classList.contains('ask-drawing')){img.remove();return;}
+    const note=document.createElement('span');
+    note.textContent=file.protocol==='file:'?'公式图缺失，请检查解压目录。':'公式图暂时无法载入，请稍后刷新。';
+    note.setAttribute('role','status');
+    img.style.display='none';
+    img.after(note);
+    img.addEventListener('load',()=>{
+      img.style.removeProperty('display');note.remove();pendingPictures.delete(img);
+    },{once:true});
+  }
+  document.addEventListener('error',event=>recoverPicture(event.target),true);
+  document.querySelectorAll('img.math-picture,img.ask-drawing').forEach(recoverPicture);
   // Match a symptom *and* its operating condition. Each clue is a group of
   // literal alternatives. Use only the compact index, never page contents.
   function fieldScore(raw, clues, aliases) {
