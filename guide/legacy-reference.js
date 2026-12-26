@@ -13,5 +13,7 @@ function forwardLegacyReference() {
     location.replace(next.href);
   }
 }
-forwardLegacyReference();
+// Finish deferred resources before replacing old deep links, including offline files.
+if (document.readyState === 'complete') forwardLegacyReference();
+else window.addEventListener('DOMContentLoaded', forwardLegacyReference, {once:true});
 window.addEventListener('hashchange', forwardLegacyReference);

@@ -1,17 +1,22 @@
 'use strict';
-for (const box of document.querySelectorAll('[data-weave-frame]')) {
-  const toggle=box.querySelector('[data-weave-toggle]');
-  const slot=box.querySelector('[data-weave-slot]');
-  toggle.hidden=false;
-  toggle.addEventListener('click',()=>{
-    const opening=slot.hidden;
-    if(opening && !slot.firstElementChild) slot.append(box.querySelector('template').content.cloneNode(true));
-    if(!opening){
-      const child=slot.querySelector('iframe').contentWindow;
-      if(child) child.postMessage({type:'motor-weave-pause'},location.protocol==='file:'?'*':location.origin);
+// Load each local instrument as it comes into view. Retain its settings
+// offscreen, but stop playback and never ship a recording to the parent.
+(()=>{
+  const frames=[...document.querySelectorAll('[data-weave-frame]')];
+  if(!frames.length)return;
+  const mount=box=>{
+    const slot=box.querySelector('[data-weave-slot]');
+    if(!slot.firstElementChild)slot.append(box.querySelector('template').content.cloneNode(true));
+  };
+  if(!('IntersectionObserver' in window)){frames.forEach(mount);return;}
+  const observer=new IntersectionObserver(items=>{
+    for(const item of items){
+      if(item.isIntersecting)mount(item.target);
+      else {
+        const child=item.target.querySelector('iframe')?.contentWindow;
+        child?.postMessage({type:'motor-weave-pause'},location.protocol==='file:'?'*':location.origin);
+      }
     }
-    slot.hidden=!opening;
-    toggle.setAttribute('aria-expanded',String(opening));
-    toggle.textContent=opening?'收起实验 ↑':'在本页展开实验 ↓';
-  });
-}
+  },{rootMargin:'120px 0px'});
+  frames.forEach(box=>observer.observe(box));
+})();

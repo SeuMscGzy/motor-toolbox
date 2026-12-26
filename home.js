@@ -2,15 +2,6 @@
 (() => {
   const form = document.querySelector('.ask-quick');
   const input = form.elements.q;
-  const offline = location.protocol === 'file:';
-  if (offline) {
-    input.placeholder = '查找原理、动画、代码或工具';
-    const examples = document.querySelectorAll('.suggestions button');
-    examples[0].textContent = '死区动画';
-    examples[1].textContent = 'SVPWM 代码';
-    form.querySelector('button').textContent = '查找 →';
-    form.action = './guide/request.html';
-  }
   for (const button of document.querySelectorAll('.suggestions button')) {
     button.addEventListener('click', () => {
       input.value = button.textContent;
@@ -24,7 +15,6 @@
       input.focus();
       return;
     }
-    if (offline) return;
     try {
       sessionStorage.removeItem('motor.contextId');
       sessionStorage.removeItem('motor.contextTitle');

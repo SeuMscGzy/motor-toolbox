@@ -20,6 +20,7 @@
   }
   function showOverview(stage) {
     stage.open = false;
+    if (history.state?.motorStage) history.replaceState({...history.state,motorStage:null}, '');
     stage.querySelector('summary').focus({preventScroll:true});
     refresh();
     const anchor = document.getElementById(location.hash.slice(1));
@@ -32,6 +33,16 @@
       overview.scrollIntoView({block:'start'});
     }
   }
+  // A return from an article should restore the open chapter without
+  // appending a hash or an extra entry to the browser's history.
+  const returnStage = stages.find(stage => stage.id === history.state?.motorStage);
+  if (returnStage && !location.hash) returnStage.open = true;
+  map.addEventListener('click', event => {
+    const target=event.target.closest('.route-chapters a');
+    if (!target || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const active=target.closest('details[name="study-route"]');
+    if (active) history.replaceState({...history.state,motorStage:active.id}, '');
+  });
   for (const stage of stages) {
     resize.observe(stage.querySelector('.route-panel'));
     stage.addEventListener('toggle', () => {

@@ -98,23 +98,6 @@
 .ask-welcome h2 { font-size: clamp(26px, 2.15vw, 34px); letter-spacing: .005em; font-weight: 680; line-height: 1.4; margin: 7px 0 8px; }
 .ask-welcome p { font-size: 15px; color: var(--ask-quiet); }
 .ask-composer { flex-shrink: 0; position: relative; }
-#ask-latest {
-  display: inline-flex;
-  position: absolute;
-  bottom: calc(100% + 12px);
-  right: 12px;
-  align-items: center;
-  border: 1px solid #bccfc8;
-  background: #fff;
-  color: var(--ask-teal);
-  font-size: 14px;
-  font-weight: 600;
-  min-height: 40px;
-  padding: 5px 14px;
-  box-shadow: 0 3px 15px #112e3512;
-  border-radius: 20px;
-}
-#ask-latest:hover { background: #edf6f2; }
 .ask-form {
   padding: 17px 20px 14px;
   background: #fff;
@@ -317,3 +300,18 @@
 #ask-preview { color:var(--ask-teal); font-size:14px }
 #ask-output { margin:5px 0 0; max-height:138px; overflow:auto; line-height:1.55; color:#294754; background:#f1f6f6; white-space:pre-wrap; overflow-wrap:anywhere }
 #ask-draft .ask-dialog-actions {position:sticky;bottom:-1px;background:white;padding:10px 0}
+
+/* The linked question, discriminating evidence and retest belong together. */
+.ask-answer .ask-check{margin:1rem 0 1.15rem;padding:.9rem 0 .08rem;border-top:1px solid #d7e5e3;line-height:1.8;color:#254749}
+.ask-check h4{display:flex;align-items:baseline;gap:.75rem;margin:0 0 .42rem;line-height:1.7;font-size:1.02rem;letter-spacing:0}
+.ask-check h4 span,.ask-check-retest strong{color:#00685e;font-size:.92rem;white-space:nowrap;font-weight:650}
+.ask-check h4 a{color:#145950;text-decoration:underline;text-underline-offset:.22em;text-decoration-color:#a2c4bc;text-decoration-thickness:1px}
+.ask-check h4 a:hover,.ask-check h4 a:focus-visible{text-decoration-color:currentColor;color:#00463d}
+.ask-answer .ask-check p{font-size:1rem;margin:.4em 0;line-height:1.86;text-wrap:pretty}
+.ask-check-retest strong{margin-right:.65rem}
+.ask-answer .ask-check-retest{color:#435e61}
+
+.ask-answer .ask-drawing{
+  display:block;width:100%;max-width:840px;height:auto;aspect-ratio:auto 840 / 346;
+  background:#fff;margin:10px auto 14px;border-block:1px solid #dce6e4;
+}

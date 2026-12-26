@@ -29,10 +29,10 @@
 <article><h3>01 角度必须跟信号对齐</h3><p>导出同时间戳的原始信号与轴角。若只有转速，积分得到累计转数，先确认符号、掉点和滤波延迟。若轴角来自多速旋变，先确认传感器每圈电周期数、机械扇区和极对数，不把绕回的读数直接拿去插值。</p></article>
 <article><h3>02 只在单调、有效的角度段插值</h3><p>本例在同一段轴转动上，按等累计转数插值；等角采样必须能覆盖想保留的阶次，并考虑随转速变化的抗混叠。本页采用线性插值演示，振幅可能衰减，不适合校准。实测遇到停转、反转、掉帧应分段处理，不强行贯通。</p></article>
 <article><h3>03 给频率、阶次各做一次反证</h3><p>随轴转速的峰，在升速的时间 FFT 中被拉宽，在角度域收拢；固定 Hz 的成分通常反过来。跨过同一频率只说明相交，不能归因。用另一段速度、另一通道或独立角度基准复核，再决定查机械结构、采样链或桥臂。</p></article></div>
-<details class="or-formulas"><summary>实现口径：从 rpm 积分到等角网格</summary>
+<section class="lab-explanation or-formulas"><h3>如何从转速记录得到等角度采样点</h3>
 <p>设 <var>n</var>(<var>t</var>) 为机械转速（rpm，来自轴角或测速）；累计机械转数 <var>q</var>(<var>t</var>) = ∫₀ᵗ <var>n</var>(<var>τ</var>)/60 d<var>τ</var>。本台的 1 秒记录，两种工况都正好转 25 转，平均转速相同，但瞬时转速不同。</p>
 <p>用记录首尾累计转数的差 Q（转）定义步长 Δq = Q/N（转/点），其中 N 是等角样本点数。等角网格从起点开始，每隔 Δq 插值一次，最后一个网格点留在终点前。角度域 FFT 的第 k 个频点对应机械阶次 k/(NΔq) = k/Q（周期/转），所以本例频点相隔 0.04 阶，原时间 FFT 的频点相隔 1 Hz。增加插值点数可以加密等角网格。区分两个相近机械阶次仍需要足够的有效累计转数 Q。</p>
 <p>设 <var>k</var> 为随轴分量的机械阶次（每转周期数），<var>f</var><sub>c</sub> 为固定源的频率（Hz）。同一游标位置，前者的瞬时频率是 <var>k</var>·<var>n</var>/60，后者在机械阶次坐标上是 60<var>f</var><sub>c</sub>/<var>n</var>。同步机的电气阶次等于机械阶次除以极对数。本例两幅频谱都使用周期 Hann，单边峰值按窗权重归一化；不可与 RMS 直接比较。</p>
-</details><p><a href="../guide/implement.html#code-order-ramp">打开 C99 / Python 代码案例 →</a> · <a href="./order-spectrum.html">分析工具 · 导入自己的变速记录 →</a></p><p class="or-source">方法出处：<a href="https://www.mathworks.com/help/signal/ref/rpmordermap.html" target="_blank" rel="noopener noreferrer">MathWorks：按均匀相位重采样与阶次分析</a>。本页是整段单边峰值谱，不是该工具的局部 RMS 阶次图。示例不上传记录。</p>
-<nav aria-label="关联实验"><a href="../guide/harmonics.html#workflow">回到谐波定位流程 ↗</a><a href="./spectrum-exercises.html#order-drill">两个稳速点 → 频谱对照实验 ↗</a><a href="../lab/position-sensors.html#resolver-gain">角度来源 → 旋变增益失配 ↗</a></nav></section></main>
+</section><p><a href="../guide/implement.html#code-order-ramp">打开 C99 / Python 代码案例 →</a> · <a href="./order-spectrum.html">分析工具 · 导入自己的变速记录 →</a></p><p class="or-source">方法出处：<a href="https://www.mathworks.com/help/signal/ref/rpmordermap.html" target="_blank" rel="noopener noreferrer">MathWorks：按均匀相位重采样与阶次分析</a>。本页是整段单边峰值谱，不是该工具的局部 RMS 阶次图。示例不上传记录。</p>
+<p>若记录只含两个稳定转速，可对照<a href="./spectrum-exercises.html#order-drill">两个稳速点的频谱</a>。如果怀疑角度信号自身带有周期误差，可先检查<a href="../lab/position-sensors.html#resolver-gain">旋变的增益失配</a>，再核对<a href="../guide/harmonics.html#workflow">谐波与转速的关系</a>。</p></section></main>
 <footer class="or-footer"><div class="wrap">电机百宝箱 / 本机数据分析</div></footer></body></html>

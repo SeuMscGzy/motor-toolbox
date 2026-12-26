@@ -2,12 +2,10 @@
 /* Symptom index */
 .comparison-head{display:flex;gap:28px;justify-content:space-between;align-items:flex-end;margin-block:32px 24px}
 .comparison-head h1{margin:6px 0 9px;font-size:clamp(26px,2.3vw,34px);letter-spacing:-.03em}
-.back-link,.replay-list a,.tri-card-tools a,.tri-sources a,.foot a{font-size:14px;font-weight:600;text-decoration:none}
+.tri-card-tools a,.tri-sources a,.foot a{font-size:14px;font-weight:600;text-decoration:none}
 main a:hover,.foot a:hover{text-decoration:underline}
-.deck,.replay-list,.tri-hint,#tri-count,.tri-route-guide small,.tri-chart-note,.gallery-note,.protocol p{color:var(--muted)}
+.deck,.tri-hint,#tri-count,.tri-route-guide small,.tri-chart-note,.gallery-note,.protocol p{color:var(--muted)}
 .deck{font-size:16px;line-height:1.8}
-.replay-list{display:flex;gap:15px;font-size:14px;align-items:center;flex-shrink:0;margin-bottom:3px}
-.replay-list span{padding-right:16px;border-right:1px solid var(--line)}
 main button,#tri-search{border-radius:8px;padding:7px 15px;min-height:38px;font-size:14px;color:var(--ink);background:white;border:1px solid #bed1cf}
 main button{font-weight:620;transition:background-color .15s,border-color .15s}
 main button:disabled{cursor:default;opacity:.52}
@@ -93,11 +91,10 @@ main button[aria-pressed=true]:enabled{background:var(--green);border-color:var(
 .tri-chart-note{display:block;margin-top:6px;font-size:13px}
 .tri-card-tools{margin-top:14px;column-gap:20px}
 .tri-case-question{margin-left:auto}
-.tri-card-tools .tri-permalink{color:var(--muted);font-weight:500}
 .tri-sources{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:14px}
-.tri-sources>summary{color:var(--muted);width:fit-content}
+.tri-sources>h3{font-size:1rem;line-height:1.75;color:var(--ink);font-weight:600;margin:.1rem 0 .6rem}
 .tri-sources a{display:block;width:fit-content;margin:10px 0}
-.tri-sources a:hover,.tri-card-tools a:hover,.back-link:hover{text-decoration:underline}
+.tri-sources a:hover,.tri-card-tools a:hover{text-decoration:underline}
 .replay-gallery{padding-top:48px}
 .replay-gallery-head{display:grid;grid-template-columns:1.5fr 1fr;align-items:end;gap:40px;margin-bottom:24px}
 .replay-gallery-head h2{font-size:clamp(23px,3vw,34px);letter-spacing:-.04em;margin-top:12px}

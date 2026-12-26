@@ -22,9 +22,9 @@
     ['分析工具','如何分析三相电流不平衡？'],
     ['原理学习','SVPWM 怎么算两个有效矢量的作用时间？'],
     ['具体实施','在哪里查 STM32G4 的手册？'],
-    ['分析工具','减速时母线电压升高，如何确认是否有回馈？']
+    ['故障排查','减速时母线过压，怎么排查？']
   ];
-  const inLesson=[['原理','这部分的原理是什么？'],['动画','我想看动画。'],['复测','如何验证？']];
+  const inLesson=[['原理','这部分的原理是什么？'],['动画','我想看动画。'],['排查','怎么排查？']];
   function take(key) {
     try {
       const value=sessionStorage.getItem(key);
@@ -96,12 +96,11 @@
     }
     document.getElementById('agent-mascot').disabled=!!next;
     document.getElementById('agent-mascot').title=next?'':'换一组提问示例';
-    document.getElementById('agent-speech-text').textContent=next?'下一问将参考你正在阅读的专题，也可以随时取消关联。':intelligent()?'我能查原理、找动画、帮你算一算，也可以聊聊其他话题。':'输入术语或运行现象，查找已收录的文章和工具。';
+    document.getElementById('agent-speech-text').textContent=next?'下一问将参考你正在阅读的专题，也可以随时取消关联。':intelligent()?'可以问我原理，也可以说说调试时的异常。我会帮你找出该看哪些波形、怎样复测。':'输入术语或描述异常现象，我会查找对应的原理、排查依据和复测方法。';
   }
   function showTurns(has){
     $('workspace').classList.toggle('has-turns',has);
     $('welcome').hidden=has;$('examples').hidden=has;result.hidden=!has;
-    $('latest').hidden=true;
   }
   function topic(turn){
     if(!turn?.slug || !/^[a-z0-9-]+$/.test(turn.slug))return null;
@@ -217,6 +216,7 @@
       const a=card(link,!links.childElementCount);if(a)links.append(a);
     }
     box.append(head,node('p',turn.answer,'ask-answer-text'));
+    if(!temporary)window.appendMotorCheck?.(box,turn);
     if(turn.generated&&turn.evidence){
       const more=node('details','','ask-evidence');
       more.append(node('summary','查看站内依据'),node('p',turn.evidence));box.append(more);
@@ -245,7 +245,8 @@
     updateField();result.setAttribute('aria-busy','false');
   }
   function latest(){
-    result.scrollTop=result.scrollHeight;$('latest').hidden=true;
+    const row=result.lastElementChild;
+    if(row)result.scrollTop+=row.getBoundingClientRect().top-result.getBoundingClientRect().top;
   }
   function latestRelevant(){
     const valid=t=>t.slug && t.revision===revision;
@@ -279,7 +280,9 @@
     let pending,notice='';
     try{
       const prior=latestRelevant();
-      const find=q=>engine?.ask(q,context?.slug||'',context&&prior?.slug===context.slug?prior:null)||
+      const last=current.turns.at(-1);
+      const intake=last?.revision===revision&&last.links?.[0]?.url==='guide/diagnose.html#faq'?last:null;
+      const find=q=>engine?.ask(q,context?.slug||'',context?(prior?.slug===context.slug?prior:null):intake)||
         {matched:false,links:[],answer:'站内索引暂时不可用。'};
       const initial=find(question);
       if(lookup&&intelligent()&&!initial.matched&&!initial.links?.length){
@@ -325,7 +328,7 @@
       }
       if(seq!==sequence)return;
       const turn={question,revision,answer:answer.answer||'请试用其他关键词。',slug:answer.slug||'',links:answer.links||[],matched:!!answer.matched,
-        tool:answer.tool,generated:!!answer.generated,sources:answer.sources,evidence:answer.evidence};
+        troubleshooting:answer.troubleshooting,tool:answer.tool,generated:!!answer.generated,sources:answer.sources,evidence:answer.evidence};
       storeTurn(turn);paintHistory();showTurns(true);
       const article=render(turn);
       if(result.children.length>20)result.firstElementChild.remove();
@@ -355,8 +358,6 @@
   $('drop-context').onclick=()=>{paintContext(null);field.focus();};
   document.getElementById('agent-mascot').onclick=()=>{group=group===0?3:0;paintContext(null);};
   $('new').onclick=()=>select(fresh());
-  result.onscroll=()=>{$('latest').hidden=result.scrollHeight-result.scrollTop-result.clientHeight<72;};
-  $('latest').onclick=latest;
   $('manage').onclick=()=>{
     $('confirm').hidden=true;$('clear').hidden=false;
     $('clear').disabled=!threads.length&&!saved().length;

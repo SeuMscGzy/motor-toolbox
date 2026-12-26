@@ -5,7 +5,7 @@ const root=$('tri-cases'), tags=$('tri-categories'), search=$('tri-search'), sta
 const norm=v=>String(v).normalize('NFKC').toLowerCase().replaceAll('启动','起动').trim();
 const node=(type,text,cls)=>{const e=document.createElement(type);if(text)e.textContent=text;if(cls)e.className=cls;return e;};
 const cats=['全部',...new Set(data.map(c=>c.category))];
-const makeLink=({title,url},external=false)=>{const a=node('a',title+' ↗');a.href=url;if(external){a.target='_blank';a.rel='noopener noreferrer';}return a;};
+const makeLink=({title,url},external=false)=>{const a=node('a',title);a.href=url;if(external){a.target='_blank';a.rel='noopener noreferrer';}return a;};
 const format=v=>Number(v.toPrecision(6)).toLocaleString('zh-CN',{maximumSignificantDigits:6});
 let active=cats[0];
 const slugs=new Map();
@@ -140,17 +140,15 @@ const createCase=(c,i)=>{
  const body=node('div',null,'tri-body');
  const question=node('p',null,'tri-case-question');
  question.append(makeLink({title:'查阅原因、处理方法与复测步骤',url:'../guide/diagnose.html#qa-'+c.id}));
- const refs=node('details',null,'tri-sources');
- refs.append(node('summary','参考资料与相关页面'),...c.sources.map(l=>makeLink(l,true)),...c.related.map(l=>makeLink(l)));
- const deep=node('a','本案例链接 #' ,'tri-permalink');deep.href='#'+c.id;
+ const refs=node('section',null,'tri-sources');
+ refs.append(node('h3','参考资料'),...c.sources.map(l=>makeLink(l,true)));
  const tools=node('div',null,'tri-card-tools'), checklist=node('button','下载复盘工作单 ↓','tri-reveal');
- checklist.type='button';checklist.addEventListener('click',()=>exportChecklist(c));tools.append(checklist,deep);
+ checklist.type='button';checklist.addEventListener('click',()=>exportChecklist(c));tools.append(checklist);
  const demo=createDemo(c), sections=new Map();
  for(const [el,key] of [[demo,'demo'],[question,'evidence'],[refs,'sources'],[tools,'worksheet']]){
   el.id=c.id+'-'+key;sections.set(el.id,el);
  }
  checklist.setAttribute('aria-label','下载“'+c.title+'”复盘工作单');
- deep.setAttribute('aria-label','定位“'+c.title+'”案例');
  tools.append(question);body.append(demo,tools,refs);
  detail.append(summary,body);card.append(detail);return {card,detail,sections,keywords:searchable(c),name:norm(c.title),
    terms:(c.tags||[]).map(norm),clues:(c.clues||[]).map(s=>norm(s).split(' '))};

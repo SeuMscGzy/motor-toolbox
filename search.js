@@ -271,6 +271,21 @@
       sectionTerms.set(id,{title,terms});
     }
     const fullTitles=new Map(ids.map(id=>[compact(docs[id].title),docs[id].slug]));
+    const drawings=new Map();
+    for(const id of byType('section').filter(key=>key.includes(':drawing-'))){
+      for(const word of docs[id].keys)drawings.set(compact(word).replaceAll('的',''),id);
+    }
+    function drawingFor(text,previousSlug){
+      const suffix=/(?:示意图|原理图|结构图|电路图|接线图|时序图|流程图|框图|插图|配图|图示|图解|图)$/;
+      const request=text.replace(/^(?:那|这个|这篇|请问|请|能不能|能否|可以|我想|想|帮我|给我|有没有|有|打开|查看|找一下|看一下|看看|看下|看|来|一张|个|张|对应的|相关的|它的|的)+|(?:吗|呢|在哪|在哪里|在哪儿|看看|吧)$/g,'');
+      if(!suffix.test(request))return;
+      const short=request.replace(/图$/,'').replaceAll('的','');
+      if(drawings.has(short))return drawings.get(short);
+      const subject=request.replace(suffix,'').replaceAll('的','');
+      const id=subject?drawings.get(subject):sectionId(previousSlug,'drawing-'+previousSlug);
+      if(id&&docs[id])return id;
+    }
+    const caseTitles=new Map(faults.map(id=>[compact(docs[id].title),id]));
     const publishedTopics=new Map(additions.filter(a=>docs[a.id].kind==='topic').map(a=>[topicSlug(a.id),a.id]));
     const chipModel=k=>k.substring(7).replace(/-/g,'');
     const chips=new Map(manual.map(k=>[chipModel(k),k]));
@@ -393,7 +408,7 @@
       if(row.url!==demo?.url)links.push(...extra);
       return {slug,matched:true,answer:context,links};
     }
-    function ask(question,previousSlug='',previousTurn=null){
+    function lookup(question,previousSlug='',previousTurn=null){
       const q=norm(question).slice(0,500);
       const make=(slug,answer,paths,matched=true)=>({slug,matched,answer,
         links:paths.filter(([id])=>!!docs[id]).map(([id,label,frame])=>{
@@ -416,6 +431,20 @@
       const selected=explainSelection(q,previousSlug);
       if(selected)return selected;
       const terse=compact(q),cleaned=cleanQuery(q);
+      // A complete title takes precedence over accidental symptom words in it.
+      const drawing=drawingFor(terse,previousSlug);
+      if(drawing){
+        const {slug,summary}=docs[drawing];
+        return make(slug,summary,[[drawing,'原理图解'],[sectionId(slug,'lesson-demo'),'动画演示']]);
+      }
+      const exactCase=caseTitles.get(terse)||caseTitles.get(cleaned);
+      if(exactCase){
+        const row=docs[exactCase], topic=row.relatedTopic;
+        return make(topic,row.summary,[[exactCase,'现象与排查'],[sectionId(topic,'field-case'),'工况分析']]);
+      }
+      const titled=fullTitles.get(terse);
+      if(titled)return make(titled,bySlug(titled).summary,
+        [[sectionId(titled,'steps'),'原理小节'],[sectionId(titled,'lesson-demo'),'动画演示']]);
       const name=cleaned.replace(/^(?:公式|请看公式|推导一下公式|演示公式)/,'').replace(/(?:的物理意义|的公式|公式)$/,'');
       const namedEquation=equationIndex.get(name)||equationIndex.get(terse);
       if(namedEquation&&(!headingIndex.has(cleaned)||cleaned!==name)){
@@ -479,7 +508,7 @@
       const anim=/动画|演示|动图|交互|仿真/.test(q);
       const verify=/验证|复测|测量与复测|验收/.test(q);
       const formula=/公式|推导|怎么算|如何计算|计算方法|驻留时间|作用时间/.test(q);
-      const experiment=/工作台|工具|导入|画图|绘制|画出|怎么看|在哪|哪里看|绘图|测得|分析|查|看.*超调|csv|实测波形/.test(q);
+      const experiment=/工作台|工具|导入|画图|绘制|画出|画.{0,4}(?:波形|频谱|阶次谱)|怎么看|在哪|哪里看|绘图|测得|分析|查|看.*超调|csv|实测波形/.test(q);
       if(!code&&!anim&&!verify&&!formula&&!/工作台|工具|导入|材料|画图|绘制|csv|手册|介绍|原理|定义|测算|设计|什么是|是什么(?!原因|引起|导致|情况|问题|故障)/.test(q)){
         const key=faultFor(q);
         if(key){
@@ -639,11 +668,92 @@
         return make(slug,summary,[['verify:'+slug,'测量与复测'],near]);
       return make(slug,summary,[start,demo]);
     }
+    // The verified fault cue is separate from free-form output. Its only URL
+    // and all decision criteria come from the same reviewed FAQ as the lesson.
+    const hub='tool:diagnose-faq';
+    const intake=new Map((docs[hub]?.intake||[]).flatMap(group=>group.terms.map(s=>[s,group])));
+    const briefQuestion=s=>compact(s).replace(/^(?:请问|请|帮我看看|为什么|怎么排查|如何排查|如何处理|怎么处理)/,'')
+      .replace(/(?:怎么回事|怎么办|怎么查|如何查|怎么排查|如何排查|怎么处理|如何处理|怎么解决|是什么原因|什么原因|是什么问题|的原因|怎么判断|呢|啊)+$/,'');
+    const faultUrls=new Map(faults.map(id=>[docs[id].url,id]));
+    const fieldFollow=/^(?:那|再|然后|这个|它|这类问题|这种情况|具体|请|要|我该|应该|该|现场|实际|上机|的|如何|怎么|怎样|有哪些|有什么|常见|做|去|来|看|先|从哪|从哪里|一步步|有什么办法|给我|帮我)*(?:故障排查|排查|排故|排障|故障|故障案例|常见问题|查什么|检查|查|处理|解决|办|查原因|看哪些波形|看什么波形|看哪些量|测哪几个量|实操|操作|调试|调试技巧|复测|验证)(?:的|呢|一下|吗|啊|步骤|方法|建议|思路|流程|问题|办法|有哪些|怎么查|怎么判断|怎么排查)*$/u;
+    const checkWords=/故障|排障|排故|排查|怎么查|如何查|怎样查|怎么处理|怎么解决|先查什么|常见问题|查原因/;
+    const benchWords=/实操|调试技巧|调试步骤|现场验证|上机验证|实际怎么测|如何调试|怎么调试|怎么操作|实测方法|看哪些波形|看什么波形|看哪些量|测哪几个量/;
+    function ask(question,previousSlug='',previousTurn=null){
+      const q=norm(question).slice(0,500);
+      let short=compact(q);
+      // Only a complete title plus a short action may replace conversation context.
+      // For example, "故障保护" is part of a title, not a request to diagnose.
+      for(const [title,slug] of fullTitles){
+        if(!short.startsWith(title)||short.length===title.length)continue;
+        const suffix=short.slice(title.length);
+        if(suffix.length<=36&&fieldFollow.test(suffix)){
+          previousSlug=slug;previousTurn=null;short=suffix;break;
+        }
+      }
+      const follow=short.length<=36&&fieldFollow.test(short);
+      const bench=benchWords.test(short)||follow&&/调试|操作/.test(short);
+      const named=compact(q);
+      const targeted=!!drawingFor(named,previousSlug)||/^请解释(?:这段话|这个公式的物理意义)/.test(q)||[named,cleanQuery(q)].some(key=>
+        fullTitles.has(key)||methods.has(key)||headingIndex.has(key)||equationIndex.has(key));
+      const checking=follow||(!targeted&&checkWords.test(short));
+      const prev=bySlug(previousSlug);
+      const oldCase=previousTurn?.slug===previousSlug&&previousTurn?.troubleshooting?.id;
+      const prior=prev?.caseIds?.includes(oldCase)||docs[oldCase]?.relatedTopic===previousSlug?oldCase:'';
+      const link=(id,label)=>({title:docs[id].title,url:docs[id].url,label});
+      const topicFree=/^(?:请|帮我|我想|先|找一下|看看|查看|打开|查找|如何|怎么|怎样|做|进行|排查)*(?:电机|电机驱动|驱动器)?(?:故障|常见问题)(?:诊断|排查|分析|案例|手册|列表|问答|怎么查|怎么排查|如何排查|怎么办|有哪些|呢)*$/;
+      if((follow&&!prev)||(!follow&&topicFree.test(short))){
+        return {slug:'',matched:true,answer:docs[hub].summary,links:[link(hub,'故障排查')]};
+      }
+      if(!previousSlug&&previousTurn?.links?.[0]?.url===docs[hub]?.url&&previousTurn?.question){
+        const old=intake.get(briefQuestion(previousTurn.question));
+        const term=short.replace(/^(?:是|在|就是|发生在|出现在|只有|主要在)+|(?:的时候|出现的|发生的|报的|时|啊|呢|的)+$/g,'');
+        const index=old?.followups.findIndex(choices=>choices.includes(term));
+        if(index>=0)return ask(docs[old.cases[index]].title);
+      }
+      const group=intake.get(briefQuestion(short));
+      if(group)return {slug:'',matched:true,answer:group.answer,links:[link(hub,'故障排查'),
+        ...group.cases.map(id=>link(id,'对照工况'))]};
+      let entry=follow?{matched:true,slug:previousSlug,answer:prev.summary,links:[]}:
+        lookup(question,previousSlug,previousTurn);
+      if(!entry.matched||!entry.slug||!bySlug(entry.slug))return entry;
+      const first=entry.links[0]||{};
+      if(/(?:^|\/)(?:analysis\/|lab\/|guide\/(?:implement|note-))/.test(first.url)||
+         /手册|代码|资料|工具|已收录补充/.test(first.label||''))return entry;
+      const explicit=faultUrls.get(first.url);
+      const primary=bySlug(entry.slug);
+      if(!explicit&&!targeted&&!follow&&(checking||bench)&&!keepsTopic(q,previousSlug,previousTurn)
+          &&!faultFor(q)&&rank(q)[0].score<.40){
+        return {slug:'',matched:false,links:[],answer:'还不能把这个问题对应到可靠的站内案例。可以补充故障前后的转速、电流、报警信息或测量位置。'};
+      }
+      const clue=explicit||(follow?prior:!targeted&&faultFor(q));
+      const id=(clue && (explicit||primary.caseIds?.includes(clue)||docs[clue]?.relatedTopic===entry.slug))
+        ?clue:primary.caseIds?.[0];
+      const row=docs[id];
+      if(!row?.quickCheck||!row?.quickVerify)return entry;
+      const verify=/验证|复测|验收/.test(short);
+      const practice=sectionId(entry.slug,'bench-check');
+      const rec='verify:'+entry.slug;
+      const caseLink=link(id,'故障排查');
+      if(bench&&!targeted&&docs[practice]?.summary&&!explicit){
+        entry.answer=docs[practice].summary;
+        entry.links=[link(practice,'调试与核对'),...(docs[rec]?[link(rec,'测量与复测')]:[])];
+      }else if((checking||verify&&follow)&&!explicit&&
+               !/动画|演示|公式|原理|手册|代码|怎么测算|测算方法/.test(short)){
+        const alone=follow&&verify;
+        entry.answer=alone?(docs[practice]?.summary||row.summary):row.summary;
+        entry.links=alone&&docs[rec]?[link(rec,'测量与复测'),link(practice,'调试与核对')]:
+          [caseLink,...(docs[practice]?[link(practice,'调试与核对')]:[])];
+      }else if(verify&&!explicit&&first.url===docs[rec]?.url&&docs[practice]?.summary){
+        entry.answer=docs[practice].summary;
+      }
+      entry.troubleshooting={id,title:row.title,url:row.url,check:row.quickCheck,verify:row.quickVerify};
+      return entry;
+    }
     function suggest(turn){
       const q=norm(turn.question);
       const best=rank(q)[0];
       const slug=docs[publishedTopics.get(turn.slug)]?.slug || (bySlug(turn.slug)?turn.slug:(!navOnly(q)&&best?.score>=.55?best.slug:'unassigned'));
-      const hints={'现象与排查':'faq','测量与复测':'faq','分析工具':'faq','原厂资料':'manual','代码范例':'code','动画演示':'demo','公式与符号':'formula','原文公式':'formula','系列示例':'manual','原理小节':'principle'};
+      const hints={'故障排查':'faq','调试与核对':'principle','现象与排查':'faq','测量与复测':'faq','分析工具':'faq','原厂资料':'manual','代码范例':'code','动画演示':'demo','公式与符号':'formula','原文公式':'formula','系列示例':'manual','原理小节':'principle'};
       const first=turn.links?.[0];
       const hit=additions.find(a=>docs[a.id].url===first?.url);
       const kind=(hit&&docs[hit.id].kind)||hints[first?.label]||intent(q)||(slug==='unassigned'?'topic':'principle');

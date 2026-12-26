@@ -271,21 +271,7 @@
 <p><strong>用同一组电流复算。</strong>取真实直轴电流为 0 A、交轴电流为 10 A，在离线解算时给旋变正弦通道加入 +6% 增益误差。用完整的反正切公式计算，四对极电机配一速和三速旋变时，直轴读数的绝对峰值分别约为 1.163 A、0.388 A。两种情况下，电流矢量的模仍为 10 A。</p><p>将独立参考角与控制器采用的角度按时间对齐，分别对同一份相电流记录做 Park 变换。如果换用参考角后纹波大幅减小，说明坐标投影贡献了其中一部分。这个算例只改变投影角，闭环中的真实电流还可能随错误反馈而改变。</p>
 </details>
 <p class="hh-small">两段合成记录采用不同的稳态转速，可分别观察跟随电频率和跟随载频的谱线。各分量独立生成，未模拟电流与转矩之间的耦合。</p>
-<div class="hh-links" aria-label="相关知识模块">
-<a href="deadtime.html#visual-demo"><strong>死区与补偿</strong><span>回桥臂看脉冲怎样丢失 →</span></a>
-<a href="../lab/deadtime.html"><strong>桥臂死区实验</strong><span>比较二极管续流与开关时序 →</span></a>
-<a href="spectrum.html"><strong>频谱分析手册</strong><span>复核采样、窗函数和标定 →</span></a>
-<a href="foc.html"><strong>FOC 与坐标变换</strong><span>核对 αβ / dq 的方向约定 →</span></a>
-<a href="../analysis/spectrum-exercises.html#order-drill"><strong>两档转速 FFT：直接复算</strong><span>1500 / 2250 rpm 下 dq 6 阶从 600 移到 900 Hz，载频仍为 1600 Hz →</span></a>
-<a href="../analysis/fourier.html"><strong>傅里叶交互</strong><span>检查窗函数和泄漏，不把合成例当实测 →</span></a>
-<a href="../analysis/record-spectrum.html#workbench"><strong>导入自己的实录</strong><span>用 CSV 读取时间和谱线 →</span></a>
-<a href="../analysis/aliasing.html"><strong>采样与混叠</strong><span>识别被折回低频的载波 →</span></a>
-<a href="current-sensing.html"><strong>电流采样</strong><span>沿零点、量程和采样窗口核验 →</span></a>
-<a href="../lab/position-sensors.html"><strong>位置传感器原理实验</strong><span>拖动转子，看信号、解码和角误差 →</span></a>
-<a href="encoder-resolver.html"><strong>编码器与旋变</strong><span>核查角度链路、对齐和误差 →</span></a>
-<a href="fault-diagnosis.html"><strong>故障定位</strong><span>把线索转成可证伪的检查 →</span></a>
-<a href="hw-motor.html"><strong>电机本体</strong><span>回到极槽、绕组和磁路 →</span></a>
-</div>
+<p class="hh-small">若两次转速不同，先把谱峰频率除以各自的电气基波频率。比值稳定在五或七附近，再核对三相的旋向。若峰值始终停在相同的赫兹数，另查载波、外部激励和采样条件。</p>
 </section>
 <p class="hh-caption">检查位置误差时，可<a href="../lab/position-sensors.html#resolver-gain">给旋变 SIN 通道加入增益误差</a>，先记录角度残差的阶次，再用独立参考角复算电流。</p>
 <section class="hh-section hh-refs" aria-labelledby="ref-title">
@@ -299,5 +285,5 @@
 </ul>
 <p>图中波形由给定参数计算，适合比较频率、相位与幅值变化。判断具体设备的故障，需要结合实测记录和对应工况。图表与计算支持离线使用，查阅外部文献时需联网。</p>
 </section>
-</main><footer class="hh-footer"><div class="hh-shell"><a href="../index.html">电机百宝箱</a><a href="#main">返回本页顶部 ↑</a></div></footer></body>
+</main><footer class="hh-footer"><div class="hh-shell">电机百宝箱 · 谐波与阶次</div></footer></body>
 </html>

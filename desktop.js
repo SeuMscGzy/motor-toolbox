@@ -72,11 +72,11 @@
       const script = document.createElement('script');
       script.src = url('finder-data.js');
       script.onload = () => {
-        const sections={passage:'小节',frame:'工况',equation:'公式',method:'测算',timing:'原理',diagram:'动画'};
+        const sections={passage:'小节',frame:'工况',equation:'公式',method:'测算',timing:'原理',diagram:'动画',drawing:'图解'};
         const topics=new Map(window.motorFinder.filter(row=>row[0]==='topic'&&!row[6]).map(row=>[row[3],row[1]]));
         index = window.motorFinder.map(([type,title,path,slug,aliases,formula,section,clues]) => {
           if(Object.hasOwn(sections,section)){
-            const [key,...terms]=['method','timing','diagram'].includes(section)?aliases.split(' '):[aliases];
+            const [key,...terms]=['method','timing','diagram','drawing'].includes(section)?aliases.split(' '):[aliases];
             const parent=topics.get(key)||key;
             return {inline:true,title:normalize(title),parent:normalize(parent+key),section,path,
               terms:terms.map(normalize),
@@ -96,7 +96,7 @@
     return loading;
   }
   function analysisRoute(query) {
-    if(!/工具|工作台|导入|绘制|画图|画出|csv|哪里看|在哪看|实测波形/.test(query) ||
+    if(!/工具|工作台|导入|绘制|画图|画出|画.{0,4}(?:波形|频谱|阶次谱)|csv|哪里看|在哪看|实测波形/.test(query) ||
        /代码|程序|手册|示例|动画|原理|公式|推导|设计|谐波传动|谐波减速/.test(query))return '';
     if(/死区/.test(query))return 'analysis/index.html#deadtime-check';
     for(const [pattern,page] of [
@@ -109,20 +109,29 @@
     return '';
   }
   function find(raw) {
-    const intent = /动画|演示|动图/.test(raw) ? '动画' : /复测|测量与复测|验证/.test(raw) ? '复测' : /公式|推导/.test(raw) ? '公式' : '';
-    const tokens = raw.toLowerCase().replace(/测量与复测|复测|验证|动画|演示|动图|公式|推导|看一下|在哪[儿里]?|怎么走|有没有|想看|请问|打开|怎么|为什么|[?？。！]|一下/g,' ')
+    const practice=/(?:怎么|如何|怎样)?(?:实操|调试步骤|调试技巧|上机调试|现场调试)|怎么调试|如何调试|怎样调试/;
+    const intent = /动画|演示|动图/.test(raw) ? '动画' : practice.test(raw) ? '调试' : /复测|测量与复测|验证/.test(raw) ? '复测' : /公式|推导/.test(raw) ? '公式' : '';
+    const tokens = raw.toLowerCase().replace(practice,' ').replace(/测量与复测|复测|验证|动画|演示|动图|公式|推导|看一下|在哪[儿里]?|怎么走|有没有|想看|请问|打开|怎么|为什么|[?？。！]|一下/g,' ')
       .replace(/(手册|源码|代码|示例|范例|故障|原理|程序|[a-z0-9][a-z0-9._-]*)/gi,' $1 ').split(/[\s的]+/).map(normalize).filter(Boolean);
     if(!intent && !tokens.length) return [];
     const matches=[];
     const literal=normalize(raw).replace(/[?？。！]/g,'');
     const brief=literal.replace(/^(?:请问|我想看|打开|查找|请解释一下|请解释)/,'');
     const analysisDesk=!intent&&analysisRoute(brief);
+    const picture=brief.replace(/[《》「」,，！“”]/g,'').replace(/^(?:那|这个|这篇|请问|请|能不能|能否|可以|我想|想|帮我|给我|有没有|有|打开|查看|找一下|看一下|看看|看下|看|来|一张|个|张|对应的|相关的|它的|的)+|(?:吗|呢|在哪|在哪里|在哪儿|看看|吧)$/g,'');
+    const subject=picture.replace(/(?:示意图|原理图|结构图|电路图|接线图|时序图|流程图|框图|插图|配图|图示|图解|图)$/,'');
+    const drawing=picture!==subject?[subject,picture.replace(/图$/,'')].map(s=>s.replaceAll('的','')):[];
     for(const item of index) {
       if(analysisDesk&&item.path===analysisDesk){
         matches.push({row:[label[item.type],item.display,item.path],score:1e6});
         continue;
       }
       if(item.inline){
+        if(item.section==='drawing'){
+          if(item.title===literal || drawing.some(s=>item.terms.includes(s)))
+            matches.push({row:[item.badge,item.display,item.path],score:5e5});
+          continue;
+        }
         if(item.section==='timing'||item.section==='diagram'){
           if(item.path.includes('#sensor-')&&/tmcs\d|ina\d|芯片|手册|工作台|标定|零漂|零点|饱和|偏移|采样点|采样窗口|原码换算/.test(brief))continue;
           if(item.path.endsWith('#sensor-principles')&&/传感器.*(?:建立时间|响应时间)|采样建立时间/.test(brief))continue;
@@ -177,7 +186,7 @@
       }
       if (score<0) continue;
       const path = item.section ? item.path : intent==='动画' ? item.path+'#lesson-demo' : intent==='复测' ? 'guide/diagnose.html#verify-'+item.slug :
-        intent==='公式' ? item.path+'#formulas' : item.path;
+        intent==='公式' ? item.path+'#formulas' : intent==='调试' ? item.path+'#bench-check' : item.path;
       matches.push({row:[intent||label[item.type],item.display,path],score:exact?2e5:score+(item.type==='topic'?3:0)});
     }
     return matches.sort((a,b)=>b.score-a.score).slice(0,10).map(it=>it.row);
@@ -196,9 +205,7 @@
     status.textContent = !query ? '常用入口' : !index ? '正在载入站内索引…' :
       matches.length ? '最相关的结果' : '没有找到匹配项。可以换用故障现象、专题名或器件型号。';
     list.replaceChildren();
-    if(query && !matches.length && index) matches.push(location.protocol==='file:' ?
-      ['专题检索','按现象和别名深度检索','guide/request.html?q='+encodeURIComponent(query)] :
-      ['问百宝箱','把这个问题交给小箱','assistant.html']);
+    if(query && !matches.length && index) matches.push(['问百宝箱','把这个问题交给小箱','assistant.html']);
     matches.forEach(([kind,title,path],n)=>{
       const a=document.createElement('a'), badge=document.createElement('span');
       a.href=url(path);a.id='mt-result-'+n;a.setAttribute('role','option');a.tabIndex=-1;
@@ -320,11 +327,4 @@
   }
   const homeInput=document.querySelector('#home-ask');
   if(homeInput)suggestOnHome(homeInput);
-  if(location.protocol==='file:' && homeInput){
-    document.querySelector('.ask-quick').addEventListener('submit',e=>{
-      const query=document.querySelector('#home-ask').value.trim();
-      if(!query)return;
-      e.preventDefault();open(query);
-    });
-  }
 })();

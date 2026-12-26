@@ -22,16 +22,11 @@
 .module-learn .route-hero h1 { color:var(--route-ink); letter-spacing:0; margin:0 0 6px; font-size:2rem; }
 .module-learn .route-hero p:not(.eyebrow) { color:var(--route-muted); font-size:1rem; margin:0; }
 .module-learn .route-hero .module-start {
-  background:var(--route-green);
-  color:#fff;
-  border:0;
-  border-radius:8px;
-  min-height:40px;
-  padding:.5rem 1.15rem;
-  font-size:.94rem;
-  gap:.6rem;
+  display:inline;min-height:auto;margin:0 0 0 .55em;padding:0;
+  border:0;background:none;color:var(--route-green);font-size:inherit;font-weight:600;
+  text-underline-offset:.27em;text-decoration:underline;text-decoration-color:#97bdb2;white-space:nowrap
 }
-.module-learn .route-hero .module-start:hover { background:#005447; }
+.module-learn .route-hero .module-start:hover { background:none;color:#005447;text-decoration-color:currentColor; }
 .module-learn .module-outline { position:relative; margin-block:0 1.5rem; }
 .module-learn .route-heading { display:flex; justify-content:space-between; align-items:baseline; margin:0 0 12px; }
 .module-learn .route-heading h2 { font-size:1.19rem; font-weight:700; color:var(--route-ink); }
@@ -268,7 +263,7 @@
  .module-learn :is(.route-current-chart,.route-axis-view){max-width:260px;margin:auto}
 }
 
-/* The optional resources are listed once, under a single disclosure. */
+/* Reading resources follow the learning route in document order. */
 .module-learn .route-resource-links { display:flex; flex-wrap:wrap; gap:.65rem 2rem; list-style:none; margin:1.25rem 0; padding:0; }
 .module-learn .route-resource-links a { font-size:1rem; font-weight:650; text-decoration-thickness:1px; }
 .module-learn .route-resources .main-module-group { padding:1.1rem 0 0; margin:.9rem 0; border-top:1px solid var(--route-line); }

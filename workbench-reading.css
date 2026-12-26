@@ -340,3 +340,52 @@
   :root[data-workbench] :is(.or-kicker,.ps-kicker,.instrument-heading .kicker){letter-spacing:.08em}
   :root[data-workbench] .walk-ready :is(.walk-frame,.walk-catalog) summary:focus-visible{outline:2px solid #ffc176;outline-offset:3px}
 }
+
+/* Supporting analysis is part of the experiment, readable without opening a disclosure. */
+:root[data-workbench] .instrument-journey .instrument-method{
+  display:block;border:0;background:none;box-shadow:none;max-width:49rem;padding:0;margin:1.25rem 0 1.65rem;
+  grid-column:1/-1;text-align:left;break-inside:avoid
+}
+:root[data-workbench] .instrument-method h3{font:650 1.1rem/1.55 var(--mt-font);margin:0 0 .35rem}
+:root[data-workbench] .instrument-method :is(p,li){font-size:1.04rem;line-height:1.9;max-width:46rem;text-wrap:pretty}
+:root[data-workbench] .instrument-method p{margin:.55rem 0}
+:root[data-workbench] .instrument-journey p a{font-weight:600;text-decoration:underline;text-underline-offset:.18em}
+
+/* Keep an embedded lab's instructions next to its controls, regardless of host width. */
+@media screen and (min-width:760px) {
+  :root.experiment-embed .experiment-embed-bar{
+    margin:0 auto 1rem;padding:.25rem 0 .75rem;max-width:none;width:100%;border-color:#3d5966;
+  }
+  :root.experiment-embed .experiment-embed-bar>div{
+    width:100%;display:flex;align-items:baseline;justify-content:space-between;gap:1rem
+  }
+  :root.experiment-embed .experiment-embed-bar p{font-size:.84rem;color:#bfd2dc;margin:0}
+  :root.experiment-embed[data-workbench] body.instrument-page:not(:has(.csv-source)) .instrument-start[role=note]{
+    display:flex;flex-wrap:wrap;align-items:baseline;gap:.25rem 1rem;
+    padding:0;margin:0 0 1rem;background:none;box-shadow:none;border:0
+  }
+  :root.experiment-embed[data-workbench] .instrument-start[role=note] > :is(strong,p){
+    margin:0;line-height:1.75;font-size:.95rem;max-width:none;text-wrap:pretty
+  }
+  :root.experiment-embed[data-workbench] .instrument-start[role=note] > p{flex:1 1 370px}
+}
+
+/* These derivations are part of the reading sequence, without a disclosure. */
+:root[data-workbench] .lab-explanation {
+  display:block;max-width:49rem;margin-block:1.4rem;min-width:0;grid-column:1/-1;
+  scroll-margin-top:calc(var(--mt-height,70px) + 1.25rem);text-wrap:pretty;
+}
+:root[data-workbench] .lab-explanation h3{font:650 1.14rem/1.52 var(--mt-font);margin:0 0 .72rem;letter-spacing:0}
+:root[data-workbench] .lab-explanation :is(p,li){max-width:46rem;font-size:1.04rem;line-height:1.88;margin-block:.55rem}
+:root[data-workbench="guide-principles"] .lab-explanation{
+  border:0;border-radius:0;padding:0;background:none;box-shadow:none;color:#253f49
+}
+:root[data-workbench="guide-principles"] .lab-explanation h3{color:#0d343d}
+:root[data-workbench="lab-hardware-chain"] .lab-explanation,
+:root[data-workbench="lab-position-sensors"] .ps-map-story .lab-explanation{color:#d9e8e9}
+:root[data-workbench="lab-position-sensors"] .ps-map-story a{color:#8bead3;text-underline-offset:.22em}
+:root[data-workbench="lab-position-sensors"] .ps-section > .lab-explanation{color:#203b45}
+:root[data-workbench="lab-position-sensors"] .ps-section > .lab-explanation h3{color:#12373c}
+:root[data-workbench="lab-hardware-chain"] .lab-explanation h3,
+:root[data-workbench="lab-position-sensors"] .ps-map-story .lab-explanation h3,
+:root[data-workbench="analysis-order-ramp"] .lab-explanation h3{color:#e4f7f3}

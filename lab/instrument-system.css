@@ -116,3 +116,5 @@
 /* The limits page reorders panels on mobile. Keep guidance first, next steps last. */
 .instrument-page main>.instrument-start{order:-1}
 .instrument-page main>.instrument-journey{order:10}
+
+.instrument-note{font-size:1rem;font-weight:400;line-height:1.85;color:#d4e7e8;margin:1.1rem auto 1.5rem;max-width:48rem;text-wrap:pretty}

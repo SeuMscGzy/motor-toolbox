@@ -201,8 +201,6 @@
 .lesson-next a:hover{background:#d7e7d3}
 .lesson-layout .lesson-extra{border-top:1px solid #cdd6ca;margin:.8rem 0;padding:0 .1rem}
 .lesson-layout .lesson-extra>summary{cursor:pointer;color:#23503e;font-weight:680;padding:.75rem .12rem}
-.lesson-layout .lesson-appendix .lesson-extra{margin:.1rem 0 .3rem;padding-inline:.5rem}
-.lesson-layout .lesson-appendix[open]{padding-bottom:.25rem}
 .lesson-layout :is(a,summary):focus-visible{outline:2px solid #236654;outline-offset:3px}
 .lesson-scene svg{display:block;width:100%;background:#142339;border:1px solid #324d6e;border-radius:.65rem;font:700 16px system-ui,sans-serif}
 .lesson-scene [data-scene-step]{visibility:hidden;pointer-events:none}
@@ -273,12 +271,9 @@
 @media screen and (min-width:980px){
   .manual-layout.lesson-layout{max-width:75rem;padding-inline:2.25rem}
   .lesson-layout{--reading-width:44rem}
-  .lesson-layout main>:is(.crumb,.lesson-title,.lesson-principle,.lesson-trouble,.lesson-next,.lesson-appendix:not([open])){
+  .lesson-layout main>:is(.crumb,.lesson-title,.lesson-principle,.lesson-trouble,.lesson-next){
     max-width:var(--reading-width);margin-inline:auto
   }
-  .lesson-layout main>.lesson-appendix[open]{border-color:transparent}
-  .lesson-layout main>.lesson-appendix[open]>summary{max-width:var(--reading-width);margin-inline:auto;border-top:1px solid #cdd6ca}
-  .lesson-layout .lesson-appendix>.lesson-extra>summary,.lesson-layout .lesson-appendix .weave-steps,.lesson-layout .lesson-appendix :is(#check,#io,#limits,#references){max-width:var(--reading-width);margin-inline:auto}
   .lesson-layout .lesson-prose p,.lesson-layout .lesson-trouble p{line-height:1.87}
   .lesson-layout .principle-equation .formula-display{min-height:0;padding:.2rem 0 .45rem}
   .lesson-layout .lesson-title h1{font-size:2.5rem;letter-spacing:-.035em}
@@ -298,7 +293,6 @@
   .comparing-readings .demo-inspector .demo-meter-top{gap:.4rem;padding-block:.32rem;align-items:start}
   .demo-inspector .demo-meter output{font-size:.95rem}
   .demo-inspector .demo-note{margin-top:.55rem;line-height:1.65}
-  .lesson-layout .lesson-appendix[open] .code pre{max-height:32rem}
   .module-body{max-width:68rem}
   .module-body .manual-hero{padding:1.55rem 2rem;margin-bottom:1.5rem}
   .module-body .manual-hero h1{font-size:2.55rem;margin-bottom:.55rem}
@@ -383,27 +377,6 @@
   letter-spacing:-.01em;
   text-wrap: balance;
 }
-.lesson-jumps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .15rem 1.45rem;
-  max-width: var(--reading-width);
-  margin:0 auto 1.45rem;
-  padding:.14rem 0 .56rem;
-  border-bottom:1px solid var(--read-line);
-}
-.lesson-jumps a {
-  display:inline-flex;
-  align-items:center;
-  gap:.36rem;
-  min-height:40px;
-  color:var(--read-green);
-  font-size:.94rem;
-  font-weight:560;
-  text-decoration:none;
-}
-.lesson-jumps a::after { content:'↓'; font-size:.84em; }
-.lesson-jumps a:hover { color:#004b43; text-decoration:underline; text-underline-offset:.25em; }
 .lesson-layout :is(#steps,#measurement,#contrast,#lesson-demo,#diagnosis) { scroll-margin-top: 5.55rem; }
 .lesson-layout .lesson-prose p,
 .lesson-layout .lesson-contrast p,
@@ -530,7 +503,6 @@
 .lesson-layout .lesson-next a>span:last-child { font-size:1.2rem; color:var(--read-green); }
 .lesson-layout .lesson-extra>summary { color:#245852; padding-block:13px; font-size:.97rem; }
 .lesson-layout .lesson-extra>summary:hover { color:var(--read-green); }
-.lesson-layout .lesson-appendix { margin-top:17px; border-color:var(--read-line); }
 .reading-progress {height:3px;position:fixed;inset:0 0 auto;z-index:200;pointer-events:none;transform-origin:left;background:#13826e}
 .reviewed-supplements {max-width:var(--reading-width);margin:1.2rem auto}
 .reviewed-supplements a{display:block;padding:7px 0;color:#006956;text-decoration:underline;text-underline-offset:.2em}
@@ -545,7 +517,6 @@
  .lesson-layout .crumb{display:flex;align-items:center;justify-content:space-between;gap:18px}
  .lesson-layout .lesson-place{font:500 .84rem/1.5 var(--mt-font);color:#52726d;letter-spacing:.045em;font-variant-numeric:tabular-nums}
  .lesson-layout .lesson-title h1{font-size:clamp(30px,2.65vw,37px);letter-spacing:-.022em;line-height:1.43}
- .lesson-layout main>.lesson-jumps{margin-bottom:1.6rem}
  .lesson-layout .lesson-prose{counter-reset:chapter-heading}
  .lesson-layout .lesson-prose h3{position:relative;counter-increment:chapter-heading;color:#103c40;margin-block:2.4rem .8rem;font-size:1.4rem;letter-spacing:.005em}
  .lesson-layout .lesson-prose p,.lesson-layout .lesson-contrast p,.lesson-layout .lesson-trouble p{font-size:clamp(17px,1.24vw,18px);line-height:1.96;color:#233b42;letter-spacing:.012em}
@@ -566,7 +537,6 @@
  .lesson-layout .lesson-next a>span:first-child{color:#a0e2d3;border-color:#58847f}
  .lesson-layout .lesson-next a>span:last-child{color:#9ceade}
  .lesson-layout .lesson-next a:hover{background:#10524e}
- .lesson-layout .lesson-appendix>summary{font-size:.94rem}
  .lesson-layout .topic-demo{background:linear-gradient(125deg,#0e2b39,#10363e);border:1px solid #2b4852;border-radius:16px;box-shadow:0 10px 22px #0f323418}
  .lesson-layout .topic-demo :is(.lesson-park,.lesson-scene) svg{
    font-family:var(--mt-font);font-weight:560;font-variant-numeric:tabular-nums;
@@ -621,7 +591,7 @@
  }
  .manual-layout.lesson-layout{padding-block:2.15rem 5rem}
  .lesson-layout .lesson-heading{
-  display:grid;grid-template-columns:minmax(0,1fr) 14rem;grid-template-rows:auto 1fr auto;
+  display:grid;grid-template-columns:minmax(0,1fr) 14rem;grid-template-rows:auto 1fr;
   max-width:var(--reading-width);align-items:center;column-gap:1rem;
   margin:0 auto 1.72rem;padding:0 0 1.12rem;border-bottom:1px solid #bed3cd;
   position:relative
@@ -636,10 +606,7 @@
  .lesson-layout .lesson-heading .lesson-title h1{font-size:2.13rem;line-height:1.4;font-weight:720;letter-spacing:-.026em;color:#102f36}
  .lesson-layout .medium-title .lesson-title h1{font-size:1.92rem}
  .lesson-layout .long-title .lesson-title h1{font-size:1.77rem}
- .lesson-heading .lesson-jumps{min-height:34px;grid-column:1;margin:0;padding:0;border:0;align-items:center;gap:1.5rem}
- .lesson-heading .lesson-jumps a{font-size:.9rem;min-height:34px;letter-spacing:.015em}
- .lesson-heading .lesson-jumps a::after{font-family:var(--mt-mono);color:#317c6e;line-height:1}
- .chapter-plate{grid-column:2;grid-row:1/4;position:relative;isolation:isolate;pointer-events:none;align-self:center}
+ .chapter-plate{grid-column:2;grid-row:1/3;position:relative;isolation:isolate;pointer-events:none;align-self:center}
  .chapter-plate::before{position:absolute;inset:-10px -12px;z-index:-1;content:"";background:radial-gradient(#41675630 .9px,transparent 1px) center/12px 12px;mask-image:radial-gradient(ellipse,#000 5%,transparent 76%)}
  .lesson-layout .chapter-plate svg{display:block;width:100%;height:auto;background:none;border:0;font:600 1rem var(--mt-font);font-variant-numeric:tabular-nums;overflow:visible}
  .lesson-layout .chapter-plate svg text{font-family:var(--mt-font);letter-spacing:.01em}
@@ -655,7 +622,7 @@
  }
  .lesson-layout :where(.lesson-prose,.lesson-contrast,.lesson-trouble) .lesson-symbol:has(sub){font-family:"Cambria Math",Cambria,Georgia,serif;color:#123d49;font-size:1.065em}
  .lesson-layout .lesson-symbol :is(sub,sup){font-size:72%;line-height:0}
- .lesson-layout .lesson-prose, .lesson-layout .lesson-appendix{counter-reset:eq-index}
+ .lesson-layout .lesson-prose{counter-reset:eq-index}
  .lesson-layout .principle-equation{
   counter-increment:eq-index;border:1px solid #d4e5de;border-radius:9px;
   background:linear-gradient(118deg,#f2f8f5,#f6f9f6);
@@ -680,7 +647,6 @@
   line-height:1.82;color:#304e55;text-wrap:pretty;font-size:1.02rem;margin-top:.62rem
  }
  .lesson-layout #visual-demo #weave-title{border-left:2px solid #b67545;padding-left:.95rem;margin-top:.75rem;margin-bottom:1.3rem;color:#173f42}
- .lesson-layout .lesson-appendix #references h2{margin:1rem 0 1.25rem}
  .lesson-layout #references .reading-guides{list-style:none;margin:0;padding:0}
  .lesson-layout #references .reading-guides li{padding-left:1.15rem;border-left:2px solid #7cb4a5;margin:1.3rem 0}
  .lesson-layout #references .reading-guides a{font-size:1.04rem;color:#00675d;font-weight:630;text-decoration:none}
@@ -703,7 +669,6 @@
 }
 @media print {
  .lesson-heading .chapter-plate{max-width:230px;margin:0 auto}
- .lesson-heading .lesson-jumps{display:none}
 }
 
 .lesson-layout .lesson-prose .reading-anchor{scroll-margin-top:calc(var(--mt-height) + 26px)}
@@ -718,12 +683,6 @@
 .lesson-layout .lesson-trouble .field-example h3{margin:0 0 .62rem;font-size:1.15rem;line-height:1.64;text-wrap:pretty}
 .lesson-layout .lesson-trouble .field-example p{margin-bottom:0;text-wrap:pretty}
 .lesson-layout .lesson-trouble .field-example p+p{margin-top:.9em}
-.lesson-layout .lesson-field-links{display:block;padding:.25rem .5rem 1rem;text-align:left}
-.lesson-layout .lesson-field-links h3{margin:.45rem 0 .35rem;color:var(--mt-ink);font-size:16px;line-height:1.65}
-.lesson-layout .lesson-field-links ul{padding-left:1.2em;margin:0}
-.lesson-layout .lesson-field-links li{margin:.27em 0;color:#77958e;line-height:1.64}
-.lesson-layout .lesson-field-links a{color:var(--mt-accent);font-size:15.5px;text-decoration:none;text-underline-offset:.25em}
-.lesson-layout .lesson-field-links a:hover{text-decoration:underline}
 
 .lesson-layout .lesson-trouble .field-example:target{
   margin-inline:-1.3rem;padding:1.15rem 1.3rem 1.3rem;
@@ -733,3 +692,132 @@
 .lesson-layout .field-example[tabindex="-1"]:focus{outline:none}
 @media(max-width:880px){.lesson-layout .lesson-trouble .field-example:target{margin-inline:0}}
 @media print{.lesson-layout .lesson-trouble .field-example:target{margin-inline:0;box-shadow:none;background:transparent;padding-inline:0}}
+
+/* Practical checks and worked examples share the main reading measure.
+   Only the instruments and dimensioned drawings need the full desktop width. */
+.lesson-layout main :is(#bench-check,#check,#technical-detail,#io,#limits,#code,#knowledge-links,#references,.extension-bridge,[data-lesson-destinations],#further-lab>h2){
+  max-width:var(--reading-width);margin-inline:auto;scroll-margin-top:calc(var(--mt-height) + 26px);
+}
+.lesson-layout main :is(#bench-check,#check,#technical-detail,#io,#limits,#knowledge-links,#references,#further-lab>h2){
+  padding:1.65rem 0 0;margin-block:2.55rem 1.1rem;border:0;border-top:1px solid #c5dad3;
+  border-radius:0;box-shadow:none;background:none;color:var(--read-ink)
+}
+.lesson-layout #further-lab{scroll-margin-top:calc(var(--mt-height) + 26px)}
+.lesson-layout :is(#bench-check,#check,#technical-detail,#io,#limits,#knowledge-links,#references)>h2,
+.lesson-layout main #further-lab>h2{
+  display:block;letter-spacing:-.014em;color:#113c43;font:700 1.48rem/1.48 var(--mt-font);
+  border-bottom:none;margin-bottom:1rem;text-wrap:pretty
+}
+.lesson-layout :is(#bench-check,#check,#technical-detail,#io,#limits,#knowledge-links,#references)>h2{
+  padding:0;border:0;margin-top:0
+}
+.lesson-layout :is(#bench-check,#check,#technical-detail,#io,#limits,#knowledge-links,#references)>h2::before{display:none}
+.lesson-layout #bench-check .reading-kicker,.lesson-layout #further-lab .weave-kicker{
+  display:flex;align-items:center;gap:.6em;color:#007464;font:650 .87rem/1.6 var(--mt-font);letter-spacing:.04em;margin:0 0 .4rem
+}
+.lesson-layout #bench-check .reading-kicker::before,.lesson-layout #further-lab .weave-kicker::before{
+  content:"";height:2px;width:1.15rem;background:currentColor
+}
+.lesson-layout :is(#bench-check,#check,#technical-detail,#knowledge-links,.extension-bridge)>p,
+.lesson-layout #check li p,.lesson-layout #technical-detail .procedure p{
+  font:400 1.08rem/1.96 var(--mt-font);letter-spacing:.013em;color:#223d43;
+  line-break:strict;text-wrap:pretty;overflow-wrap:anywhere;margin:.54rem 0 .94rem;max-width:none
+}
+.lesson-layout #check .lesson-field-links ul,.lesson-layout #technical-detail ol{
+  padding:0;margin:0;border:0;list-style:none
+}
+.lesson-layout #check li,.lesson-layout #technical-detail .procedure>li{padding:0;border:0;position:relative;list-style:none;margin:1.72rem 0 0}
+.lesson-layout #check li:first-child{margin-top:1rem}
+.lesson-layout #check li h4,.lesson-layout #technical-detail h3,.lesson-layout .extension-bridge h3{
+  font:660 1.2rem/1.58 var(--mt-font);letter-spacing:-.01em;color:#153e42;margin:0 0 .46rem;text-wrap:balance
+}
+.lesson-layout #technical-detail .procedure>li::before{
+  left:-2.35rem;top:.25rem;color:#307469;font:500 .83rem/1.65 var(--mt-mono)
+}
+.lesson-layout #check h4 a,.lesson-layout #check .record-index a,
+.lesson-layout :is(#code,#knowledge-links,.extension-bridge,[data-lesson-destinations]) a{
+  color:#006b5e;font-weight:600;text-decoration:underline;text-decoration-color:#9acac0;text-decoration-thickness:1px;text-underline-offset:.25em
+}
+.lesson-layout :is(#code,#check,#knowledge-links,.extension-bridge,[data-lesson-destinations]) a:hover{color:#00483f;text-decoration-color:currentColor}
+.lesson-layout #check li .bench-retest{margin-top:-.42rem;font-size:1rem;line-height:1.8;color:#3b555b}
+.lesson-layout #check .bench-retest strong,.lesson-layout .weave-conclusion strong{
+  margin-right:.6em;color:#006c60;font-size:.94em;letter-spacing:.03em;font-weight:650
+}
+.lesson-layout #check p.record-index,.lesson-layout #code{font:500 .95rem/1.8 var(--mt-font);margin-block:1.24rem;color:#46666a}
+.lesson-layout #technical-detail .procedure>li p:last-child{margin-bottom:0}
+.lesson-layout #technical-detail .model-conditions{font-size:1.04rem;color:#39585c}
+.lesson-layout #io .io{
+  display:grid;grid-template-columns:minmax(8rem,27%) minmax(0,1fr);padding:0;margin:0;border:0;
+  border-top:1px solid #d7e3df;border-radius:0;background:none
+}
+.lesson-layout #io .io :is(dt,dd){
+  display:block;padding:.82rem 1rem .82rem 0;margin:0;background:none;border:0;border-bottom:1px solid #d7e3df;
+  color:#24444d;font-size:1rem;line-height:1.82;overflow-wrap:anywhere
+}
+.lesson-layout #io .io dt{font-weight:650;color:#15524d}
+.lesson-layout #io .io dd{padding-right:0}
+.lesson-layout #io .io p,.lesson-layout #limits li p{margin:0;padding:0;color:#28464a;font:400 1.02rem/1.86 var(--mt-font)}
+.lesson-layout #limits ul{padding-inline-start:1.18rem}
+.lesson-layout #limits li{margin:.55rem 0}
+.lesson-layout #limits li::marker{color:var(--read-copper)}
+.lesson-layout #knowledge-links .topic-boundaries{margin:.36rem 0;padding:0;list-style:none}
+.lesson-layout #knowledge-links .topic-boundaries li{line-height:2;font-size:1.025rem;margin:.35rem 0;color:#173536}
+.lesson-layout #knowledge-links>p{margin:0;font-size:.95rem}
+.lesson-layout #knowledge-links :is(p,li) a{font-weight:500}
+.lesson-layout #knowledge-links li span{color:#72908a}
+.lesson-layout .extension-bridge{padding:1rem 0 0}
+.lesson-layout .extension-bridge h3{font-size:1.11rem}
+.lesson-layout .extension-bridge p{font-size:1rem}
+.lesson-layout #references :is(.other-references,.reading-guides){padding:0;margin:0;list-style:none}
+.lesson-layout #references :is(.other-references,.reading-guides) li{display:block;position:relative;padding:0 0 0 2.35rem;
+  border:0;line-height:1.65;margin:0 0 1.08rem;counter-increment:source;break-inside:avoid}
+.lesson-layout #references{counter-reset:source}
+.lesson-layout #references li::before{position:absolute;left:0;top:.18rem;content:"[" counter(source) "]";color:#48746f;font:500 .86rem/1.6 var(--mt-mono)}
+.lesson-layout #references :is(.other-references,.reading-guides) a{color:#006b5e;text-decoration:none;font:600 1rem/1.65 var(--mt-font);overflow-wrap:anywhere}
+.lesson-layout #references li a:hover{text-decoration:underline}
+.lesson-layout #references :is(.other-references,.reading-guides) p{margin:.12rem 0 0;color:#456169;font:400 .96rem/1.78 var(--mt-font)}
+.lesson-layout [data-lesson-destinations]{display:flex;gap:.48em 1.3rem;flex-wrap:wrap}
+.lesson-layout #further-lab .weave-deeper{background:transparent;margin:1.8rem auto 2rem;border:0;padding:0}
+.lesson-layout #further-lab .weave-deeper>:is(h4,.weave-kicker,.weave-prompt,.weave-action,.weave-conclusion){
+  max-width:var(--reading-width);margin-inline:auto;scroll-margin-top:calc(var(--mt-height) + 26px)
+}
+.lesson-layout #further-lab .weave-deeper .weave-prompt{background:none;border:0;padding:0}
+.lesson-layout #further-lab .weave-deeper .weave-prompt > span:first-child{display:none}
+.lesson-layout #further-lab .weave-deeper :is(.weave-action,.weave-conclusion,.weave-prompt p){
+  font:400 1.04rem/1.86 var(--mt-font);color:#254047;text-wrap:pretty
+}
+.lesson-layout #further-lab .weave-deeper :is(.weave-action,.weave-conclusion){margin-block:.72rem 1.1rem}
+.lesson-layout #further-lab .weave-deeper h4{font-size:1.23rem;margin-bottom:.68rem}
+.lesson-layout #further-lab [data-weave-slot]{min-height:max(470px,min(850px,85vh));background:#eff6f3;border-radius:10px}
+@media (max-width:900px){.lesson-layout #technical-detail .procedure>li::before{display:none}}
+@media print{.lesson-layout #technical-detail .procedure>li::before{display:none}.lesson-layout #further-lab [data-weave-slot]{display:none}}
+
+/* A drawing belongs to the paragraph that states its assumptions. */
+.lesson-layout .lesson-prose .engineering-figure {
+  scroll-margin-top:calc(var(--mt-height,70px) + 24px);
+  width:100%;max-width:52.5rem;break-inside:avoid;margin:1.6rem auto 2rem;
+  padding:.62rem 0 0;border-top:1px solid #cfdfdd
+}
+.lesson-layout .lesson-prose .engineering-figure svg {
+  display:block;width:100%;height:auto;background:#fff;border:0;overflow:visible
+}
+.lesson-layout .engineering-figure svg text{font-family:var(--mt-font);font-variant-numeric:tabular-nums;letter-spacing:normal}
+.lesson-layout .lesson-prose .engineering-figure figcaption{
+  border-top:1px solid #dae5e3;padding:.85rem 0 .1rem;
+  font:400 .99rem/1.8 var(--mt-font);letter-spacing:.012em;color:#3f5b61;text-align:left
+}
+.lesson-layout .engineering-figure figcaption strong{
+  display:block;margin:0 0 .2rem;color:#114d47;font-size:1.04rem;font-weight:650
+}
+@media print{.lesson-layout .engineering-figure{print-color-adjust:exact}}
+
+.lesson-layout #further-lab .experiment-reading{
+  max-width:var(--reading-width);margin:1.4rem auto .5rem;padding:1.1rem 0 0;border-top:1px solid var(--mt-border,#d7e2df)
+}
+.lesson-layout #further-lab .experiment-reading>h4{
+  margin:0 0 .6rem;font:650 1.1rem/1.65 var(--mt-font);color:inherit
+}
+.lesson-layout #further-lab .experiment-reading>p{font-size:1.035rem;line-height:1.9;margin:.65rem 0;text-wrap:pretty}
+
+.lesson-layout :where(.weave-step,#limits,#io,.lesson-practice,.lesson-field-links) .lesson-symbol:has(sub){font-family:"Cambria Math",Cambria,Georgia,serif;color:#123d49;letter-spacing:0}
+.lesson-layout code.lesson-ident{font: .92em/1.6 Consolas,monospace;overflow-wrap:anywhere;color:#205666;background:transparent;padding:0}

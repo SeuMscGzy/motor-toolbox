@@ -221,11 +221,11 @@
     return stored;
   };
   const headings=[];
-  for(const node of qa('.lesson-prose h3, .weave-step[id], [data-knowledge][id],#sampling-map,#sensor-lab,#harmonic-lab,#contrast,#lesson-demo,#diagnosis,#field-case,#technical-detail,article h2',main)){
+  for(const node of qa('.lesson-prose h3, .weave-step[id], [data-knowledge][id],#sampling-map,#sensor-lab,#harmonic-lab,#bench-check,#contrast,#lesson-demo,#diagnosis,#field-case,#check,#further-lab,#technical-detail,#io,#limits,#knowledge-links,#references,article h2',main)){
     if(node.closest('#harmonic-lab,#sensor-lab')&&!node.matches('#harmonic-lab,#sensor-lab'))continue;
     if(node.closest('[data-knowledge]')!==node&&node.closest('[data-knowledge]'))continue;
     if(!node.id)node.id='read-'+(headings.length+1);
-    const label=node.id==='sensor-lab'?'传感器与锁存时刻动画':node.id==='harmonic-lab'?'谐波成因与阶次动画':node.id==='sampling-map'?'PWM 采样时序图':node.id==='contrast'?'工况对照':node.id==='lesson-demo'?(q('#harmonic-lab',main)?'频谱泄漏动画':q('#sensor-lab',main)?'零点与量程动画':'动画验证'):node.id==='diagnosis'?'工况分析':node.id==='technical-detail'?'补充推导':(q('h3,h2,summary',node)||node).textContent.trim();
+    const label=node.id==='sensor-lab'?'传感器与锁存时刻动画':node.id==='harmonic-lab'?'谐波成因与阶次动画':node.id==='sampling-map'?'PWM 采样时序图':node.id==='contrast'?'工况对照':node.id==='lesson-demo'?(q('#harmonic-lab',main)?'频谱泄漏动画':q('#sensor-lab',main)?'零点与量程动画':'动画验证'):node.id==='bench-check'?'调试方法 · '+q('h2',node).textContent.trim():(q('h3,h2,summary',node)||node).textContent.trim();
     if(label)headings.push({node,label});
   }
   if(!headings.length)headings.push({node:main,label:title});
@@ -250,7 +250,7 @@
   }
   display();
   menu.append(head,records,feedback);
-  if(location.protocol!=='file:')menu.append(el('p','选中正文或点击公式，即可向小箱提问。','read-hint'));
+  menu.append(el('p','选中正文或点击公式，即可向小箱提问。','read-hint'));
   const body=el('nav');body.setAttribute('aria-label','跳到本篇小节');
   menu.append(body);
   const chapterAnchor=node=>node?.matches(':is(#measurement,#pwm-sampling,#sensor-principles,#sensor-response,#harmonic-origins) > h3:first-child')?node.parentElement.id:(node?.id||'');
@@ -264,7 +264,8 @@
     a.href=sectionURL.search===location.search?'#'+anchor:sectionURL.href;
     if(node.matches('.lesson-prose h3'))a.dataset.order=String(++sectionCount).padStart(2,'0');
     if(node.matches('#sampling-map,#sensor-lab')||(node.id==='contrast'&&!q('#sampling-map,#sensor-lab',main)))body.append(el('div','算例与动画','read-group'));
-    if(node.id==='technical-detail')body.append(el('div','附录','read-group'));
+    if(node.id==='diagnosis')body.append(el('div','现场问题','read-group'));
+    if(node.id==='technical-detail')body.append(el('div','推导与资料','read-group'));
     if(node.classList.contains('weave-step')||node.id==='field-case')a.className='read-sub';
     a.onclick=ev=>{
       if(ev.button!==0||ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.altKey)return;
@@ -276,6 +277,17 @@
       node.setAttribute('tabindex','-1');node.focus({preventScroll:true});
     };
     body.append(a);
+  }
+  // Alternate destinations belong to the directory. All explanatory text stays in the article.
+  const destinations=q('[data-lesson-destinations]',main);
+  if(destinations){
+    const seen=new Set([q('a[rel="next"]',main)?.href]);
+    const links=qa('a[href]',destinations).filter(a=>{
+      if(seen.has(a.href))return false;
+      seen.add(a.href);return true;
+    });
+    if(links.length)body.append(el('div','站内关联','read-group'),...links);
+    destinations.remove();
   }
   const panel=button('本篇目录',()=>{
     const active=memoryPoint();

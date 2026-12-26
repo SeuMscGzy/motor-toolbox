@@ -1,6 +1,5 @@
 'use strict';
-// References to a specific experiment or appendix still open that item.
-// Nothing expands during ordinary, top-to-bottom reading.
+// Direct links to optional calculator inputs still open their native controls.
 function revealReference() {
   if (!location.hash) return;
   let name;

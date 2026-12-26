@@ -31,12 +31,6 @@
     <h2>最近对话</h2>
     <div id="ask-history" class="ask-history"></div>
     <div class="ask-utilities">
-      <a href="./guide/request.html">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>专题检索
-      </a>
-      <a href="./collaboration.html">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="5" rx="1"/><path d="M12 8v4H5v4m7-4h7v4"/><rect x="2" y="16" width="6" height="5" rx="1"/><rect x="16" y="16" width="6" height="5" rx="1"/></svg>协作流程
-      </a>
       <button type="button" id="ask-manage" aria-haspopup="dialog">
         <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14a8 3 0 0 0 16 0V5M4 12a8 3 0 0 0 16 0"/></svg>对话记录<span id="ask-memory-state"></span>
       </button>
@@ -52,7 +46,6 @@
     </div>
     <section id="ask-result" class="ask-result" aria-label="问答记录" role="log" tabindex="0" hidden></section>
     <section id="ask-composer" class="ask-composer" aria-label="提问">
-      <button id="ask-latest" type="button" aria-controls="ask-result" hidden>回到最新回答 ↓</button>
       <div id="ask-unavailable" role="alert" hidden>
         <span>站内索引暂时不可用，仍可用小箱对话。</span>
         <button type="button" id="ask-reload">重新加载</button>
@@ -108,7 +101,7 @@
     <h2 id="ask-proposal-title">建议补充</h2>
     <button value="close" aria-label="关闭">×</button>
   </form>
-  <p>小箱已推荐专题和类别。只填写可以公开的内容，原对话不会随建议发送。</p>
+  <p>小箱已推荐专题和类别。只填写可以公开的内容，原对话不会随建议发送。<a class="ask-plain" href="./collaboration.html" target="_blank" rel="noopener">了解审核流程</a></p>
   <button type="button" class="ask-plain" id="ask-use-answer" hidden>用小箱的回答起草</button>
   <form id="ask-draft" autocomplete="off" method="dialog">
     <div class="ask-classify">

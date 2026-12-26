@@ -180,15 +180,19 @@
     // Rephrasing a sign, current path, part number or unit can invert its meaning.
     const technical=matched&&!external&&!calculation;
     const expand=/通俗|类比|举例|比喻|换个说法|换一种|重写|通俗易懂|写一|整理|对比|比较|详细|分析一下|补充解释|进一步|展开|总结|翻译|用.*?解释/.test(q);
+    const troubleshooting=technical?reference.troubleshooting:undefined;
     if(technical&&!expand&&reference.answer){
       const extra=passage&&!reference.answer.includes(passage)&&!passage.includes(reference.answer)&&
         (plan==='B'||/背景|什么是|基础/.test(q))?passage:'';
       return {answer:reference.answer+(extra?'\n\n'+extra:''),matched,links,slug:reference.slug||'',
-        generated:true,tool:'search',sources,cacheSaved:saved!==false,grounded:true};
+        generated:true,tool:'search',sources,cacheSaved:saved!==false,grounded:true,troubleshooting};
     }
     let evidence='';
     if(matched)evidence='百宝箱资料：'+clean(reference.answer).slice(0,435)+(passage?'\n原文：'+passage:'');
     else if(links.length)evidence='站内收录限制：'+clean(reference.answer).slice(0,200);
+    if(troubleshooting&&/排查|现场|异常|调试|复测|故障|验证|怎么查/.test(q)){
+      evidence+='\n相关工况（不代表已确定原因） '+troubleshooting.title+' '+troubleshooting.check+' '+troubleshooting.verify;
+    }
     if(sources.length)evidence+='\n百科资料：'+sources[0].title+' '+sources[0].extract.slice(0,245);
     if(calculation)evidence+='\n计算器结果：'+calculation;
     const role='你是小箱，电机百宝箱的中文 AI 助手，使用千问 Qwen2.5 模型。按用户要求简短回答，不写网址，不确定就直说。';
@@ -208,8 +212,49 @@
     if(about&&(!/电机百宝箱/.test(completion)||/我叫|名字是|名叫|我是|公司|开发于/.test(completion)))text=identity;
     if(!text)throw Error('模型没有返回有效文字，请换一种问法。');
     const cite=technical&&reference.answer;
-    return {answer:cite?cite+'\n\n模型补充（请核对）\n'+text:text,matched,links,slug:reference?.slug||'',generated:true,tool:used,sources,
+    return {answer:cite?cite+'\n\n模型补充（请核对）\n'+text:text,matched,links,slug:reference?.slug||'',generated:true,tool:used,sources,troubleshooting,
       cacheSaved:saved!==false,evidence:matched&&!cite?reference.answer:''};
   }
+  // The drawing and the case are fixed local destinations. We never insert
+  // markup or image URLs from a generated answer or a stored conversation.
+  window.appendMotorCheck=function(box,turn){
+    const first=turn.links?.[0];
+    const picture=/^\/?guide\/([a-z0-9-]+)\.html#drawing-\1$/.exec(first?.url||'');
+    if(picture){
+      const img=document.createElement('img');
+      img.className='ask-drawing';
+      img.alt=first.title||'本篇原理示意图';
+      img.addEventListener('error',()=>img.remove(),{once:true});
+      img.src='./guide/drawings/'+picture[1]+'.svg';
+      const text=box.querySelector('.ask-answer-text');
+      if(text)box.insertBefore(img,text);
+    }
+    const data=turn?.troubleshooting;
+    if(!data?.title||!data.check||!data.verify||!/^faq:qa-[a-z0-9-]+$/.test(data.id))return;
+    const path='guide/diagnose.html#'+data.id.slice(4);
+    if(data.url!==path && data.url!=='/'+path)return;
+    const primary=turn.links?.some(l=>l.url===data.url);
+    const field=(tag,text,cls)=>{
+      const el=document.createElement(tag);el.textContent=text;if(cls)el.className=cls;return el;
+    };
+    const note=field('section','','ask-check');
+    note.setAttribute('aria-label','故障排查');
+    const heading=field('h4','');
+    heading.append(field('span','故障排查'));
+    if(!primary){
+      const a=field('a',data.title);
+      a.href=new URL('./'+path,location.href).href;
+      a.target='_blank';a.rel='noopener noreferrer';
+      heading.append(a);
+    }
+    note.append(heading);
+    if(!turn.answer?.includes(data.check))note.append(field('p',data.check,'ask-check-criterion'));
+    if(!turn.answer?.includes(data.verify)){
+      const verify=field('p','','ask-check-retest');
+      verify.append(field('strong','复测'),document.createTextNode(data.verify));
+      note.append(verify);
+    }
+    if(note.children.length>1)box.append(note);
+  };
   window.MotorAgent={run,reset,cached,label,sizeLabel};
 })();

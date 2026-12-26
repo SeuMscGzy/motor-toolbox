@@ -14,22 +14,16 @@
     const title = document.createElement('h1');
     title.textContent = document.title.split(' · ')[0];
     const note = document.createElement('p');
-    note.textContent = '参数仅在本页生效。向下滚动可查看完整读数、图例与模型说明。';
+    note.textContent = '在实验内向下滚动可查看各项读数';
     copy.appendChild(title); copy.appendChild(note);
-    const link = document.createElement('a');
-    const target = new URL(window.location.href);
-    target.searchParams.delete('embed');
-    link.href = target.href;
-    link.target = '_blank'; link.rel = 'noopener noreferrer';
-    link.textContent = '独立打开 ↗';
-    bar.appendChild(copy); bar.appendChild(link);
+    bar.appendChild(copy);
     main.prepend(bar);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();
 
-// Pause local visual playback when the article closes the iframe, keeping the user input intact.
+// Pause local visual playback when the experiment leaves the viewport, keeping the user input intact.
 if (new URLSearchParams(window.location.search).get('embed')==='1' && window.self!==window.parent) {
   window.addEventListener('message',event=>{
     if (event.source!==window.parent || event.data?.type!=='motor-weave-pause' ||

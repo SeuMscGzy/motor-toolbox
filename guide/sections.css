@@ -374,3 +374,12 @@
 .topic-verification .check-questions li{font-size:15px;line-height:1.7;margin:.35rem 0}
 .topic-verification .check-questions li a{color:var(--mt-accent);font-weight:500;text-decoration:none;text-underline-offset:.25em}
 .topic-verification .check-questions li a:hover{text-decoration:underline}
+
+.module-diagnose .faq-item :is(.case-first-check,.case-verify){
+  font-size:1.025rem;line-height:1.92;margin:.75rem 0 1.15rem;color:#244949;text-wrap:pretty
+}
+.module-diagnose .faq-item .case-first-check::before,.module-diagnose .faq-item .case-verify::before{
+  color:#006b5e;font-size:.96rem;font-weight:650;margin-right:.65rem
+}
+.module-diagnose .faq-item .case-first-check::before{content:"先核对"}
+.module-diagnose .faq-item .case-verify::before{content:"复测"}
