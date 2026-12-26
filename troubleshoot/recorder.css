@@ -16,3 +16,44 @@
 @media(max-width:850px){
  .fault-recorder .rec-grid,.fault-recorder .startup-grid{grid-template-columns:minmax(0,1fr)}
 }
+
+/* The probe is shared across traces. Keep all readouts within reach of the plot. */
+.fault-recorder #trace{touch-action:pan-y;cursor:crosshair;user-select:none}
+.fault-recorder .trace-window:focus-visible{outline:2px solid #90e4d3;outline-offset:3px;border-radius:9px}
+.fault-recorder #trace [data-probe-stamp] text{fill:#0c3035;font-variant-numeric:tabular-nums}
+.fault-recorder #trace [data-probe-line],.fault-recorder #trace [data-probe-stamp]{pointer-events:none}
+.fault-recorder .rec-guide{font-size:14px;line-height:1.8;margin:0 0 14px;color:#bed2da}
+.fault-recorder article>h2{margin:0 0 6px;font-size:21px}
+.fault-recorder .rec-grid aside,.fault-recorder .startup-grid aside{padding:15px 18px}
+.fault-recorder aside>small{font-size:12px;letter-spacing:.03em}
+.fault-recorder aside #event,.fault-recorder aside #state{margin:4px 0 12px;font-size:17px;line-height:1.5}
+.fault-recorder .startup-grid aside #event{font-size:13px;color:#c4dbdf;min-height:3em;margin:0 0 6px}
+.fault-recorder aside #readout{line-height:1.65;font-family:inherit;font-size:14px;white-space:normal}
+.fault-recorder aside #readout p{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:5px 0;margin:0;color:#c5d5d9}
+.fault-recorder #readout b,.fault-recorder .rec-energy b{color:#f5fafb;white-space:nowrap;letter-spacing:0;font-weight:650}
+.fault-recorder #readout :is(#bus-voltage,#startup-speed){color:#86e5d0}
+.fault-recorder #readout :is(#bus-return,#startup-current){color:#ffbf89}
+.fault-recorder #readout :is(#bus-feed,#startup-angle){color:#cdc3ff}
+.fault-recorder .rec-energy{display:grid;gap:4px;font-size:12px;color:#bfd4df;margin-top:10px;line-height:1.6}
+.fault-recorder .rec-energy b{font-size:15px;font-variant-numeric:tabular-nums}
+.fault-recorder #bus-level{width:100%;height:13px;display:block;margin:0}
+.fault-recorder #bus-level::-webkit-meter-bar{background:#31465b;border:0}
+.fault-recorder #bus-level::-webkit-meter-optimum-value{background:#83dbc5}
+.fault-recorder aside #play,.fault-recorder aside #jump{display:block;width:100%;font-weight:600;line-height:1.45;padding:7px 10px;font-size:14px;min-height:36px;margin:9px 0 0}
+.fault-recorder aside #play{background:#84d8bd;color:#102c29;margin-top:15px;border:1px solid transparent}
+.fault-recorder aside #play:hover{background:#adedd8}
+.fault-recorder .notes :is(h2,h3,p,ol,ul){max-width:55rem;margin-left:auto;margin-right:auto}
+.fault-recorder .notes>small{max-width:55rem;margin-inline:auto;font-size:12px}
+.fault-recorder .notes p,.fault-recorder .notes li{font-size:16px;line-height:1.95}
+.fault-recorder .notes h3{margin-block:22px 6px}
+@media screen and (min-width:1100px){
+  .fault-recorder article{padding:23px 27px}
+  .fault-recorder article #tabs{margin:14px 0}
+  .fault-recorder #context{margin-bottom:15px}
+  .fault-recorder .phases{font:inherit;line-height:1.65;font-size:13px;padding:9px 14px}
+  .fault-recorder .legend,.fault-recorder .marker-legend,.fault-recorder .hint{font-size:13px}
+}
+@media print{
+  .fault-recorder aside #play,.fault-recorder .rec-guide{display:none}
+  .fault-recorder #readout b,.fault-recorder .rec-energy *{color:#18343c!important}
+}
