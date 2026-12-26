@@ -717,6 +717,7 @@
 .lesson-layout .lesson-trouble .field-example{margin:1.7rem 0 .15rem;padding:1.6rem 0 0;scroll-margin-top:calc(var(--mt-height) + 22px);border:0;border-top:1px dashed #bfd1ca;background:transparent;box-shadow:none}
 .lesson-layout .lesson-trouble .field-example h3{margin:0 0 .62rem;font-size:1.15rem;line-height:1.64;text-wrap:pretty}
 .lesson-layout .lesson-trouble .field-example p{margin-bottom:0;text-wrap:pretty}
+.lesson-layout .lesson-trouble .field-example p+p{margin-top:.9em}
 .lesson-layout .lesson-field-links{display:block;padding:.25rem .5rem 1rem;text-align:left}
 .lesson-layout .lesson-field-links h3{margin:.45rem 0 .35rem;color:var(--mt-ink);font-size:16px;line-height:1.65}
 .lesson-layout .lesson-field-links ul{padding-left:1.2em;margin:0}
