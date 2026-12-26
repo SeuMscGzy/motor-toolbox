@@ -574,7 +574,7 @@
   function tick(now){
     raf=0;
     if(!playing||!inside||document.hidden)return;
-    if(last)progress=(progress+Math.min(80,now-last)/(model.pwm?10000:14000))%1;
+    if(last)progress=(progress+Math.min(80,now-last)*(Number(board.dataset.playbackRate)||1)/(model.pwm?10000:14000))%1;
     last=now;paint();raf=requestAnimationFrame(tick);
   }
   function schedule(){

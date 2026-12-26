@@ -20,7 +20,7 @@
 #cs-graph .cs-val{font-size:20px;font-weight:600;letter-spacing:.2px}
 #cs-graph .cs-grid{fill:none;stroke:#a5cbd43b;stroke-width:1}
 #cs-graph .cs-wire{stroke:#86c6c9;stroke-width:2;fill:none;stroke-linejoin:round}
-#cs-graph .cs-direction{stroke-dasharray:4 10;stroke-linecap:round;animation:cs-pulse 1.6s linear infinite;animation-play-state:paused}
+#cs-graph .cs-direction{stroke-dasharray:4 10;stroke-linecap:round;animation:cs-pulse var(--cs-flow-duration,1.6s) linear infinite;animation-play-state:paused}
 #cs-graph .cs-reverse{animation-direction:reverse}
 #cs-board.cs-running .cs-direction{animation-play-state:running}
 @keyframes cs-pulse{to{stroke-dashoffset:-56}}

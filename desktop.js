@@ -33,6 +33,24 @@
     if (document.readyState!=='complete') document.addEventListener('DOMContentLoaded',prepare,{once:true});
     else prepare();
   }
+  // Match a symptom *and* its operating condition. Each clue is a group of
+  // literal alternatives. Use only the compact index, never page contents.
+  function fieldScore(raw, clues, aliases) {
+    const q=raw.normalize('NFKC').toLowerCase().replace(/[\s，,。．？！?!、]/g,'').replaceAll('启动','起动')
+      .replace(/是什么(?:原因|引起|导致|情况|问题|故障)|怎么回事|为什么|请问|请帮我|如何排查|怎样排查|怎么排查|怎么处理|怎么办|总是|老是|怎么会|怎么就|偶尔/g,'');
+    if(q.length<2 || /手册|源码|代码|工作台|公式|推导|复测|动画|原理|定义|教程|测算|是什么|什么是|csv|导入|绘制|工具|设计|仿真|示例/.test(q))return 0;
+    const hits=(clues||[]).map(group=>group.reduce((len,t)=>q.includes(t)?Math.max(len,t.length):len,0));
+    const full=hits.length>=2 && hits.every(Boolean);
+    // A name or formula on its own should lead to the lesson. A short but
+    // distinctive symptom such as "缺相" can still be the best search term.
+    const alias=aliases.reduce((len,t)=>t.length>=2 && t.length>len && q.includes(t) &&
+      (t.length>2||q===t||/^(?:不转|啸叫|乱跳|缺相|过压|过热|过流|欠压|发烫|削顶|掉速|失步|共振|跳闸)$/.test(t)) &&
+      /无力|过[压温流热载]|不转|失败|掉速|起动抖|抖动|不起来|起不来|失步|没|不对|啸叫|缺相|误报|欠压|不动|报警|发热|发烫|削顶|过冲|超调|失真|振荡|震荡|不稳|抖一下|畸变|乱跳|不生效|跳闸|异响|跑不|反了|反着|带不动|不平衡|不响应|漂移|不准|毛刺|故障码|饱和|上不去|丢波|抖不转|偏大|不一致|不收敛|震动|共振/.test(t)?t.length:len,0);
+    // Prefer a condition-specific phrase, e.g. “过零速度跳变”, over a general “编码器跳变”.
+    const specificity=full?aliases.reduce((n,t)=>t.length>=3&&t.length<18&&q.includes(t)?Math.max(n,t.length):n,0):0;
+    return (full?80+hits.reduce((a,b)=>a+b,0)*3+specificity:0)+(alias?25+alias*4:0);
+  }
+  window.motorFieldScore=fieldScore;
   const bar = document.querySelector('header[data-site]');
   if (!bar || window.self !== window.top || typeof HTMLDialogElement === 'undefined') return;
   const launch = bar.querySelector('.site-find');
@@ -56,18 +74,19 @@
       script.onload = () => {
         const sections={passage:'小节',frame:'工况',equation:'公式',method:'测算',timing:'原理',diagram:'动画'};
         const topics=new Map(window.motorFinder.filter(row=>row[0]==='topic'&&!row[6]).map(row=>[row[3],row[1]]));
-        index = window.motorFinder.map(([type,title,path,slug,aliases,formula,section]) => {
+        index = window.motorFinder.map(([type,title,path,slug,aliases,formula,section,clues]) => {
           if(Object.hasOwn(sections,section)){
             const [key,...terms]=['method','timing','diagram'].includes(section)?aliases.split(' '):[aliases];
             const parent=topics.get(key)||key;
             return {inline:true,title:normalize(title),parent:normalize(parent+key),section,path,
               terms:terms.map(normalize),
-              badge:sections[section],display:title+' · '+parent};
+              badge:path.endsWith('#field-case')?'工况分析':sections[section],display:title+' · '+parent};
           }
           const key = normalize(slug);
           const display = type==='code' && !section ? title.split(' · ').pop() : title;
           const hint = type==='topic' ? '原理 教程' : type==='code' ? '示例 范例 程序 源码' : '';
-          return {type,display,path,slug,key,formula,section,title:normalize(display),aliases:normalize([aliases,label[type],hint].join(' '))};
+          const vocabulary=type==='faq'?aliases.split(' ').map(normalize):null;
+          return {type,display,path,slug,key,formula,section,clues,vocabulary,title:normalize(display),aliases:normalize([aliases,label[type],hint].join(' '))};
         });
         resolve();
       };
@@ -75,6 +94,19 @@
       document.head.append(script);
     });
     return loading;
+  }
+  function analysisRoute(query) {
+    if(!/工具|工作台|导入|绘制|画图|画出|csv|哪里看|在哪看|实测波形/.test(query) ||
+       /代码|程序|手册|示例|动画|原理|公式|推导|设计|谐波传动|谐波减速/.test(query))return '';
+    if(/死区/.test(query))return 'analysis/index.html#deadtime-check';
+    for(const [pattern,page] of [
+      [/阶次|随转速|变速.{0,6}振动/,'order-spectrum.html'],
+      [/负序|正序|三相电流|三相不平衡/,'phase-current.html'],
+      [/阶跃|超调|上升时间|调节时间/,'step-response.html'],
+      [/频谱|傅里叶|fft|纹波频率|谐波|谱峰/,'record-spectrum.html'],
+      [/波形|示波器|游标|多通道/,'index.html#scope']
+    ])if(pattern.test(query))return 'analysis/'+page;
+    return '';
   }
   function find(raw) {
     const intent = /动画|演示|动图/.test(raw) ? '动画' : /复测|测量与复测|验证/.test(raw) ? '复测' : /公式|推导/.test(raw) ? '公式' : '';
@@ -84,10 +116,9 @@
     const matches=[];
     const literal=normalize(raw).replace(/[?？。！]/g,'');
     const brief=literal.replace(/^(?:请问|我想看|打开|查找|请解释一下|请解释)/,'');
-    const harmonicDesk=/谐波/.test(brief)&&/工具|csv|导入|工作台|实测波形/.test(brief)&&!/代码|手册|谐波减速|谐波传动/.test(brief)
-      ? (/阶次|随转速|变速/.test(brief)?'analysis/order-spectrum.html':'analysis/record-spectrum.html'):'';
+    const analysisDesk=!intent&&analysisRoute(brief);
     for(const item of index) {
-      if(harmonicDesk&&item.path===harmonicDesk){
+      if(analysisDesk&&item.path===analysisDesk){
         matches.push({row:[label[item.type],item.display,item.path],score:1e6});
         continue;
       }
@@ -121,6 +152,13 @@
         const score=exact ? 1e5 : (intent===wanted&&intent?34:2)+Math.min(80,coverage*6);
         matches.push({row:[item.badge,item.display,item.path],score});
         continue;
+      }
+      if(item.type==='faq'&&!intent&&item.clues){
+        const evidence=fieldScore(raw,item.clues,item.vocabulary);
+        if(evidence){
+          matches.push({row:[label.faq,item.display,item.path],score:95e3+evidence});
+          continue;
+        }
       }
       const exact = item.title===normalize(raw);
       if (item.section && exact) {
@@ -156,7 +194,7 @@
     const query = field.value.trim();
     const matches = query ? (index ? find(query) : []) : home;
     status.textContent = !query ? '常用入口' : !index ? '正在载入站内索引…' :
-      matches.length ? '最相关的结果' : '没有匹配的内容，试试专题名、文件名或器件型号。';
+      matches.length ? '最相关的结果' : '没有找到匹配项。可以换用故障现象、专题名或器件型号。';
     list.replaceChildren();
     if(query && !matches.length && index) matches.push(location.protocol==='file:' ?
       ['专题检索','按现象和别名深度检索','guide/request.html?q='+encodeURIComponent(query)] :
@@ -217,7 +255,72 @@
     if(e.isComposing||e.repeat||!(e.metaKey||e.ctrlKey)||e.key.toLowerCase()!=='k'||document.querySelector('dialog[open]'))return;
     e.preventDefault();open();
   });
-  if(location.protocol==='file:' && document.querySelector('#home-ask')){
+  // Offer direct local results without taking the Enter key away from 小箱.
+  function suggestOnHome(input) {
+    const panel=document.createElement('div');
+    panel.id='home-matches';panel.hidden=true;
+    panel.setAttribute('role','listbox');panel.setAttribute('aria-label','站内直达');
+    input.setAttribute('role','combobox');input.setAttribute('aria-autocomplete','list');
+    input.setAttribute('aria-controls',panel.id);input.setAttribute('aria-expanded','false');
+    document.body.append(panel);
+    let picked=-1, revision=0;
+    function hide(){
+      revision++;picked=-1;panel.hidden=true;input.setAttribute('aria-expanded','false');
+      input.removeAttribute('aria-activedescendant');
+    }
+    const position=()=>{
+      if(panel.hidden)return;
+      const r=input.closest('.query').getBoundingClientRect();
+      if(r.bottom<65 || r.top>innerHeight){hide();return;}
+      panel.style.left=r.left+'px';panel.style.width=r.width+'px';
+      panel.style.top=(r.bottom+12+panel.offsetHeight<=innerHeight||r.top<panel.offsetHeight+70?r.bottom+6:r.top-6-panel.offsetHeight)+'px';
+    };
+    function select(i) {
+      const rows=panel.children;
+      picked=(i+rows.length)%rows.length;
+      for(let j=0;j<rows.length;j++)rows[j].setAttribute('aria-selected',String(j===picked));
+      input.setAttribute('aria-activedescendant',rows[picked].id);
+    }
+    async function update(){
+      hide();
+      const key=revision, q=input.value.trim();
+      if(!q)return;
+      try{await getIndex();}catch{return;}
+      if(key!==revision || document.activeElement!==input || q!==input.value.trim())return;
+      const rows=find(q).slice(0,3);
+      panel.replaceChildren();
+      if(!rows.length)return;
+      rows.forEach(([kind,title,path],n)=>{
+        const a=document.createElement('a'), tag=document.createElement('span');
+        tag.textContent=kind;a.href=url(path);a.id='home-hit-'+n;a.tabIndex=-1;
+        a.setAttribute('role','option');a.setAttribute('aria-selected','false');
+        a.append(tag,document.createTextNode(title));panel.append(a);
+        a.addEventListener('pointerdown',e=>{if(e.button===0)e.preventDefault();});
+        a.addEventListener('click',hide);
+      });
+      panel.hidden=false;input.setAttribute('aria-expanded','true');position();
+    }
+    input.addEventListener('input',e=>{if(!e.isComposing)update();});
+    input.addEventListener('compositionend',update);
+    input.addEventListener('focus',update);
+    input.addEventListener('click',()=>{if(panel.hidden)update();});
+    input.addEventListener('blur',hide);
+    input.form.addEventListener('submit',hide);
+    input.addEventListener('keydown',e=>{
+      if(e.isComposing||panel.hidden)return;
+      if(e.key==='Escape'){e.preventDefault();hide();}
+      if(e.key==='ArrowUp'||e.key==='ArrowDown'){
+        e.preventDefault();select(e.key==='ArrowDown'?picked+1:picked<0?-1:picked-1);
+      }
+      if(e.key==='Enter'&&picked>=0){e.preventDefault();panel.children[picked].click();}
+    });
+    window.addEventListener('scroll',position,{passive:true});
+    window.addEventListener('resize',position);
+    window.addEventListener('pageshow',hide);
+  }
+  const homeInput=document.querySelector('#home-ask');
+  if(homeInput)suggestOnHome(homeInput);
+  if(location.protocol==='file:' && homeInput){
     document.querySelector('.ask-quick').addEventListener('submit',e=>{
       const query=document.querySelector('#home-ask').value.trim();
       if(!query)return;

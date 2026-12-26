@@ -18,6 +18,24 @@ const DeadtimeLesson = (() => {
     const get = key => card.querySelector('[data-leg-'+key+']');
     const set = (key,attribute,value) => get(key).setAttribute(attribute,value);
     const time = get('time'), direction = get('direction');
+    let average=0,referenceMean;
+    const change=document.createElement('div');
+    change.className='leg-delta';change.hidden=true;
+    change.setAttribute('role','status');
+    change.title='A 点相对负母线的周期平均电压，与所存参照相比';
+    change.innerHTML='<span>A 点均值</span><span></span><strong></strong>';
+    card.querySelector('.reference-headings').after(change);
+    function compareMean(){
+      change.hidden=referenceMean===undefined;
+      if(change.hidden)return;
+      const delta=Number((average-referenceMean).toFixed(4));
+      change.children[1].textContent=printed(referenceMean)+' → '+printed(average)+' V';
+      change.children[2].textContent=delta===0?'同值':(delta>0?'+':'')+printed(delta)+' V';
+    }
+    function pin(enabled){
+      referenceMean=enabled?average:undefined;
+      compareMean();
+    }
     const comparisons = [['pos',1,327],['neg',-1,359]];
     const voltageIntervals = phase=>phase.rows.filter(r=>r.actual).map(r=>[r.a,r.b]);
     const errorArea = (phase,y,h)=>phase.rows.filter(row=>row.actual!==row.ideal).map(row=>{
@@ -53,6 +71,22 @@ const DeadtimeLesson = (() => {
       }
       set('wire','d',path);
       set('flow','d',path);
+      // Key the dashes to the probe too. Holds, manual scrubs and a frozen
+      // reference must show exactly the same current markers at the same time.
+      set('flow','stroke-dashoffset',(-t/7.5*(Math.abs(rail-117)+190-branch)%13).toFixed(2));
+      set('live','cx',branch);
+      set('live','cy',device[1]==='H'?79:154);
+      // Three particles follow the signed path, including the return path
+      // through a diode. Their spacing is symbolic, not a carrier velocity.
+      const vertical=Math.abs(rail-117),horizontal=190-branch;
+      const markers=Array.from(get('carriers').children);
+      markers.forEach((dot,j)=>{
+        const fraction=((t/7.5+j/markers.length)%1);
+        const distance=(sign>0?fraction:1-fraction)*(vertical+horizontal);
+        dot.setAttribute('cx',branch+Math.max(0,distance-vertical));
+        dot.setAttribute('cy',rail+Math.sign(117-rail)*Math.min(vertical,distance));
+        dot.setAttribute('opacity',Math.min(1,10*fraction,10*(1-fraction)));
+      });
       set('device','x',branch-16);
       set('device','y',device[1]==='H'?63:138);
       const instant=gap?'双关断':(upper?'上管导通':'下管导通');
@@ -91,7 +125,9 @@ const DeadtimeLesson = (() => {
         get('voltsec-'+key).textContent=(alt.integral>0?'+':'')+printed(alt.integral)+' V·µs';
         set('voltsec-'+key,'fill',color);
       }
-      get('mean').textContent='周期均值 '+printed(model.duty*48+phase.delta)+' V';
+      average=model.duty*48+phase.delta;
+      compareMean();
+      get('mean').textContent='周期均值 '+printed(average)+' V';
       get('error').textContent='相对命令 '+(phase.delta>0?'+':'')+printed(phase.delta)+' V';
       seek(time.value);
     }
@@ -108,7 +144,7 @@ const DeadtimeLesson = (() => {
     }
     time.addEventListener('input',()=>{stop();seek(time.value);});
     direction.addEventListener('change',()=>{stop();refresh();});
-    return {select,seek,get gaps(){return model.off;},get time(){return Number(time.value);},get end(){return Number(time.max);}};
+    return {select,seek,pin,get gaps(){return model.off;},get time(){return Number(time.value);},get end(){return Number(time.max);}};
   }
   return {mount};
 })();

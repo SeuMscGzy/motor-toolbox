@@ -93,3 +93,10 @@ a{text-decoration:none;color:inherit}button,input{font:inherit}
  .plate-controls button{width:28px;height:28px}
 }
 @media(max-width:800px){.cover .motor-plate{max-height:300px}}
+
+/* Results use the same local index as the keyboard search. */
+#home-matches:not([hidden]){position:fixed;z-index:100;display:grid;gap:2px;box-sizing:border-box;background:white;border:1px solid #bed9d1;border-radius:13px;padding:6px;box-shadow:0 15px 38px #031f2f2b}
+#home-matches a{display:grid;grid-template-columns:4.8em 1fr;align-items:baseline;text-align:left;padding:11px;gap:7px;color:#153e44;text-decoration:none;font:500 15px/1.56 var(--mt-font);border:0;border-radius:8px}
+#home-matches a+a{border-top:1px solid #ebf0ee}
+#home-matches a span{color:#006655;font-weight:600;font-size:14px}
+#home-matches a:is([aria-selected=true],:hover){background:#e5f4ee}

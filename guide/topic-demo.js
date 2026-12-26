@@ -52,6 +52,13 @@
     attr(q('[data-park-offset]'),{d:degrees===0 ? '' :
       'M220 244H340A120 120 0 0 '+(degrees>0?0:1)+' '+(220+120*Math.cos(a))+' '+(244-120*Math.sin(a))+'Z'});
     q('[data-park-error]').textContent='Δθ = '+(degrees>0?'+':'')+fmt(degrees).replace('-','−')+'°';
+    // Complete the rectangle in the estimated axes. Its diagonal is the
+    // original 10 A vector. Neither side is a new physical phase current.
+    attr(q('[data-park-box]'),{d:'M220 244L'+x+' '+y+'L220 121L'+qx+' '+qy+'Z'});
+    const side=Math.min(5,Math.abs(reach)*.45);
+    const ux=-side*Math.sin(a),uy=-side*Math.cos(a);
+    const vx=-Math.sign(reach)*side*Math.cos(a),vy=Math.sign(reach)*side*Math.sin(a);
+    attr(q('[data-park-normal]'),{d:'M'+(x+ux)+' '+(y+uy)+'l'+vx+' '+vy+'l'+(-ux)+' '+(-uy),opacity:side>2?1:0});
     attr(q('[data-park-axes]'), {transform:'rotate('+(-degrees)+' 220 244)'});
     attr(q('[data-park-tag]'), {y:219-99*Math.sin(a)});
     attr(q('[data-park-proj]'),{x2:x,y2:y,opacity:degrees===0?0:1});
@@ -83,6 +90,15 @@
     attr(point,{transform});
     attr(stem,{transform});
     attr(point.firstElementChild,{stroke:color});
+    attr(point.querySelector('[data-fw-halo]'),{fill:color});
+    // Show the distance to the admissible interval on this *constant iq*
+    // section, not the radial distance from the current circle.
+    const feasible=layer.querySelector('[data-fw-min]');
+    const vector=layer.querySelector('[data-fw-vector]');
+    const px=Number(vector.getAttribute('x1'))+Number(point.dataset.fwScale)*id;
+    const nearest=feasible?Math.max(+feasible.getAttribute('x1'),Math.min(px,+feasible.getAttribute('x2'))):px;
+    attr(vector,{x2:px});
+    attr(layer.querySelector('[data-fw-missing]'),{x1:px,x2:nearest,opacity:Math.abs(nearest-px)>.35?.95:0});
     const labels=layer.querySelectorAll('[data-fw-detail] text');
     const stator=1000*ld*id;
     const flag=voltage>umax ? '电压已超限' : current>imax ? '电流已超限' : '两项均有余量';
@@ -134,9 +150,16 @@
     }
     attr(q('[data-svm-integral]'),{d:trace.join(' ')});
     attr(q('[data-svm-dot]'),{cx:x,cy:y});
+    attr(q('[data-svm-halo]'),{cx:x,cy:y});
     const width=bands[index]*326;
     const tone=code==='100'?'#82ddeb':code==='110'?'#ffc986':'#d2a9f3';
     const instant=code==='100'?[231,121]:code==='110'?[183,121-48*Math.sqrt(3)]:[135,121];
+    attr(q('[data-svm-basis]'),{d:'M135 121L'+instant.join(' '),stroke:tone,opacity:instant[0]===135?0:1});
+    for(let j=0;j<states.length;j++){
+      const active=j===index;
+      attr(q('[data-svm-band="'+j+'"]'),{'fill-opacity':active?.43:.18});
+      attr(q('[data-svm-state="'+j+'"]'),{fill:active?'#fff':'#d6e4ed','font-weight':active?700:460});
+    }
     attr(q('[data-svm-window]'),{x:66+326*edge/50,width,fill:tone,opacity:.14});
     attr(q('[data-svm-instant]'),{cx:instant[0],cy:instant[1],visibility:'visible',stroke:tone});
     attr(q('[data-svm-probe]'),{transform:'translate('+(66+326*time/50)+',0)',visibility:'visible'});
@@ -158,6 +181,10 @@
     const tipY = y - radius*b*Math.sqrt(3)/2;
     attr(q('[data-svm-first]'),{x2:joint,opacity:a>1e-9?1:0});
     attr(q('[data-svm-second]'),{x1:joint,x2:tipX,y2:tipY,opacity:b>1e-9?1:0});
+    // Parallelogram of the two dwell-weighted contributions.
+    const oppositeX=x+(tipX-joint);
+    attr(q('[data-svm-fill]'),{d:'M135 121H'+joint+'L'+tipX+' '+tipY+'H'+oppositeX+'Z'});
+    attr(q('[data-svm-component]'),{d:'M135 121L'+oppositeX+' '+tipY+'H'+tipX,opacity:Math.min(a,b)>.025?1:0});
     attr(q('[data-svm-target]'),{x2:tipX,y2:tipY});
     attr(q('[data-svm-joint]'),{cx:joint});
     attr(q('[data-svm-tip]'),{cx:tipX,cy:tipY});
@@ -633,6 +660,14 @@
     attr(q('[data-slip-sector]'),{d:wedge});
     attr(q('[data-slip-advance]'),{d:wedge ? 'M'+tip(shaftAngle)+'A62 62 0 0 0 '+tip(fieldAngle) : ''});
     attr(q('[data-slip-hub]'),{transform:'rotate('+(-shaftAngle)+' 237 99)'});
+    // Both trails span the same interval as the one-sixth electrical arc.
+    const dt=Math.min(ms,5000/fieldRpm);
+    function trail(radius,theta,speed){
+      const point=a=>(237+radius*Math.cos(angle(a)))+' '+(99-radius*Math.sin(angle(a)));
+      return dt>0?'M'+point(theta-6*speed*dt/1000)+'A'+radius+' '+radius+' 0 0 0 '+point(theta):'';
+    }
+    attr(q('[data-field-trail]'),{d:trail(71.5,fieldAngle,fieldRpm)});
+    attr(q('[data-shaft-trail]'),{d:trail(43,shaftAngle,shaftRpm)});
     attr(q('[data-slip-field-turns]'),{width:248*fieldTurns/6.25});
     attr(q('[data-slip-shaft-turns]'),{width:248*shaftTurns/6.25});
     q('[data-slip-field-count]').textContent=reading(fieldTurns)+' 圈';
@@ -640,6 +675,181 @@
     q('[data-slip-speed]').textContent='转轴 '+shaftRpm+' rpm';
     q('[data-slip-time]').textContent=fmt(ms)+' ms';
     q('[data-slip-gap]').textContent='机械角差 '+fmt(fieldAngle-shaftAngle)+'°';
+  }
+
+  // Move the active board instead of recreating it. This preserves live controls,
+  // exact readings, the current mode and the event handlers on a chart.
+  function createStage(article,card,lab,{play,pause,step,sync,rate}){
+    const title=article.querySelector('h2').lastChild.textContent.trim();
+    const enlarge=document.createElement('button'),dialog=document.createElement('dialog');
+    enlarge.className=lab?'open-lab':'open-studio';enlarge.type='button';enlarge.setAttribute('aria-haspopup','dialog');
+    enlarge.innerHTML='<svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5"/></svg>放大演示';
+    article.querySelector('h2').after(enlarge);
+    dialog.className=lab?'lab-studio':'lesson-studio';
+    const titleId=lab?card.id+'-title':'studio-title';
+    dialog.setAttribute('aria-labelledby',titleId);
+    dialog.innerHTML='<div class="studio-bar"><strong id="'+titleId+'" tabindex="-1"></strong>'+
+      '<div class="'+(lab?'lab-step':'studio-jump')+'" role="group" aria-label="切换工况">'+
+      '<button type="button" aria-label="上一工况" title="上一工况（←）">←</button><span></span>'+
+      '<button type="button" aria-label="下一工况" title="下一工况（→）">→</button></div>'+
+      '<select aria-label="演示播放速度" title="只改变回放速度，保留物理时间与读数">'+
+      '<option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select>'+
+      '<button class="studio-close" type="button" title="返回正文（Esc）">返回正文 <span aria-hidden="true">×</span></button></div>';
+    const heading=dialog.querySelector('strong');
+    heading.textContent=title;
+    const [previous,next,close]=dialog.querySelectorAll('button'),counter=dialog.querySelector('.studio-jump span,.lab-step span');
+    const speed=dialog.querySelector('select');
+    if(lab){
+      speed.setAttribute('aria-label','实验播放速度');
+      for(const [button,label] of [[previous,'上一组'],[next,'下一组']]){
+        button.setAttribute('aria-label',label);
+        button.title=label+(button===previous?'（←）':'（→）');
+      }
+    }
+    const parking=document.createElement('div');
+    parking.hidden=true;parking.setAttribute('aria-hidden','true');
+    card.before(parking);article.append(dialog);
+    previous.addEventListener('click',()=>step(-1));
+    next.addEventListener('click',()=>step(1));
+    speed.addEventListener('change',()=>rate(Number(speed.value)));
+    enlarge.addEventListener('click',()=>{
+      if(dialog.open)return;
+      const box=card.getBoundingClientRect();
+      parking.style.height=box.height+'px';
+      parking.hidden=false;
+      dialog.append(card);dialog.showModal();sync();
+      dialog.scrollTop=0;heading.focus({preventScroll:true});
+    });
+    function restore(){
+      if(!dialog.contains(card))return;
+      pause();rate(1);speed.value='1';
+      parking.after(card);parking.hidden=true;
+      sync();
+      enlarge.focus({preventScroll:true});
+    }
+    function dismiss(){
+      if(!dialog.open)return;
+      dialog.close();restore();
+    }
+    close.addEventListener('click',dismiss);
+    dialog.addEventListener('cancel',e=>{e.preventDefault();dismiss();});
+    dialog.addEventListener('close',()=>{if(!dialog.open)restore();});
+    dialog.addEventListener('click',e=>{
+      if(e.target!==dialog)return;
+      const r=dialog.getBoundingClientRect();
+      if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dismiss();
+    });
+    dialog.addEventListener('keydown',e=>{
+      if(e.defaultPrevented||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.target.closest('select,input,textarea,[contenteditable],[role=slider]'))return;
+      if(['ArrowLeft','ArrowRight'].includes(e.key)){
+        e.preventDefault();step(e.key==='ArrowRight'?1:-1);
+      }
+      if(e.code==='Space'&&!e.repeat&&!e.target.closest('button,summary,a')){
+        e.preventDefault();play.click();
+      }
+    });
+    window.addEventListener('hashchange',dismiss);
+    return {dialog,previous,next,counter};
+  }
+
+  // The large timing and harmonic diagrams use their own solvers. The common
+  // viewer changes only elapsed viewing time, never PWM frequency or ADC timing.
+  if(typeof HTMLDialogElement!=='undefined'){
+    for(const [key,choices] of [['hx','[data-cause]'],['pwm','#pwm-senses button'],['cs','[data-sensor]']]){
+      const board=document.getElementById(key+'-board');
+      if(!board)continue;
+      const article=board.closest('section');
+      const play=document.getElementById(key+'-play');
+      const modes=[...board.querySelectorAll(choices)];
+      if(!article||!play||modes.length<2)continue;
+      const current=()=>modes.findIndex(b=>b.getAttribute('aria-pressed')==='true');
+      function rate(factor){
+        board.dataset.playbackRate=String(factor);
+        board.style.setProperty('--cs-flow-duration',(1.6/factor)+'s');
+      }
+      function pause(){if(play.getAttribute('aria-pressed')==='true')play.click();}
+      function step(dir){modes[current()+dir]?.click();sync();}
+      function sync(){
+        const i=current();
+        counter.textContent=(i+1)+' / '+modes.length;
+        previous.disabled=i<=0;
+        next.disabled=i>=modes.length-1;
+      }
+      const {dialog,previous,next,counter}=createStage(article,board,true,{play,pause,step,sync,rate});
+      board.addEventListener('click',e=>{
+        if(dialog.open&&e.target.closest(choices))sync();
+      });
+    }
+  }
+
+  // Only the reference is copied, into an isolated, non-interactive SVG tree.
+  function createStudio(card,{play,input,positions,position,go,pause,context,rate}) {
+    if(typeof HTMLDialogElement==='undefined')return;
+    const article=card.closest('#lesson-demo'),desk=card.querySelector('.demo-desk');
+    const figure=desk?.querySelector('figure'), plot=figure?.querySelector('svg');
+    if(!article||!plot)return;
+    const {dialog,previous,next,counter}=createStage(article,card,false,{play,pause,step,sync,rate});
+    const liveLabel=document.createElement('div'),fixedLabel=document.createElement('div'),still=document.createElement('div');
+    const insight=card.querySelector('p.demo-insight'),savedProof=document.createElement('p');
+    savedProof.className='studio-proof';
+    const pane=document.createElement('div'),shadow=pane.attachShadow({mode:'open'});
+    liveLabel.className=fixedLabel.className='studio-caption';
+    still.className='studio-reference';pane.setAttribute('aria-hidden','true');
+    still.append(fixedLabel,pane,savedProof);
+    const sheet=document.createElement('style');
+    sheet.textContent='svg{display:block;width:100%;height:auto;max-height:var(--studio-height);box-sizing:border-box;'+
+      'font:560 16px var(--mt-font);font-variant-numeric:tabular-nums;border-radius:10px;border:1px solid #466375;'+
+      'background:radial-gradient(ellipse at 40% 36%,#173a4a77,transparent 86%),#102739;pointer-events:none}';
+    shadow.append(sheet);
+    let frozen=null;
+    function label(node,which,message){
+      if(node.dataset.label===message)return;
+      const b=document.createElement('b');
+      b.textContent=which;
+      node.replaceChildren(b,document.createTextNode(message));
+      node.dataset.label=message;
+    }
+    function update(){
+      if(!dialog.open)return;
+      const v=position(),ix=positions.indexOf(v);
+      const anchored=ix>=0&&input.value!=='adjusted';
+      const stepText=anchored?(ix+1)+' / '+positions.length:'自定';
+      if(counter.textContent!==stepText)counter.textContent=stepText;
+      previous.disabled=v<=positions[0];next.disabled=v>=positions.at(-1);
+      if(frozen)label(liveLabel,'当前',context());
+    }
+    function sync(){
+      if(dialog.open && frozen){
+        // Keep the original figure first in DOM order for all live selectors.
+        if(!still.isConnected){
+          desk.append(still);figure.prepend(liveLabel);
+          if(insight&&!insight.hidden)figure.querySelector('figcaption').before(insight);
+        }
+        card.classList.add('studio-pair');
+      }else{
+        card.classList.remove('studio-pair');
+        still.remove();liveLabel.remove();
+        if(insight?.parentElement===figure)desk.after(insight);
+      }
+      update();
+    }
+    function capture(enabled){
+      frozen?.remove();frozen=null;
+      if(enabled){
+        frozen=plot.cloneNode(true);
+        for(const other of frozen.querySelectorAll('[data-scene-step]:not(.is-active)'))other.remove();
+        frozen.classList.remove('is-scrubbing');
+        shadow.append(frozen);
+        label(fixedLabel,'参照',context());
+        savedProof.textContent=insight?.querySelector('[data-demo-insight]')?.textContent||'';
+      }
+      sync();
+    }
+    function step(dir){
+      const v=position(),at=(dir>0?positions:positions.slice().reverse()).find(x=>(x-v)*dir>0);
+      if(at!==undefined)go(at);
+    }
+    return {update,capture,opened:()=>dialog.open};
   }
 
   for (const card of document.querySelectorAll('[data-topic-demo]')) {
@@ -686,6 +896,32 @@
     if(rotorTime?.addEventListener) rotorTime.addEventListener('input',()=>{stop();moveRotor(Number(rotorTime.value));});
     let movingToMinimum=Boolean(model && model.start>model.min);
 
+    // Presentation time can be slowed without changing the experiment's units.
+    let speedFactor=1, realOrigin=0, animationOrigin=0;
+    const clock=(ms=performance.now())=>animationOrigin+(ms-realOrigin)*speedFactor;
+    function changeSpeed(factor){
+      const at=performance.now();
+      animationOrigin=clock(at);realOrigin=at;speedFactor=factor;
+    }
+    function viewLabel(){
+      let label=caption.textContent;
+      if(bridge)label+=' · '+(Number(q('[data-leg-direction]').value)>0?'+2 A':'−2 A')+' · '+fmt(bridge.time)+' µs';
+      if(svm)label+=' · '+Number(svm.value)+' µs';
+      if(rotorTime)label+=' · '+fmt(rotorElapsed)+' ms';
+      if(fw)label+=' · '+fwRead.textContent;
+      if(rotor)label+=' · 转子 '+rotor.value+'°';
+      if(cycleTime)label+=' · '+cycleTime.value+' s';
+      return label;
+    }
+    const studio=createStudio(card,{play,input,positions:[...jumpButtons.keys()].sort((a,b)=>a-b),
+      position:()=>position,go:selectPosition,pause:()=>stop(true),context:viewLabel,rate:changeSpeed});
+    if(studio)for(const type of ['input','change'])card.addEventListener(type,()=>studio.update());
+    function repaint(callback){
+      return requestAnimationFrame(ms=>{
+        callback(clock(ms));
+        if(studio?.opened())studio.update();
+      });
+    }
     const insight = q('[data-demo-insight]');
     function explain(frame) {
       if (!insight || !window.lessonInsight) return;
@@ -713,7 +949,9 @@
     }
 
     function setReference(frame, at) {
-      referenceValues=frame?.values??null;
+      studio?.capture(Boolean(frame));
+      bridge?.pin(Boolean(frame));
+      referenceValues=frame?.values?.slice()??null;
       for (const [j,{saved,difference}] of meters.entries()) {
         const unit=data.series[j].unit, value=referenceValues?.[j];
         saved.textContent=frame ? withUnit(value,unit) : '';
@@ -817,12 +1055,14 @@
       motion?.enter(position,frame);
       renderReadouts(frame.values);
       explain(frame);
+      studio?.update();
     }
 
     function stop(keepStage=false) {
       if (timer!==null) {clearInterval(timer);timer=null;}
       if (autoFrame!==null) {cancelAnimationFrame(autoFrame);autoFrame=null;}
       if(keepStage!==true){resumeStage=null;motion?.paint(1);}
+      card.classList.remove('is-replaying');
       play.textContent='播放';
       play.setAttribute('aria-pressed','false');
     }
@@ -830,14 +1070,14 @@
     // Run a physical variable linearly between named points. Hold only at
     // author-selected snapshots; never interpolate measured data or flags.
     function traverse(from,stops,speed,paint,finish=stop) {
-      let begin=performance.now(), last=from, idx=0;
+      let begin=clock(), last=from, idx=0;
       function schedule(now){
         const spent=Math.max(0,now-begin);
         resumeStage=()=>{
-          begin=performance.now()-spent;
-          autoFrame=requestAnimationFrame(tick);
+          begin=clock()-spent;
+          autoFrame=repaint(tick);
         };
-        autoFrame=requestAnimationFrame(tick);
+        autoFrame=repaint(tick);
       }
       function tick(now){
         const [end,hold=0]=stops[idx];
@@ -894,7 +1134,7 @@
         show(model.start);
         movingToMinimum=model.start>model.min;
       }
-      let startedAt=performance.now();
+      let startedAt=clock();
       const from=position;
       const illustratePark=card.dataset.lesson==='foc' && movingToMinimum && from===0 && Number(rotor.value)===0;
       const fullRange=model.max-model.min;
@@ -932,24 +1172,24 @@
         if (next!==position) show(next);
         if (position===model.max) stop();
         else {
-          resumeStage=()=>{startedAt=performance.now()-elapsed;autoFrame=requestAnimationFrame(draw);};
-          autoFrame=requestAnimationFrame(draw);
+          resumeStage=()=>{startedAt=clock()-elapsed;autoFrame=repaint(draw);};
+          autoFrame=repaint(draw);
         }
       }
-      autoFrame=requestAnimationFrame(draw);
+      autoFrame=repaint(draw);
     }
 
     function playRotor() {
       if (rotorElapsed>=250) rotorElapsed=0;
-      const startedAt=performance.now()-rotorElapsed*20;
+      const startedAt=clock()-rotorElapsed*20;
       function draw(time) {
         // A five-second slow-motion replay represents a quarter second of motion.
         rotorElapsed=Math.min(250,Math.max(0,time-startedAt)/20);
         moveRotor(rotorElapsed);
         if (rotorElapsed===250) stop();
-        else autoFrame=requestAnimationFrame(draw);
+        else autoFrame=repaint(draw);
       }
-      draw(performance.now());
+      draw(clock());
     }
 
     function playCases() {
@@ -968,6 +1208,7 @@
     play.addEventListener('click',() => {
       if (timer!==null || autoFrame!==null) {stop(true);return;}
       play.setAttribute('aria-pressed','true');
+      card.classList.add('is-replaying');
       play.textContent='暂停';
       if(resumeStage){resumeStage();return;}
       if (fw) {sweepField();return;}
@@ -1040,6 +1281,8 @@
           if(!p)return;
           const fraction=Math.max(0,Math.min(1,(p.x-start.x-padding)/(start.width-2*padding)));
           action(fraction,p);
+          // Chart drags and single clicks do not necessarily emit a range input.
+          studio?.update();
         };
         const release=e=>{
           if(e.pointerId!==event.pointerId)return;
@@ -1109,7 +1352,7 @@
     referenceToggle.addEventListener('click',()=>{
       if (referenceValues) {setReference(null);return;}
       stop();
-      setReference({label:caption.textContent+(fw?' · '+fwRead.textContent:''), values:shownValues},position);
+      setReference({label:viewLabel(), values:shownValues},position);
     });
     const pair=Array.from(document.querySelectorAll('[data-lesson-compare-jump]'));
     if (pair.length===2) {
@@ -1118,17 +1361,19 @@
       for (const [button,value,other] of [[pair[0],a,b],[pair[1],b,a]]) {
         button.disabled=false;
         button.addEventListener('click',()=>{
-          selectPosition(value);
+          // Render and freeze the other *actual* state before showing the requested one.
+          selectPosition(other);
           setReference(model ? checkpoints.get(other) : data.frames[other],other);
+          selectPosition(value);
           card.scrollIntoView({block:'start'});
           input.focus({preventScroll:true});
         });
       }
     }
     q('[data-case-hint]').hidden=false;
-    document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)stop(true);});
     if ('IntersectionObserver' in window) {
-      const observer=new IntersectionObserver(entries => {if(!entries[0].isIntersecting)stop();});
+      const observer=new IntersectionObserver(entries => {if(!entries.at(-1).isIntersecting&&!studio?.opened())stop(true);});
       observer.observe(card);
     }
     if (model) {

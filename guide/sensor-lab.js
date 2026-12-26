@@ -253,9 +253,12 @@
     // points let the reader compare code equality, hold error and full-window error.
     const points = [initial, ...[2.8, 3.6, 4.4, 5].filter(t => t > initial)];
     const start = performance.now();
+    let last = start, elapsed = 0;
     function tick(now) {
       if (!playing) return;
-      let dt = Math.max(0, now - start), t = initial;
+      elapsed += Math.min(100, Math.max(0, now - last)) * (Number(board.dataset.playbackRate) || 1);
+      last = now;
+      let dt = elapsed, t = initial;
       for (let j = 1; j < points.length; j++) {
         const duration = (points[j] - t) * 1400;
         if (dt < duration) { t += dt / 1400; break; }

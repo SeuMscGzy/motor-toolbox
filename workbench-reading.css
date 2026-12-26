@@ -60,6 +60,7 @@
   }
   :root[data-workbench]:not(.experiment-embed) :is(
     .header > .wrap, .tri-head > .wrap, main > .cover > .wrap, main > .wrap.directory,
+    main > .wrap.comparison-head,
     main > .wrap.protocol, main > .wrap.replay-gallery, .scope-footer > .wrap,
     .hh-header > .hh-shell, .hh-footer > .hh-shell, footer > .wrap.foot
   ) {

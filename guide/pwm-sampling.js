@@ -222,11 +222,14 @@
     playing=true;
     $('play').textContent='暂停';
     $('play').setAttribute('aria-pressed','true');
-    const start=performance.now(), from=cursor;
+    const from=cursor;
+    let last=performance.now(),elapsed=0;
     // Give the user a short look at each actual hold, even when it straddles the reset.
     const marks=layout.samples.map(c=>c.hold).filter(t=>t!==null&&t>from&&t<period).sort((a,b)=>a-b);
     function tick(now) {
-      let t=from+period*(now-start)/10000;
+      elapsed+=Math.min(100,Math.max(0,now-last))*(Number($('board').dataset.playbackRate)||1);
+      last=now;
+      let t=from+period*elapsed/10000;
       for(const h of marks) if(t>h)t=Math.max(h,t-3);
       inspect(t);
       if (cursor<period) timer=requestAnimationFrame(tick);
@@ -269,11 +272,27 @@
     inspect(positions[e.key]); stop();
   });
   function point(e) {
-    const b=svg.getBoundingClientRect();
-    inspect(((e.clientX-b.left)*1120/b.width-X0)/scale);
+    const matrix=svg.getScreenCTM();
+    if(!matrix)return;
+    const local=new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix.inverse());
+    inspect((local.x-X0)/scale);
   }
-  svg.addEventListener('pointermove',e=>{ if (!playing && e.pointerType!=='touch') point(e); });
-  svg.addEventListener('pointerdown',e=>{ point(e); stop(); });
+  svg.addEventListener('pointermove',e=>{
+    if(svg.hasPointerCapture(e.pointerId)){
+      point(e);saved=cursor;
+    }else if(!playing && e.pointerType!=='touch')point(e);
+  });
+  svg.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary || e.button!==0)return;
+    svg.setPointerCapture(e.pointerId);
+    probe.focus({preventScroll:true});
+    point(e);stop();
+  });
+  svg.addEventListener('pointerup',e=>{
+    if(!svg.hasPointerCapture(e.pointerId))return;
+    point(e);saved=cursor;
+    svg.releasePointerCapture(e.pointerId);
+  });
   svg.addEventListener('pointerleave',()=>{
     if (playing) return;
     inspect(saved);

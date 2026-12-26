@@ -83,8 +83,6 @@
     if (target && tab && target!==tab.section) {
       if(search && (target.closest('[hidden]') || desk.classList.contains('no-results')))resetSearch();
       if(target.id.startsWith('verify-'))cleanVerify();
-      const faq=document.getElementById('faq-search');
-      if(faq && target.id.startsWith('qa-') && faq.value){faq.value='';faq.dispatchEvent(new Event('input'));}
       for (let p=target;p&&p!==desk;p=p.parentElement) if(p.tagName==='DETAILS') p.open=true;
       requestAnimationFrame(()=>target.scrollIntoView({block:'start',behavior:'instant'}));
     } else if (tab || initiated) {
@@ -223,7 +221,7 @@
     return stored;
   };
   const headings=[];
-  for(const node of qa('.lesson-prose h3, .weave-step[id], [data-knowledge][id],#sampling-map,#sensor-lab,#harmonic-lab,#contrast,#lesson-demo,#diagnosis,#technical-detail,article h2',main)){
+  for(const node of qa('.lesson-prose h3, .weave-step[id], [data-knowledge][id],#sampling-map,#sensor-lab,#harmonic-lab,#contrast,#lesson-demo,#diagnosis,#field-case,#technical-detail,article h2',main)){
     if(node.closest('#harmonic-lab,#sensor-lab')&&!node.matches('#harmonic-lab,#sensor-lab'))continue;
     if(node.closest('[data-knowledge]')!==node&&node.closest('[data-knowledge]'))continue;
     if(!node.id)node.id='read-'+(headings.length+1);
@@ -267,7 +265,7 @@
     if(node.matches('.lesson-prose h3'))a.dataset.order=String(++sectionCount).padStart(2,'0');
     if(node.matches('#sampling-map,#sensor-lab')||(node.id==='contrast'&&!q('#sampling-map,#sensor-lab',main)))body.append(el('div','算例与动画','read-group'));
     if(node.id==='technical-detail')body.append(el('div','附录','read-group'));
-    if(node.classList.contains('weave-step'))a.className='read-sub';
+    if(node.classList.contains('weave-step')||node.id==='field-case')a.className='read-sub';
     a.onclick=ev=>{
       if(ev.button!==0||ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.altKey)return;
       menu.close();
@@ -297,6 +295,11 @@
     if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)menu.close();
   });
   function memoryPoint(){
+    const chosen=q('#field-case:target',main);
+    if(chosen){
+      const rect=chosen.getBoundingClientRect();
+      if(rect.top<innerHeight*.75 && rect.bottom>innerHeight*.18)return 'field-case';
+    }
     const active=[...headings].reverse().find(({node})=>node.getClientRects().length&&node.getBoundingClientRect().top<innerHeight*.4);
     return chapterAnchor(active?.node);
   }

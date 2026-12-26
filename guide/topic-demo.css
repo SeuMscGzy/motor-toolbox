@@ -78,10 +78,13 @@
 .lesson-layout .topic-demo p.demo-insight[hidden]{display:none}
 .lesson-layout .topic-demo .demo-insight b{color:#9fe8d3;letter-spacing:.05em;font-size:14px}
 .topic-demo [data-svm-time]{font-variant-numeric:tabular-nums}
-@keyframes leg-current { to {stroke-dashoffset:-26} }
-@media (prefers-reduced-motion:no-preference) {
-  .topic-demo [data-leg-flow] {animation: leg-current 1.2s linear infinite}
+.lesson-layout .topic-demo .leg-delta:not([hidden]){
+ display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap;
+ padding:7px 0;color:#dcece9;border-bottom:1px solid #497076;font:500 14px/1.46 var(--mt-font);
+ font-variant-numeric:tabular-nums
 }
+.lesson-layout .topic-demo .leg-delta>*{white-space:nowrap}
+.lesson-layout .topic-demo .leg-delta strong{color:#ffcf91;font-weight:650}
 
 .lesson-layout .topic-demo .fw-control{
   display:grid;align-items:center;grid-template-columns:max-content 1fr 5.3em;
@@ -90,3 +93,195 @@
 .fw-control input{margin:0;width:100%;accent-color:#9be3ab;cursor:ew-resize}
 .fw-control output{color:#aeefcf;text-align:right;font-variant-numeric:tabular-nums}
 .fw-control input:focus-visible{outline:2px solid #fcc58a;outline-offset:4px}
+
+/* Desktop lens. Returning to the article keeps the same instrument, cursor and reference. */
+.lesson-layout :is(#lesson-demo,#sampling-map,#harmonic-lab,#sensor-lab){position:relative}
+.lesson-layout :is(#lesson-demo,#sampling-map,#harmonic-lab,#sensor-lab)>:is(.open-studio,.open-lab){
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;position:absolute;top:1.52rem;
+  right:max(0px, calc((100% - var(--reading-width,760px))/2));background:white;border:1px solid #bbd4cc;
+  color:#006655;font:600 14px/1.5 var(--mt-font);border-radius:8px;box-shadow:none;padding:7px 11px;
+  cursor:pointer;transition:color .18s,background .18s,border-color .18s
+}
+.lesson-layout :is(#lesson-demo,#sampling-map,#harmonic-lab,#sensor-lab)>:is(.open-studio,.open-lab):hover{color:#014b42;background:#e6f6ef;border-color:#72b4a5}
+.lesson-layout :is(#lesson-demo,#sampling-map,#harmonic-lab,#sensor-lab):has(>.open-studio,>.open-lab)>h2{padding-inline-end:120px;box-sizing:border-box;text-wrap:balance}
+.lesson-layout :is(#lesson-demo,#sampling-map,#harmonic-lab,#sensor-lab)>:is(.open-studio,.open-lab):focus-visible{outline:3px solid #378d7f;outline-offset:3px}
+html:has(:is(.lesson-studio,.lab-studio)[open]){overflow:hidden;scrollbar-gutter:stable}
+.lesson-layout dialog:is(.lesson-studio,.lab-studio){
+  --studio-height:clamp(285px,calc(100dvh - 322px),760px);
+  box-sizing:border-box;margin:auto;inset:0;width:min(97vw,1740px);height:auto;max-height:calc(100dvh - 32px);
+  padding:0;overflow:auto;overscroll-behavior:contain;scrollbar-color:#5f8990 #102e3a;
+  color:#ebf7f7;border:1px solid #4d7780;border-radius:18px;
+  background:linear-gradient(125deg,#0c2836,#123b41);box-shadow:0 25px 80px #03141866;
+  color-scheme:dark;font-family:var(--mt-font)
+}
+:is(.lesson-studio,.lab-studio):not([open]){display:none}
+:is(.lesson-studio,.lab-studio)::backdrop{background:#051f27bc;backdrop-filter:blur(5px)}
+:is(.lesson-studio,.lab-studio) .studio-bar{
+  position:sticky;z-index:6;top:0;display:flex;align-items:center;gap:18px;padding:13px clamp(18px,2vw,32px);
+  background:#11303beF;backdrop-filter:blur(10px);border-bottom:1px solid #385960
+}
+:is(.lesson-studio,.lab-studio) .studio-bar strong{font:650 clamp(17px,1.36vw,22px)/1.4 var(--mt-font);outline:none;color:#f3fcfb;margin-right:auto}
+.studio-bar :is(.studio-jump,.lab-step){display:flex;align-items:center;gap:6px;white-space:nowrap;font:500 15px/1.5 var(--mt-mono);color:#d0edec}
+.studio-bar :is(.studio-jump,.lab-step) span{min-width:4.35em;text-align:center;font-variant-numeric:tabular-nums}
+.studio-bar :is(button,select){margin:0;padding:7px 12px;border-radius:8px;border:1px solid #50767e;background:#183f48;color:#edf9f9;
+  font:550 14px/1.5 var(--mt-font);box-shadow:none;min-width:0;width:auto;white-space:nowrap;cursor:pointer;min-height:36px;box-sizing:border-box}
+.studio-bar select{padding-inline:9px}
+.studio-bar :is(.studio-jump,.lab-step) button{font:500 20px/1 var(--mt-font);padding:4px 10px;color:#b8efe2}
+.studio-bar button:disabled{opacity:.4;cursor:default}
+.studio-bar :is(button:not(:disabled),select):hover{background:#275660;border-color:#95c6bc}
+.studio-bar :is(button,select):focus-visible{outline:2px solid #ffcd82;outline-offset:3px}
+.studio-bar .studio-close{display:flex;align-items:center;gap:10px;background:none}
+.studio-bar .studio-close span{font:400 21px/1 Arial,sans-serif;color:#b5e8e5}
+.lesson-layout .lesson-studio .topic-demo{
+  padding:clamp(16px,1.9vw,32px);background:transparent;border:none;border-radius:0;box-shadow:none;
+  display:block;max-width:none;margin:0;width:auto
+}
+.lesson-layout .lesson-studio .demo-desk{
+  grid-template-columns:minmax(0,1fr) clamp(22rem,31vw,32rem);align-items:start;gap:clamp(20px,2.3vw,36px)
+}
+.lesson-layout .lesson-studio .demo-desk>figure svg{max-height:var(--studio-height);width:100%;box-sizing:border-box}
+.lesson-layout .lesson-studio .topic-demo .demo-desk figcaption{font-size:15px;line-height:1.65;color:#d3e6e7}
+.lesson-layout .lesson-studio .demo-inspector{padding-left:clamp(16px,2vw,30px)}
+.lesson-layout .lesson-studio .studio-pair .demo-desk{
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr) clamp(20.5rem,27vw,28rem);
+  column-gap:clamp(12px,1.25vw,22px);row-gap:0
+}
+.studio-pair .demo-desk>figure{grid-column:2;grid-row:1}
+.studio-pair .demo-desk>.demo-inspector{grid-column:3;grid-row:1}
+.studio-pair .studio-reference{grid-column:1;grid-row:1;min-width:0;pointer-events:none}
+.studio-pair .studio-caption{display:flex;align-items:center;gap:10px;min-height:32px;margin:0 0 8px;color:#e4f3f2;
+  font:500 clamp(13px,1vw,16px)/1.42 var(--mt-font);font-variant-numeric:tabular-nums;text-wrap:balance}
+.studio-pair .studio-caption b{flex:none;font:650 13px/1.5 var(--mt-font);padding:2px 8px;color:#a1f5de;background:#17504c;border-radius:5px}
+.studio-reference .studio-caption b{color:#ffdcac;background:#513d2e}
+.lesson-layout .topic-demo [data-demo-play]{min-width:76px;white-space:nowrap}
+.lesson-layout .topic-demo .demo-meter-top{font-variant-numeric:tabular-nums}
+.lesson-layout .topic-demo .demo-meter output{font-size:clamp(14px,1.08vw,17px)}
+.lesson-layout .topic-demo .demo-inspector .demo-note{font-size:15px;line-height:1.72;border-radius:1px 7px 7px 1px}
+.lesson-layout .topic-demo .demo-reference button{text-decoration:none}
+.lesson-layout .topic-demo .demo-reference button:hover{text-decoration:underline;text-underline-offset:.25em}
+.lesson-layout .topic-demo .demo-inspector input[type=range]{cursor:ew-resize;outline-offset:2px}
+.lesson-layout .topic-demo select{cursor:pointer}
+.lesson-layout .topic-demo .demo-evidence>summary{font-size:15px;letter-spacing:.01em}
+.lesson-layout .topic-demo .demo-evidence>summary span{font-size:14px}
+@media(min-height:870px) and (min-width:1320px){
+  .lesson-layout .lesson-studio .demo-inspector .demo-meter-top{min-height:2.5rem;font-size:1rem}
+  .lesson-layout .lesson-studio .demo-inspector .demo-note,.lesson-layout .lesson-studio .topic-demo p.demo-insight{font-size:16px}
+}
+@media(max-height:810px){
+ :is(.lesson-studio,.lab-studio) .studio-bar{padding-block:9px}
+ .lesson-layout .lesson-studio .topic-demo{padding:15px 19px}
+ .lesson-layout .lesson-studio .demo-inspector .demo-meter-top{min-height:1.9rem}
+ .lesson-layout .lesson-studio .demo-inspector .demo-note{font-size:14px}
+ .lesson-layout .lesson-studio .topic-demo .demo-desk figcaption{font-size:14px}
+ .lesson-layout .lesson-studio .topic-demo .demo-evidence{margin-top:8px;padding-top:6px}
+}
+@media(max-width:1100px){
+ .studio-bar :is(.studio-jump,.lab-step){display:none}
+ .lesson-layout .lesson-studio .studio-pair .demo-desk{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .studio-pair .demo-desk>.demo-inspector{grid-column:1/-1;grid-row:2;padding-top:14px}
+}
+@media(prefers-reduced-motion:no-preference){
+ :is(.lesson-studio,.lab-studio)[open]{animation:studio-in .21s cubic-bezier(.21,.9,.35,1)}
+ :is(.lesson-studio,.lab-studio)[open]::backdrop{animation:studio-veil .21s ease-out}
+ @keyframes studio-in{from{opacity:.35;transform:translateY(7px) scale(.992)}}
+ @keyframes studio-veil{from{opacity:.1}}
+}
+@media print{.lesson-layout :is(#lesson-demo,#sampling-map,#harmonic-lab,#sensor-lab)>:is(.open-studio,.open-lab),:is(.lesson-studio,.lab-studio) .studio-bar{display:none}}
+
+.lesson-layout .lesson-studio .studio-pair :is(.studio-proof,figure p.demo-insight){
+  display:block;margin:12px 0 0;padding:12px 1px 0;border-top:1px solid #43646b;
+  font:500 15px/1.7 var(--mt-font);color:#d3ebee;text-wrap:pretty;font-variant-numeric:tabular-nums
+}
+.lesson-layout .lesson-studio .studio-pair figure .demo-insight b,
+.lesson-layout .lesson-studio .studio-pair figure:has(.demo-insight:not([hidden])) figcaption,
+.lesson-layout .lesson-studio .studio-pair .studio-proof:empty{display:none}
+.lesson-layout .lesson-studio .studio-pair [data-reference-label]{font-size:0}
+.lesson-layout .lesson-studio .studio-pair [data-reference-label]::after{content:'同一标尺下的读数';font:600 14px/1.4 var(--mt-font);color:#cee4e5}
+.lesson-layout .lesson-studio .studio-pair .demo-reference{align-items:center}
+.lesson-layout .lesson-studio .studio-pair .demo-meter-top{min-height:0;padding-block:.32rem}
+.lesson-layout .lesson-studio .studio-pair .leg-controls{margin-top:3px;gap:4px}
+.lesson-layout .lesson-studio .studio-pair .leg-controls label{row-gap:0}
+.lesson-layout .lesson-studio .studio-pair .demo-inspector [data-reference-toggle]{min-height:30px}
+.lesson-layout #lesson-demo .demo-toolbar [data-demo-play]{border:1px solid transparent}
+.lesson-layout #lesson-demo .demo-toolbar [data-demo-play][aria-pressed=true]{background:#194f56;color:#d8fff1;border-color:#73cdb8}
+.lesson-layout .topic-demo .demo-frame .demo-meter .demo-difference[data-changed=true]{font-variant-numeric:tabular-nums}
+.lesson-layout .topic-demo .diagram-handle[fill=transparent]:hover{stroke:#8cdaca80;stroke-width:1.2;stroke-dasharray:4 5;fill:#aae8e609}
+.lesson-layout .topic-demo .diagram-handle[fill=transparent]:is(rect,circle){transition:stroke .2s}
+.lesson-layout .topic-demo :is(.lesson-scene,.lesson-park) svg{shape-rendering:geometricPrecision}
+.lesson-layout .topic-demo .lesson-scene svg text,.lesson-layout .topic-demo .lesson-park svg text{font-kerning:normal}
+@media(prefers-reduced-motion:no-preference){
+ .lesson-layout .topic-demo .studio-proof,.lesson-layout .studio-reference{animation:reference-in .2s ease-out}
+ @keyframes reference-in{from{opacity:.35;transform:translateX(4px)}}
+}
+
+/* The difference spans both number columns, so that e.g. “−11.9189 个百分点”
+   remains a single reading at 125% Windows display scaling. */
+.lesson-layout .topic-demo.comparing-readings :is(.demo-meter-top,.reference-headings){grid-template-columns:minmax(0,1.4fr) minmax(0,.96fr) minmax(0,1.08fr);row-gap:1px}
+.lesson-layout .topic-demo.comparing-readings .demo-meter-top>span{grid-row:1 / span 2;align-self:center}
+.lesson-layout .topic-demo.comparing-readings .demo-reading{display:contents}
+.lesson-layout .topic-demo.comparing-readings .demo-reading output{justify-self:end;max-width:100%}
+.lesson-layout .topic-demo.comparing-readings .demo-difference:not([hidden]){
+  grid-column:2/-1;justify-self:end;max-width:100%;text-align:end;white-space:nowrap
+}
+.lesson-layout .topic-demo.comparing-readings .reference-value{font:500 13.5px/1.44 var(--mt-mono);color:#cfdee7}
+@media(max-height:780px){
+ .lesson-layout .lesson-studio .studio-pair .demo-frame{margin-top:5px;padding-top:4px}
+ .lesson-layout .lesson-studio .studio-pair .demo-meter-top{padding-block:.21rem}
+ .lesson-layout .lesson-studio .demo-inspector .leg-controls select{min-height:32px;padding:3px 8px}
+ .lesson-layout .lesson-studio .studio-pair .demo-inspector .demo-note{line-height:1.58}
+ .lesson-layout .lesson-studio .studio-pair .demo-reference{margin-bottom:0}
+ .lesson-layout .lesson-studio .studio-pair .demo-toolbar{margin-bottom:4px}
+ .lesson-layout .lesson-studio .studio-pair .reference-headings{padding-block:2px}
+}
+
+.lesson-layout .topic-demo .demo-toolbar [data-demo-play]{position:relative;overflow:clip}
+@media(prefers-reduced-motion:no-preference){
+ .lesson-layout .topic-demo.case-playback.is-replaying [data-demo-play]::after{
+   content:'';position:absolute;left:0;right:0;bottom:0;height:3px;background:#89eed2;
+   transform-origin:left;transform:scaleX(var(--case-drawn,0))
+ }
+}
+
+@media(max-height:780px){
+ .lesson-layout .lesson-studio .studio-pair[data-lesson=deadtime] .demo-meter-top{padding-block:.11rem}
+ .lesson-layout .lesson-studio .studio-pair .leg-delta:not([hidden]){padding-block:4px}
+ .lesson-layout .lesson-studio .studio-pair[data-lesson=deadtime] .demo-meter-top>span{font-size:14px;text-wrap:balance}
+ .lesson-layout .lesson-studio .studio-pair[data-lesson=deadtime] .demo-evidence{margin-top:6px;padding-top:1px}
+}
+
+.lesson-layout dialog.lab-studio :is(#hx-board,#pwm-board,#cs-board){
+  margin:0;max-width:none;width:100%;box-shadow:none;border:0;border-radius:0;background:transparent
+}
+.lesson-layout dialog.lab-studio strong[tabindex]{display:block}
+.lesson-layout dialog.lab-studio .studio-bar{scroll-margin-top:0}
+.lesson-layout .lab-studio :is(#hx-modes,#pwm-senses,#hx-bins,.cs-controls,.pwm-inspect,.hx-controls,#cs-drag){
+  scroll-margin-top:84px
+}
+@media(max-height:885px){
+  .lesson-layout .lab-studio #hx-board .hx-toolbar,.lesson-layout .lab-studio #cs-board .cs-top,
+  .lesson-layout .lab-studio #pwm-board .pwm-choices{padding-block:10px 4px}
+  .lesson-layout .lab-studio #hx-board :is(.hx-params,.hx-controls){padding-block:3px}
+  .lesson-layout .lab-studio #hx-board .hx-spectrum-caption{padding-block:5px 2px}
+  .lesson-layout .lab-studio #hx-bins{margin-block:4px 10px}
+  .lesson-layout .lab-studio #hx-bins button{height:6rem}
+  .lesson-layout .lab-studio #pwm-board :is(.pwm-inspect,.pwm-adjust){padding-block:4px}
+  .lesson-layout .lab-studio #cs-board .cs-controls{padding-block:6px}
+}
+@media print{.lesson-layout .open-lab,.lab-studio .studio-bar{display:none!important}}
+
+/* Keep the main waveform, controls and active readout in view together.
+   The lower derivation can still be scrolled without leaving the drawing. */
+.lesson-layout .lab-studio #hx-board #hx-scene{max-height:max(352px,calc(100dvh - 392px))}
+.lesson-layout .lab-studio #cs-board #cs-graph{max-height:max(434px,calc(100dvh - 282px))}
+.lesson-layout .lab-studio #pwm-board #pwm-chart{max-height:max(419px,calc(100dvh - 300px))}
+.lesson-layout .lab-studio #cs-result,.lesson-layout .lab-studio #pwm-outcome{padding-block:9px 11px}
+.lesson-layout .lab-studio #cs-result .cs-numbers div{display:flex;gap:.7em;align-items:baseline;flex-wrap:wrap}
+.lesson-layout .lab-studio #cs-result #cs-verdict{margin-top:.22rem}
+.lesson-layout .lab-studio #hx-board #hx-bins{margin-bottom:8px}
+.lesson-layout .lab-studio #hx-board .hx-explanation{padding-block:10px}
+.lesson-layout .lab-studio #pwm-board #pwm-outcome .pwm-out-head{padding-bottom:5px}
+.lesson-layout .lab-studio #pwm-probe{user-select:none}
+@media(max-height:780px){
+ .lesson-layout .lab-studio #hx-board #hx-bins button{height:5.6rem}
+ .lesson-layout .lab-studio #pwm-board .pwm-choices{padding-top:8px}
+}

@@ -52,23 +52,35 @@ window.createLessonMotion = (card,data) => {
     const line=path(pts,c,wide);
     const n=line.getTotalLength();
     if(n<.01)return;
+    // Keep the full path as a dim guide. Only the calculated distance has
+    // a solid stroke, and the ring stops at this step's actual endpoint.
+    const guide=line.cloneNode(false);
+    settings(guide,{opacity:'.16','stroke-width':wide+.8});
+    line.before(guide);
+    const halo=dot(0,0,c,8.3,'none',0);
     const mark=dot(0,0,ink,3.4,c,1.3);
     trace(line,to-from,from);
     painters.push(t=>{
       const v=clamp((t-from)/(to-from)),pt=line.getPointAtLength(n*v);
-      move(mark,pt.x,pt.y);
-      mark.setAttribute('opacity',v>0&&v<1?1:0);
+      move(mark,pt.x,pt.y);move(halo,pt.x,pt.y);
+      const alpha=Math.min(1,20*v,20*(1-v));
+      mark.setAttribute('opacity',alpha);
+      halo.setAttribute('opacity',.23*alpha);
     });
     return line;
   }
   function flow(a,b,col,cycles=4) {
     const [x,y]=a,[u,v]=b;
     for(let j=0;j<3;j++) {
+      const tail=line(x,y,x,y,col,2.2);
       const ball=dot(0,0,ink,2.8,col,1);
       painters.push(p=>{
         const t=(p*cycles+j/3)%1;
-        move(ball,x+(u-x)*t,y+(v-y)*t);
-        ball.setAttribute('opacity',p>0&&p<1?Math.min(1,7*t,7*(1-t)):0);
+        const k=Math.max(0,t-.14),cx=x+(u-x)*t,cy=y+(v-y)*t;
+        const alpha=p>0&&p<1?Math.min(1,7*t,7*(1-t)):0;
+        move(ball,cx,cy);
+        settings(tail,{x1:x+(u-x)*k,y1:y+(v-y)*k,x2:cx,y2:cy,opacity:alpha*.72});
+        ball.setAttribute('opacity',alpha);
       });
     }
   }
@@ -91,20 +103,28 @@ window.createLessonMotion = (card,data) => {
       label(313,y+79,delta?'两条波形重合':'相位差 30°',ink,'start');
     },
     'hw-inverter'(v,i){
-      const n=Math.round(v[1]), y=row(96),left=72,w=336/n;
+      const n=Math.round(v[1]), y=row(96),left=72,w=336/n,edges=[];
       // A 50 percent gate pattern illustrates the event count only.
       for(let j=0;j<n;j++){
         const x=left+w*j;
         path([[x,y+60],[x+w/4,y+60],[x+w/4,y+26],[x+3*w/4,y+26],[x+3*w/4,y+60],[x+w,y+60]],blue,2.3);
-        for(const q of [.25,.75]) rect(x+w*q-2.5,y+16,5,54,gold,.68);
+        for(const q of [.25,.75]) edges.push(rect(x+w*q-2.5,y+16,5,54,gold,.68));
       }
       const mark=line(0,y+12,0,y+66,ink,1.6);
       follow(mark,t=>[72+336*t,0]);
       follow(dot(0,0,gold,4),t=>[72+336*t,y+((t*n%1)>=.25&&(t*n%1)<.75?26:60)]);
-      label(240,y+86,'门极示意 · 同一观察窗内共 '+2*n+' 个开关沿',ink);
+      const count=label(240,y+86,'',ink);
+      let before=-1;
+      painters.push(t=>{
+        const passed=Math.floor(t*n*2+.5);
+        if(passed===before)return;
+        before=passed;
+        edges.forEach((bar,i)=>bar.setAttribute('opacity',i<passed ? .74 : .15));
+        count.textContent='门极示意 · 窗内已发生 '+passed+' / '+2*n+' 个开关沿';
+      });
     },
     'hw-gate-drive'(v){
-      const [us,charge,drop]=v,k=charge/drop,start=80/k;
+      const [us,charge,drop]=v,k=charge / drop,start=80/k;
       const y=row(76),x=77,full=300;
       rect(x,y+20,full,13,ink,.1);
       const cap=rect(x,y+20,0,13,blue,.87), tail=rect(x+full*80/180,y+20,0,13,gold,.88);
@@ -126,6 +146,9 @@ window.createLessonMotion = (card,data) => {
       line(328,y+11,328,y+67,ink,1,'3 4');
       label(447,y+26,'识别',blue,'end',14);label(447,y+58,'反馈',gold,'end',14);
       const bar=line(0,41,0,130,ink,1.4), lane=line(0,y+10,0,y+67,ink,1.5);
+      const logic=dot(0,0,blue,4),response=dot(0,0,gold,4);
+      follow(logic,t=>[left(12*t),y+(12*t<a?43:21)]);
+      follow(response,t=>[left(12*t),y+(12*t<total?65:43)]);
       for(const e of [bar,lane])follow(e,t=>[left(12*t),0]);
       for(const e of [trace1,trace2])e.setAttribute('opacity','.92');
     },
@@ -201,16 +224,43 @@ window.createLessonMotion = (card,data) => {
       dot(x,y,violet,3.6);
       const tick=arc(357,111,49,0,v[3],violet,1.6);
       trace(tick,.32,.68);
+      // The shaft stays at 30°. Show the phase error separately from the
+      // recovered angle, including the case where the amplitude alone changes.
+      const target=point(357,111,60,30);
+      dot(...target,ink,3.1);
+      const end=point(357,111,53,v[3]);
+      const read=dot(...end,violet,4.1);
+      if(Math.abs(v[3]-30)>.01){
+        const difference=arc(357,111,40,30,v[3],gold,3);
+        trace(difference,.24,.76);
+      }
+      painters.push(t=>read.setAttribute('opacity',String(clamp((t-.72)/.18))));
+      dot(357,111,ink,2.4);
     },
     'encoder-resolver'(v,i) {
       // Angle changes relative to the preceding count, not the physical speed.
-      const [code,m,e]=v,prev=i ? data.frames[i-1].values[1] : -360/1024;
+      const m=v[1],prev=i ? data.frames[i-1].values[1] : -360/1024;
       if(!i)for(const [cx,c] of [[129,gold],[351,violet]])run([[cx-35,244],[cx+35,244]],c,.07,.96,2.2);
       for(const [cx,col] of [[129,gold],[351,violet]]){
         const angle=theta=>cx===129?theta:3*theta+15;
-        const p=dot(0,0,col,4,ink,1);
-        follow(p,t=>point(cx,108,65,angle(prev+(m-prev)*t)));
-        if(i>0)trace(arc(cx,108,61,angle(prev),angle(m),col,1.5));
+        // Mechanical travel and electrical travel share one time variable.
+        // Use unwrapped angles to preserve the +270° direction across 360°.
+        const start=angle(prev),end=angle(m);
+        const needle=svg.querySelector('[data-scene-step="'+i+'"] [data-dial-needle="'+cx+'"]');
+        const halo=dot(0,0,col,7,'none',0);
+        const tip=dot(0,0,col,3.1,ink,1);
+        if(i>0){
+          trace(arc(cx,108,59,start,end,col,2.2),1);
+          dot(...point(cx,108,59,start),slate,2.7,col,1.4);
+        }
+        dot(cx,108,ink,3.8,col,1.6);
+        painters.push(t=>{
+          const a=start+(end-start)*t;
+          if(needle)needle.setAttribute('transform','rotate('+(end-a)+' '+cx+' 108)');
+          const pt=point(cx,108,62,a);
+          move(halo,...pt);move(tip,...pt);
+          halo.setAttribute('opacity',String(.26*Math.sin(t*PI)));
+        });
       }
     },
     'sample-pair'(v) {
@@ -430,7 +480,12 @@ window.createLessonMotion = (card,data) => {
   };
   if(!Object.hasOwn(fn,name))return;
   svg.append(root);
-  const paint=p=>{for(const f of painters)f(reduced.matches?1:p);};
+  const paint=p=>{
+    const progress=reduced.matches?1:clamp(p);
+    for(const render of painters)render(progress);
+    card.style.setProperty('--case-drawn',progress);
+  };
+  card.classList.add('case-playback');
   function enter(i,frame) {
     root.replaceChildren();
     painters=[];

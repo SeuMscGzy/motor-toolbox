@@ -179,6 +179,23 @@
     const {docs,vectors,routes,synonyms,limits}=data;
     const byType=t=>Object.keys(docs).filter(k=>k.startsWith(t+':'));
     const ids=byType('topic'), manual=byType('manual');
+    const faults=byType('faq').filter(k=>docs[k].relatedTopic && docs[k].clues?.length>=2);
+    function faultFor(q){
+      const text=q.replace(/[\s，,。？！?!、]/g,'').replaceAll('启动','起动')
+        .replace(/是什么(?:原因|引起|导致|情况|问题|故障)|怎么回事|为什么|请问|请帮我|如何排查|怎样排查|怎么排查|怎么处理|怎么办|总是|老是|怎么会|怎么就|偶尔/g,'');
+      let best='',score=0;
+      for(const key of faults){
+        const {clues,keys}=docs[key];
+        // The stand-alone index also works without the desktop navigation script.
+        const hits=clues.map(group=>group.reduce((n,s)=>text.includes(s)?Math.max(n,s.length):n,0));
+        const words=keys.map(norm);
+        const specificity=words.reduce((n,t)=>t.length>=3&&t.length<18&&text.includes(t)?Math.max(n,t.length):n,0);
+        const scoreHere=global.motorFieldScore?global.motorFieldScore(text,clues,words):
+          (hits.every(Boolean)?80+hits.reduce((a,b)=>a+b,0)*3+specificity:0);
+        if(scoreHere>score){best=key;score=scoreHere;}
+      }
+      return best;
+    }
     const topics=ids.map(k=>docs[k]), bySlug=s=>docs['topic:'+s];
     const additions=byType('knowledge').map(id=>({
       id, title:norm(docs[id].title), text:norm(docs[id].summary+' '+docs[id].body)
@@ -457,12 +474,19 @@
              links:[{url:part+'#manuals',title:'硬件手册',label:'具体实施'}]};
         }
       }
-      const follow=keepsTopic(q,previousSlug,previousTurn);
+      const follow = keepsTopic(q,previousSlug,previousTurn);
       const code=any(q,['代码','例程','示例程序','源码','c','c99','c语言','python','py','code','程序','编程'])||/\.(py|c)\b/.test(q);
       const anim=/动画|演示|动图|交互|仿真/.test(q);
       const verify=/验证|复测|测量与复测|验收/.test(q);
       const formula=/公式|推导|怎么算|如何计算|计算方法|驻留时间|作用时间/.test(q);
-      const experiment=/工作台|工具|导入|画图|绘制|怎么看|在哪|绘图|测得|分析|怎么看|查|看.*超调/.test(q);
+      const experiment=/工作台|工具|导入|画图|绘制|画出|怎么看|在哪|哪里看|绘图|测得|分析|查|看.*超调|csv|实测波形/.test(q);
+      if(!code&&!anim&&!verify&&!formula&&!/工作台|工具|导入|材料|画图|绘制|csv|手册|介绍|原理|定义|测算|设计|什么是|是什么(?!原因|引起|导致|情况|问题|故障)/.test(q)){
+        const key=faultFor(q);
+        if(key){
+          const row=docs[key], topic=row.relatedTopic;
+          return make(topic,row.summary,[[key,'现象与排查'],[sectionId(topic,'field-case'),'工况分析']]);
+        }
+      }
       const sv=any(q,['svpwm','空间矢量调制','空间矢量脉宽调制']);
       const dt=/死区|死时/.test(q);
       if(!code&&/谐波/.test(q)&&/工作台|工具|csv|导入|实测波形/.test(q)&&!/谐波减速|谐波传动/.test(q)){
@@ -550,11 +574,11 @@
       if(!code&&!anim&&!verify&&!formula){
         if(!/原理|理论|推导|定义/.test(q)){
           let id='';
-          if(/三相电流|负序|正序|三相不平衡/.test(q)&&/负序|正序|不平衡|分析|检查/.test(q))id='phase-current';
-          else if(/阶次|随转速变化|变速.{0,6}振动/.test(q)&&experiment)id='order-spectrum';
+          if(/阶次|随转速|变速.{0,6}振动/.test(q)&&experiment)id='order-spectrum';
+          else if(/三相电流|负序|正序|三相不平衡/.test(q)&&(/负序|正序|不平衡|分析|检查/.test(q)||experiment))id='phase-current';
           else if(/超调|上升时间|调节时间|阶跃/.test(q)&&experiment)id='step-response';
-          else if(/频谱|频率|谐波|fft|傅里叶|开关纹波/.test(q)&&experiment)id='record-spectrum';
-          else if(/波形|csv|示波器/.test(q)&&experiment)id='index';
+          else if(/频谱|频率|谐波|fft|傅里叶|开关纹波|谱峰/.test(q)&&experiment)id='record-spectrum';
+          else if(/波形|csv|示波器|游标|多通道/.test(q)&&experiment)id='index';
           if(id){const k='tool:analysis-'+id;return make(docs[k].slug,docs[k].summary,[[k,'分析工具']])}
         }
         for(const [id,slug,...patterns] of problems){
