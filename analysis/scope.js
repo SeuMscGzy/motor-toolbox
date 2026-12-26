@@ -125,6 +125,7 @@ function rebuildGraph(){
  if(!live.length)layers+='<text x="440" y="153" text-anchor="middle" fill="#d7e8ff" font-size="23">请选择至少一个通道</text>';
  svg.innerHTML=layers;
  graph={live,x,y,stats};
+ if(!globalThis.MotorRecordTransfer)return;
  const button=$('to-spectrum'),note=$('handoff-note');
  button.disabled=rows.length<64||!live.length;
  note.textContent=rows.length<64?'当前记录只有 '+rows.length+' 点，计算频谱至少需要 64 点。':live.length?'传入 '+data.names[live[0]]+' 及全部原始通道，分析窗从游标处开始。若剩余样本不足一窗，起点会自动前移。':'请先勾选一个通道。';
@@ -183,9 +184,7 @@ cursor.oninput=()=>goToSample(Number(cursor.value));
 $("preset").onchange=()=>{ $("csv").value="";const kind=$("preset").value; if(kind)load(examples(kind),kind);};
 let importRevision=0;
 $("preset").addEventListener("change",()=>{importRevision++;});
-$("csv").onchange=async e=>{
- const f=e.target.files[0];if(!f)return;
- e.target.value="";
+async function importCsv(f){
  const rev=++importRevision;
  try{
   if(f.size>2*1024*1024)throw Error("CSV 不能超过 2 MiB。");
@@ -196,19 +195,19 @@ $("csv").onchange=async e=>{
   if(rev!==importRevision)return;
   const p=$("source-note");p.classList.add("error");p.textContent="未打开新文件，已保留原记录。"+err.message;
  }
-};
+}
 $("save").onclick=()=>{const copy=svg.cloneNode(true);copy.setAttribute("xmlns","http://www.w3.org/2000/svg");copy.setAttribute("width",W);copy.setAttribute("height",H);const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(copy)],{type:"image/svg+xml"}));const a=document.createElement("a");a.href=url;a.download="motor-waveform.svg";a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);};
 const requested=new URLSearchParams(location.search).get("example");
 const initial=Object.prototype.hasOwnProperty.call(checkpoints,requested)?requested:
  location.hash==='#deadtime-check'?"deadtime":"current";
 $("preset").value=initial;
-load(examples(initial),initial);
-MotorRecordTransfer.connect({
+RecordSpectrum.startCsv($("csv"),()=>load(examples(initial),initial),importCsv);
+RecordSpectrum.connectTransfer({
  button:$("to-spectrum"),target:"./record-spectrum.html",section:"scope",
- snapshot:()=>MotorRecordTransfer.pack(data,data.origin,index,active.indexOf(true)),
+ snapshot:()=>globalThis.MotorRecordTransfer.pack(data,data.origin,index,active.indexOf(true)),
  receive:(csv,source,sample,selected)=>{
   const d=parse(csv);if(selected<0||selected>=d.names.length||sample<0||sample>=d.rows.length)throw Error("通道或起始样本超出范围。");
   d.origin=source;d.note="已带入频谱台的原始时序记录。当前显示所选通道和分析窗起点。";importRevision++;$("preset").value="";$("csv").value="";load(d,null,selected,sample);
  },
  status:message=>{$("source-note").textContent=message;$("source-note").classList.add("error");}
-});
+},()=>{rebuildGraph();render();});

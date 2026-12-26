@@ -190,17 +190,15 @@ function resetSource(){
 }
 $('coherent').addEventListener('click',()=>{resetSource();load(core.sample(),'合成样例 · 50 Hz');});
 $('leak').addEventListener('click',()=>{resetSource();load(core.sample(false),'合成样例 · 53 Hz');});
-recordingFile?.addEventListener('change',async e=>{
-  const f=e.target.files[0];if(!f)return;
-  e.target.value="";
+async function importCsv(f){
   const choice=++ticket;
   try{
-    if(f.size>2*1024*1024)throw Error('CSV 不能超过 2 MB。');
+    if(f.size>2*1024*1024)throw Error('CSV 不能超过 2 MiB。');
     const d=core.parse(await f.text());if(choice===ticket)load(d,'本机 CSV · '+f.name);
   }catch(err){
-    if(choice===ticket){e.target.value='';$('status').classList.add('error');$('status').textContent='未打开新文件，已保留原记录。'+err.message;}
+    if(choice===ticket){$('status').classList.add('error');$('status').textContent='未打开新文件，已保留原记录。'+err.message;}
   }
-});
+}
 $('export').addEventListener('click',()=>{
   if(!result)return;
   const csv='frequency_hz,amplitude_peak_in_channel_unit\n'+result.bins.map(b=>b.frequency.toPrecision(12)+','+b.amplitude.toPrecision(12)).join('\n')+'\n';
@@ -239,9 +237,11 @@ function openExercise(){
   }
   return false;
 }
-if(!openExercise())load(core.sample(),'合成样例 · 50 Hz');
+core.startCsv(recordingFile,()=>{
+  if(!openExercise())load(core.sample(),'合成样例 · 50 Hz');
+},importCsv);
 if($('alias-low') || $('order-low'))window.addEventListener('hashchange',openExercise);
-if ($('to-scope')) globalThis.MotorRecordTransfer?.connect({
+if ($('to-scope')) core.connectTransfer({
  button:$('to-scope'),target:'./index.html',section:'workbench',
  snapshot:()=>globalThis.MotorRecordTransfer.pack(data,$('source').textContent,Number($('start').value),Number($('channel').value)),
  receive:(csv,source,sample,selected)=>{

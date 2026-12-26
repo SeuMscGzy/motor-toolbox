@@ -1,8 +1,45 @@
 /* Offline oscilloscope CSV parser and radix-2 amplitude spectrum. */
 (function(root,factory) {
-  const api=factory();
+  const api={...factory(),startCsv,connectTransfer};
   if(typeof module!=='undefined' && module.exports) module.exports=api;
   else root.RecordSpectrum=api;
+
+  // The file chooser can be used while deferred scripts are still loading.
+  // Capture the selection before a sample resets the form, then use the normal reader.
+  function startCsv(input,showSample,open){
+    const pending=input?.files?.[0];
+    showSample();
+    if(!input)return;
+    function read(file){
+      if(!file)return;
+      input.value='';
+      open(file);
+    }
+    input.addEventListener('change',()=>read(input.files[0]));
+    read(pending);
+  }
+
+  // The link between workbenches is optional. Retry only its own static script,
+  // leaving the current file, cursor and analysis window untouched.
+  function connectTransfer(options,refresh){
+    if(root.MotorRecordTransfer)return root.MotorRecordTransfer.connect(options);
+    const {button}=options, note=button.nextElementSibling, help=note.textContent;
+    button.disabled=true;
+    note.textContent='正在重新连接两个工作台…';
+    const retry=button.ownerDocument.createElement('script');
+    retry.src='./record-transfer.js?retry=1';
+    retry.onload=retry.onerror=()=>{
+      if(!root.MotorRecordTransfer){
+        note.textContent='暂时无法传递记录。请在另一工作台打开同一份 CSV。';
+        return;
+      }
+      root.MotorRecordTransfer.connect(options);
+      note.textContent=help;
+      button.disabled=false;
+      refresh?.();
+    };
+    button.ownerDocument.head.append(retry);
+  }
 })(globalThis, function(){
   'use strict';
   const number=/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;

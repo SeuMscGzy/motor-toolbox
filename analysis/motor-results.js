@@ -474,10 +474,7 @@
     setTimeout(() => URL.revokeObjectURL(url),3000);
   }
 
-  $('file').addEventListener('change', async event => {
-    const file = event.target.files[0];
-    if (!file) return;
-    event.target.value = '';
+  async function importCsv(file) {
     const chosen = ++revision;
     try {
       if (file.size > 2 * 1024 * 1024) throw Error('文件不能超过 2 MiB。');
@@ -485,10 +482,9 @@
       if (chosen === revision) load(record,'本机 CSV · '+file.name);
     } catch (error) {
       if (chosen !== revision) return;
-      event.target.value = '';
       status('未打开新文件，已保留原记录。'+error.message,true);
     }
-  });
+  }
   form.addEventListener('submit', event => { event.preventDefault(); calculate(); });
   form.addEventListener('input', event => {
     if (event.target === $('file')) return;
@@ -510,5 +506,5 @@
   $('export').addEventListener('click', () => {
     if (exported) download(exported,'motor-'+tool+'-result.csv');
   });
-  load(core.sample(tool),'内置合成样例',true);
+  globalThis.RecordSpectrum.startCsv($('file'), () => load(core.sample(tool),'内置合成样例',true), importCsv);
 })();
