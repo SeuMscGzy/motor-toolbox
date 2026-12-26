@@ -38,23 +38,23 @@
       <dl><dt>接口或量程</dt><dd>由 PCB 发射/接收线圈与金属靶构成测量结构，输出两路差分模拟 SIN/COS。</dd><dt>设计审查</dt><dd>靶形和线圈图案决定周期与误差；要做时间对齐并校对幅差、零点与安装公差。多周期图案不能直接给唯一轴角。</dd></dl>
       <div class="device-manuals"><a class="selection-pdf" href="./implement.html#manual-ldc5072-q1">查原厂资料 →</a></div>
       </article></div><div class="selection-example" id="resolver-selection">
-<p class="atlas-kicker">算例 01 / 先验转速，再验角度时效</p>
-<h3>6000 rpm、3× 旋变：分辨率该选 14 位还是 16 位？</h3>
-<p>设机械轴最高转速为 6000 rpm，即每秒 100 圈；3× 旋变每转产生 3 个角度周期，所以 RDC 输入是每秒 300 个周期。这里的 3 是旋变速比，与后面算电角度的电机极对数无关。</p>
+<p class="atlas-kicker">选型算例 01　旋变解码器的跟踪速率</p>
+<h3>6000 r/min 的电机配三速旋变，能用 16 位解码吗？</h3>
+<p>轴每秒转 100 圈，三速（3×）旋变每转输出 3 个正余弦信号周期。旋变数字转换器（RDC）因此必须跟踪每秒 300 个角度周期。提高分辨率能减小角度量化步长，代价可能是跟踪速率降低。</p>
 <dl class="selection-result">
-<div><dt>16 位</dt><dd><b>125 周期/s</b>，小于 300，排除。</dd></div>
-<div><dt>14 位</dt><dd><b>500 周期/s</b>，大于 300，通过这项速率筛选。</dd></div>
+<div><dt>16 位</dt><dd><b>125 周期/s</b>，低于所需的 300 周期/s。</dd></div>
+<div><dt>14 位</dt><dd><b>500 周期/s</b>，可跟踪所需的 300 周期/s。</dd></div>
 </dl>
-<p>限值来自 AD2S1210 Rev. B 表 1（印刷页 4），<code>CLKIN = 8.192 MHz</code>，不是励磁载波频率。保留 14 位仅表示稳速条件下未超跟踪速率；还需核对最大加速度下的跟踪误差、励磁驱动、SIN/COS 输入幅相及故障阈值。</p>
-<h4>再看电流环在哪一刻用角</h4>
-<p>本例另设电机为 4 极对。6000 rpm 时，电频率是 400 Hz；未补偿的时间差若为 50 µs，稳速电角偏差为 <b>360° × 400 Hz × 50 µs = 7.2°</b>；如果只为时间差分配 2° 电角误差，允许约 <b>13.9 µs</b>。14 位的码宽是 360°/16384 ≈ 0.022° <em>旋变角</em>，不是 3× 旋变的轴角，也不是整套测量精度。</p>
-<p>固件追踪时至少标三处：AD2S1210 的 <code>SAMPLE</code> 下降沿（把跟踪值锁存到位置/速度寄存器）、SPI 读完、电流 ADC 的实际取样时刻。读完时刻不能代替角度锁存时刻；跟踪环本身也有动态误差。</p>
+<p>按 AD2S1210 数据手册 Rev. B 表 1，第 4 页，输入时钟 CLKIN 取 8.192 MHz。表中的速率上限随分辨率和输入时钟变化，励磁载波频率另行设置。14 位能满足给定的稳态转速，仍需核算加速时的跟踪误差，并检查励磁驱动能力、正余弦输入幅相和故障阈值。</p>
+<h4>角度量化误差与时间偏差</h4>
+<p>14 位输出中，每码对应 360°/16384 ≈ 0.022° 旋变角。在已知轴角区间的前提下，还要除以旋变速比 3 才是机械角步长。一圈里有三个轴位置给出相同的旋变角，增加位数也无法区分它们。</p><p>电流控制关心的是电机电角度。若电机有 4 对极，轴每秒 100 圈就对应 400 Hz 电频率。角度比电流早采 50 µs，稳速下的电角偏差便达到 360° × 400 Hz × 50 µs = 7.2°。若分给时间差的误差预算只有 2°，未补偿的时间差应控制在约 13.9 µs 以内。</p>
+<p>记录 AD2S1210 的 SAMPLE 下降沿、SPI 读完时刻和 ADC 实际取样时刻。下降沿将跟踪结果锁存到位置和速度寄存器。用锁存时刻与电流取样时刻计算时间差，再单独评估跟踪环的动态误差。</p>
 <div class="selection-bridge"><a href="../lab/position-sensors.html#angles">看 3× 旋变为何有多个轴角候选 ↗</a><a href="./atlas.html#learning-tick">用同一拍的 Park 算例看旧角影响 ↗</a><a href="./implement.html#manual-ad2s1210">原厂手册：表 1 · 原厂资料索引 →</a></div>
 </div>
-<details class="selection-card-note" id="tle5012b-timing"><summary>TLE5012B：选型时怎么核对角度时延？</summary>
-<p>以 <code>FIR_MD=2</code> 为例，内部滤波刷新周期典型为 85.3 µs。SSC 路径的角度计算延迟：关闭预测时典型 150 µs（表列最大 165 µs），<code>PREDICT=1</code> 时典型 65 µs（表列最大 70 µs）。条件是恒速、内部振荡频率按理想 24 MHz；数据表注明这些行由设计或特性测试验证，并非生产全检。刷新周期和角度延迟是两项参数，不能直接作为两个固定延时相加。</p>
-<p>沿用 6000 rpm、4 极对（400 Hz 电频率）的工况，把这两项典型角度延迟分别换算，得到 21.6° 和 9.36° 电角。两者都<strong>只算传感器内部角度延迟</strong>；不含主机侧 SSC 传输、等待或因读取时机造成的额外样本年龄。若芯片已预测，主机不应再按未预测值重复补偿。</p>
-<p>按图 24，可用无 SCK 脉冲的 CSQ 上升沿缓存当前处理结果，之后用 <code>UPD=1</code> 读快照。把快照时刻、SSC 读完和电流 ADC 取样分别打点。所用读模式如返回 Safety Word，可检查状态和 CRC，但仍须按时间戳核对该角度能否用于当前拍。</p>
+<details class="selection-card-note" id="tle5012b-timing"><summary>TLE5012B 的刷新周期与角度延迟</summary>
+<p>一次读取拿到的角度，代表转轴在什么时候的位置？以 TLE5012B 的 SSC 接口为例，数据手册表 12 给出了两类时间参数。设置 FIR_MD=2 时，滤波结果的典型刷新周期为 85.3 µs。这一数值表示相邻结果的时间间隔。</p><p>角度延迟衡量的是结果滞后于真实位置的时间。关闭预测时，典型延迟为 150 µs，最大值为 165 µs。开启预测（PREDICT=1）后，典型值为 65 µs，最大值为 70 µs。表中按恒速、内部振荡器理想频率 24 MHz 给出，数据由设计或特性测试验证，未经逐件生产测试。</p>
+<p>在 6000 r/min、4 对极时，电频率为 400 Hz，每微秒转过 0.144° 电角度。典型延迟 150 µs 和 65 µs 分别对应 21.6° 和 9.36°。主机还要计入取数时刻相对上次更新的等待时间及后续传输时间。直接在每次读数上再加一个完整的刷新周期，会把不同的读取相位当成同一种情况。若器件已经启用预测，主机也应使用预测后的延迟。</p>
+<p>按手册图 24，在无 SCK 脉冲的条件下用 CSQ 上升沿缓存当前结果，再用 UPD=1 读取快照。将快照、SSC 读完和电流取样的时刻标在同一条时间轴上。若该模式返回安全字（Safety Word），可用状态位和 CRC 核对通信结果。角度与电流在时间上是否对应，仍要由这些时刻判断。</p>
 <div class="selection-bridge"><a href="./timing.html#angle-timing">对照电流取样与用角时刻 ↗</a></div></details>
 </section><section class="selection-section" id="select-current" aria-labelledby="select-heading-current">
         <h2 id="select-heading-current">电流采集</h2><p>先定测点与共模，再按峰值量程、有效采样窗、误差和隔离要求收敛。</p>
@@ -72,10 +72,10 @@
       <dl><dt>接口或量程</dt><dd>模拟输出，外部参考设零点；不同后缀的灵敏度不同。</dd><dt>设计审查</dt><dd>基本隔离不是加强隔离。电流量程须同时满足输出摆幅、导体温升及 PCB 散热；带宽和典型延时要放进采样及电流环预算。</dd></dl>
       <div class="device-manuals"><a class="selection-pdf" href="./implement.html#manual-tmcs1100">查原厂资料 →</a></div>
       </article></div><div class="selection-example" id="current-selection">
-<p class="atlas-kicker">算例 02 / 先留峰值余量，再算每码电流</p>
-<h3>±25 A 相电流：增益从 20 提到 50，为什么反而看不见峰值？</h3>
-<p>本例用 2 mΩ 分流电阻、1.50 V 输出零点和 3.3 V 放大器电源，接 F28335 的 12 位 ADC（标称转换范围 0–3 V）。这是教学配置，不代表实物板的电路，也不能把 ADC 转换范围当成引脚耐压。</p>
-<p>理想线性输出 <code>Vout = V0 + G × Rs × I</code>。<code>V0</code> 是零电流输出（V），<code>G</code> 是固定增益（V/V），<code>Rs</code> 是分流电阻（Ω），<code>I</code> 是瞬时电流（A），其正方向定义为使输出上升的方向。实际输出还受供电和负载条件限制。</p>
+<p class="atlas-kicker">选型算例 02　电流测量的量程与分辨率</p>
+<h3>测量 ±25 A 相电流，放大倍数越高越好吗？</h3>
+<p>在相线上串入 2 mΩ 的分流电阻，电流达到 ±25 A 时，电阻两端的电压只有 ±50 mV。放大这段电压可以让一个 ADC 码对应更小的电流，但峰值也更容易超过允许的输入范围。</p>
+<p>取放大器电源电压 3.3 V，零电流输出 <var>V</var><sub>0</sub> 为 1.50 V，接入 F28335 的 12 位 ADC。令使输出升高的电流为正。在放大器的线性范围内，输出电压为 <var>V</var><sub>out</sub> = <var>V</var><sub>0</sub> + <var>G R</var><sub>s</sub><var>I</var>。其中 <var>G</var> 是电压增益，<var>R</var><sub>s</sub> 是以欧姆计的分流电阻，<var>I</var> 是以安培计的瞬时电流。分别代入 20 倍和 50 倍增益，与 ADC 的 0 至 3 V 标称转换范围比较。</p>
 <figure class="selection-range">
 <svg viewBox="0 0 420 154" role="img" aria-labelledby="cs-range-title cs-range-desc">
 <title id="cs-range-title">同一峰值电流下的两种增益与 ADC 量程</title><desc id="cs-range-desc">灰色区是 ADC 的 0 到 3 V。A1 所需输出 0.50 到 2.50 V，在区间内；A2 所需输出负 1.00 到 4.00 V，两端均越界，不是实际输出电压。</desc>
@@ -86,15 +86,15 @@
 <path d="M120 83H300" stroke="#a24b27" stroke-width="7"/>
 <g fill="#234738" font-family="system-ui,sans-serif" font-size="16"><text x="5" y="48">A1</text><text x="5" y="89">A2</text><text x="120" y="140" text-anchor="middle">0 V</text><text x="210" y="140" text-anchor="middle">1.5 V</text><text x="300" y="140" text-anchor="middle">3 V</text></g>
 </svg>
-<figcaption>灰色为 ADC 标称转换范围；线段是线性模型所需的输出范围，虚线部分超出 ADC 量程，并非实测波形。</figcaption>
+<figcaption>灰色表示 ADC 的标称转换范围。两段线分别表示两种增益所需的输出范围，虚线标出超出量程的部分。</figcaption>
 </figure>
 <dl class="selection-result">
-<div><dt>INA240A1 · 20 V/V</dt><dd><b>0.50–2.50 V</b>。对标称 ADC 两端各有 0.50 V 余量；理想约 18.3 mA/码。</dd></div>
-<div><dt>INA240A2 · 50 V/V</dt><dd><b>−1.00–4.00 V（所需）</b>。±15 A 已到 ADC 两端；理想约 7.32 mA/码，只在有效线性区有意义。</dd></div>
+<div><dt>INA240A1 · 20 V/V</dt><dd><b>0.50–2.50 V</b>。两端各留 0.50 V 余量，理想分辨率约 18.3 mA/码。</dd></div>
+<div><dt>INA240A2 · 50 V/V</dt><dd><b>−1.00–4.00 V（所需）</b>。电流到 ±15 A 时已达 ADC 量程边界，线性区内约 7.32 mA/码。</dd></div>
 </dl>
-<p>理想码宽按（3 V/4096）÷（G × Rs）算，不是测量精度。若该工况的有效值另测得 15 A，分流电阻平均耗散为（15 A）² × 2 mΩ = 0.45 W；同时查脉冲额定、PCB 热条件、阻值温漂和 Kelvin 取样。量程初筛通过后，还要核对输出摆幅及误差的手册测试条件、PWM 共模跃变后建立时间、ADC 输入负载和偏置余量。</p>
-<h4>同一触发下，对照放大器输出和 ADC 原始码</h4>
-<p>若放大器输出先在峰值附近变平，先查放大器输出摆幅和增益；若输出还在变化但原始码已顶住，先查 ADC 量程。若误差只集中在开关沿附近，就检查从切换到 ADC 采集窗结束的整段波形：看前端何时进入允许误差带，再确认采集窗是否完整落在稳定区。单分流还须单独满足开关状态下相电流可重构。</p>
+<p>按理想模型，每码电流为 (3 V/4096)/(<var>G R</var><sub>s</sub>)。50 倍增益虽然对应更小的理想电流步长，但到 15 A 时就用完了正向量程。若要保留 25 A 的峰值，20 倍增益更合适。还需按负载核对放大器的实际输出摆幅、偏置和 ADC 输入建立误差。量化步长只能描述分辨率，实际精度还受增益误差和温漂影响。</p><p>分流电阻的热负荷取决于有效值。若另测得电流有效值为 15 A，平均耗散就是 (15 A)² × 2 mΩ = 0.45 W。选型还需考虑脉冲额定值和电路板的散热条件。采用开尔文接法可减小载流铜箔压降对测量的影响。</p>
+<h4>用同一次触发比较放大器输出和 ADC 原始码</h4>
+<p>放大器输出先变平，通常要核对输出摆幅和增益。若模拟输出还在变化，ADC 码却停在端点，则应核对转换量程和输入电路。引脚的绝对最大额定值需另查数据手册。</p><p>若偏差集中在开关沿附近，应从换向时刻开始观察，确认前端何时进入允许误差带，再检查整个 ADC 采集窗口能否落在稳定区内。采用单分流方案时，还要确认该开关状态下的母线电流能代表哪一相电流。</p>
 <div class="selection-bridge"><a href="current-sensing.html#common-mode-step">看两路 RC 不匹配怎样留下差分尖峰 ↗</a><a href="../lab/hardware-chain.html#bench-title">对照「边沿扰动」与「放大器削顶」 ↗</a><a href="../lab/sampling-window.html">再检查单分流可观测窗口 ↗</a><a href="./implement.html#manual-ina240">INA240 原厂手册：表 5-1 · 原厂资料索引 →</a><a href="./implement.html#manual-ref-f28335-datasheet">F28335 原厂手册：§8.2.7 · 原厂资料索引 →</a></div>
 </div>
 </section><section class="selection-section" id="select-power" aria-labelledby="select-heading-power">
@@ -124,9 +124,9 @@
       <dl><dt>接口或量程</dt><dd>标称斜率为 10 mV/°C，点温由 ADC 换算。</dd><dt>设计审查</dt><dd>板上传感点温度不能直接当作 MOSFET 结温或绕组温度；先核对安装点、热滞后和参考电压。</dd></dl>
       <div class="device-manuals"><a class="selection-pdf" href="./implement.html#manual-tmp235">查原厂资料 →</a></div>
       </article></div><div class="selection-example" id="trip-selection">
-<p class="atlas-kicker">工程核对 03 / 报警位不等于输出状态</p>
-<h3>一次短暂跳闸，从触发看到上位机红灯</h3>
-<p>例：F28335 的 ePWM 配置为逐周期跳闸（CBC）。假设跳闸信号在本周期内撤销，硬件直到下一次 <code>TBCTR=0</code> 才解除本次引脚强制动作；事件标志 <code>TZFLG[CBC]</code> 可继续保持置位，直至软件清标志。解除强制动作是把控制权还给 ePWM，不保证引脚当时恰好出现一个 PWM 边沿。若同一来源改为一次性跳闸（OST），则不会仅因为计数器归零而解除引脚强制动作。</p>
+<p class="atlas-kicker">选型算例 03　跳闸动作与故障指示</p>
+<h3>故障灯还亮着，PWM 输出是否仍被禁止？</h3>
+<p>以 F28335 的增强型 PWM（ePWM）为例。若设置逐周期跳闸（CBC），触发时硬件立即按照寄存器 TZCTL 的配置强制输出。假设故障源在本周期内撤销，硬件要等到下一次 TBCTR=0 才解除强制。此后引脚重新由正常的 PWM 逻辑控制，是否出现边沿取决于当时的输出状态。</p><p>同一事件还会置位 TZFLG[CBC]。只要软件没有清除这个历史标志，即使脉冲已经恢复，标志仍可为 1。若改用一次性跳闸（OST），计数器归零也不会自动解除强制。</p>
 <figure class="selection-range">
 <svg viewBox="0 0 420 180" role="img" aria-labelledby="trip-fig-title trip-fig-desc">
 <title id="trip-fig-title">逐周期跳闸的来源、引脚强制状态和历史标志</title><desc id="trip-fig-desc">跳闸发生后引脚被强制，来源先撤销，然后在下一次计数器归零时解除引脚强制。没手工清除时，CBC 事件标志保持置位。</desc>
@@ -141,7 +141,7 @@
 </svg>
 <figcaption>高电平绘作“该状态有效”，不是实际引脚极性。未画清标志、普通 PWM、门极电压和上位机刷新延迟。假设没有其他来源同时覆盖输出。</figcaption>
 </figure>
-<p>另一种情况：DRV8353 的 SPI 型号在 VDS 过流的仅报告模式下会拉低 <code>nFAULT</code> 并记录标志，但门驱本地不因该事件停止驱动。是否随后关断，要查外部保护连线和控制逻辑。排查时分别记录：跳闸来源、ePWM 引脚及门极响应、软件锁存/报文、界面指示。看到红灯或故障位，只能按映射确认对应的报告状态。</p>
+<p>再看门极驱动器。DRV8353 的 SPI 型号若将 VDS 过流保护设为仅报告模式，事件会拉低 nFAULT 并锁存故障标志，驱动器自身仍可继续输出。外部保护电路是否随即关断，需要对照实际连线和控制逻辑。</p><p>排查时，把故障源、ePWM 引脚、门极响应、软件记录和界面报警按时间排列。只有确认报警对应的是哪一个信号，才能判断它反映的是当前的关断状态，还是一次已经结束的跳闸。</p>
 <div class="selection-bridge"><a href="./hw-protection.html">回到响应时间与锁存演示 ↗</a><a href="./implement.html#manual-ref-f28335-trm">F28335 手册：§3.2.7.3、表 3-19 · 原厂资料索引 →</a><a href="./implement.html#manual-drv8353">DRV8353 手册：§8.3.6.3.3 · 原厂资料索引 →</a></div>
 </div>
 </section><section class="selection-section" id="select-interface" aria-labelledby="select-heading-interface">

@@ -12,7 +12,7 @@
 <a class="ask-top" href="../assistant.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 3v-3a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2z"/><path d="M8 9h8m-8 4h5"/></svg>问百宝箱</a>
 </div></div></header>
 <main id="main" class="wrap measurement-content">
-<header class="measurement-head"><a href="../guide/diagnose.html">← 分析工具</a><h1>转速阶次谱</h1><p>用同步轴角或转速查看随轴转动重复的分量。1 阶表示轴每转一圈重复一次。</p></header>
+<header class="measurement-head"><a href="../guide/diagnose.html">← 分析工具</a><h1>转速阶次谱</h1><p>按轴角比较不同转速下的周期分量。选中表内的一个峰值，图中会标出它的阶次和幅值。</p></header>
 <form id="measure-form" class="measurement-form" novalidate>
 <div class="measurement-source csv-source"><label class="csv-open">打开本机 CSV<input id="measure-file" type="file" accept=".csv,text/csv"></label>
 <button type="button" id="measure-sample">载入合成样例</button><button type="button" id="measure-sample-export">下载样例 CSV</button>
@@ -26,5 +26,5 @@
 <div id="measure-table"></div></div></section>
 <details class="measurement-help"><summary>CSV 格式与读数口径</summary>
 <p>首列 time_s，后接振动或电流信号和同时间戳的机械转速 rpm，或不在一圈处取模的累计机械轴角（圈或度）。选取至少 64 点、累计至少两圈且连续同向旋转的区间。 文件最多 2 MiB、20,000 点。</p><p>转速列先积分成累计转角，再等角度线性插值并计算单边峰值谱。等角网格至少与原记录最密处一样密，最多 65,536 点。可读阶次仍由原记录中最大的转角间隔限制。插值会影响幅值，停转或反转应分段。峰值保持同阶只提示它与轴角同步，识别激励还需核对测点、载荷与转速条件。</p>
-<p><a href="./order-ramp.html#ramp-method">原理学习 · 等时间与等角度频谱的区别 →</a></p></details>
+<p><a href="../guide/spectrum.html#shaft-orders">原理学习 · 机械阶次与振动频率 →</a></p></details>
 <noscript><p>需要在浏览器中启用 JavaScript 才能计算 CSV。</p></noscript></main></body></html>

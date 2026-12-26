@@ -34,12 +34,30 @@ function update(){
   try{
     result=core.calculate(data.rows,channel,start,n,$('window').value,$('dc').checked);
     const r=result;
-    $('status').textContent='已分析 '+data.rows.length+' 点记录中的第 '+start+'–'+(start+n-1)+' 点。通道：'+data.names[channel]+'。';
+    $('status').textContent='已分析 '+data.rows.length+' 点记录中的第 '+start+'–'+(start+n-1)+' 点，选用 '+data.names[channel]+'。';
     $('status').classList.remove('error');
     $('badges').replaceChildren(...[
       ['窗内估算采样率',fmt(r.fs)+' Hz'],['频点间隔 Δf',fmt(r.df,6)+' Hz'],['FFT 窗长 N/fₛ',fmt(r.n/r.fs,6)+' s'],['最大间隔偏差',(100*r.jitter).toFixed(4)+'%'],['窗内均值',fmt(r.mean)+unit]
     ].map(([label,value])=>{const div=document.createElement('div'),a=document.createElement('span'),b=document.createElement('b');a.textContent=label;b.textContent=value;div.append(a,b);return div;}));
-    $('peaks').replaceChildren(...r.peaks.map(({frequency,amplitude})=>{const div=document.createElement('div'),a=document.createElement('b'),b=document.createElement('span');a.textContent=fmt(frequency,7)+' Hz';b.textContent='峰值 '+fmt(amplitude)+unit;div.append(a,b);return div;}));
+    $('peaks').replaceChildren(...r.peaks.map(({frequency,amplitude,i})=>{
+      const div=document.createElement('div'),a=document.createElement('b'),b=document.createElement('span');
+      a.textContent=fmt(frequency,7)+' Hz';
+      b.textContent='峰值 '+fmt(amplitude)+unit;
+      div.append(a,b);
+      div.setAttribute('role','button');div.tabIndex=0;
+      div.setAttribute('aria-label','定位 '+a.textContent+'，'+b.textContent);
+      div.dataset.bin=i;
+      const jump=()=>{
+        selectedHz=frequency;
+        if(frequency>r.fs/8*(1+1e-14))$('view').value='half';
+        draw();
+      };
+      div.addEventListener('click',jump);
+      div.addEventListener('keydown',event=>{
+        if(event.key==='Enter'||event.key===' '){event.preventDefault();jump();}
+      });
+      return div;
+    }));
     if(!r.peaks.length)$('peaks').textContent='没有非零局部峰值。';
     $('result').hidden=false;$('export').disabled=false;draw();
   }catch(err){
@@ -53,17 +71,35 @@ function canvas(el){
   const canvasWidth=Math.round(width*dpr),canvasHeight=Math.round(height*dpr);
   if(el.width!==canvasWidth||el.height!==canvasHeight){el.width=canvasWidth;el.height=canvasHeight;}
   const ctx=el.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
-  return {ctx,l:58,r:width-17,t:26,b:height-36};
+  return {ctx,l:58,r:width-17,t:28,b:height-43};
 }
 function axes(p,low,high,xmax,xunit){
-  const {ctx:c,l,r,t,b}=p; c.font='11px system-ui';
-  for(let i=0;i<=4;i++){
-    const x=l+(r-l)*i/4,y=t+(b-t)*i/4;
-    c.strokeStyle='#36545c';c.lineWidth=.8;c.beginPath();c.moveTo(l,y);c.lineTo(r,y);c.moveTo(x,t);c.lineTo(x,b);c.stroke();
-    c.fillStyle='#c1d6da';c.textAlign='right';c.fillText(fmt(high-(high-low)*i/4,3),l-6,y+3);
-    c.textAlign=i===4?'right':'center';c.fillText(fmt(xmax*i/4,3),i===4?x+9:x,b+17);
+  const {ctx:c,l,r,t,b}=p;
+  const values=(a,z,n)=>{
+    const target=(z-a)/n, base=10**Math.floor(Math.log10(target));
+    if (!(base>0)||!Number.isFinite(base)) return [];
+    const step=base*([1,2,2.5,5,10].find(v=>v*base>=target)||10);
+    const first=Math.ceil(a/step-1e-10), last=Math.floor(z/step+1e-10);
+    return Array.from({length:Math.min(10,Math.max(0,last-first+1))},(_,i)=>(first+i)*step);
+  };
+  c.font='12px system-ui';
+  c.fillStyle='#c9dede';c.strokeStyle='#3c5b63';c.lineWidth=.8;
+  const offset=Math.abs(low)>1000*(high-low)?(high+low)/2:0;
+  c.textAlign='right';
+  for(const value of values(low-offset,high-offset,6)){
+    const y=b-(b-t)*(value+offset-low)/(high-low);
+    c.beginPath();c.moveTo(l,y);c.lineTo(r,y);c.stroke();
+    c.fillText(fmt(value,5),l-6,y+4,l-9);
   }
-  c.textAlign='center';c.fillText(xunit,(l+r)/2,b+31);
+  for(const value of values(0,xmax,6)){
+    const x=l+(r-l)*value/xmax;
+    c.beginPath();c.moveTo(x,t);c.lineTo(x,b);c.stroke();
+    c.textAlign=x>r-27?'right':'center';c.fillText(fmt(value,4),x>r-27?x+6:x,b+18,(r-l)/6.5);
+  }
+  c.textAlign='center';c.fillText(xunit,(l+r)/2,b+36);
+  if (offset) {
+    c.textAlign='left';c.fillText('y − ('+String(offset)+')',l,b+36,(r-l)/3);
+  }
 }
 function draw(){
   if(!result)return;
@@ -83,7 +119,7 @@ function draw(){
   values.forEach((v,i)=>{const x=tr.l+(tr.r-tr.l)*times[i]/end, y=tr.b-(tr.b-tr.t)*(v-low)/(high-low);i?tx.lineTo(x,y):tx.moveTo(x,y);});tx.stroke();
   const xid=$('view').value==='half'?fs/2:fs/8, visible=bins.filter(v=>v.frequency<=xid*(1+1e-14));
   const ymax=Math.max(...visible.map(v=>v.amplitude))*1.07||1;
-  axes(fr,0,ymax,xid,'Hz');
+  axes(fr,0,ymax,xid,'频率 / Hz');
   const cx=fr.ctx;cx.strokeStyle='#ffb28b';cx.lineWidth=Math.min(2.2,Math.max(1,(fr.r-fr.l)/visible.length*.7));
   cx.beginPath();
   for(const b of visible){const x=fr.l+(fr.r-fr.l)*b.frequency/xid;cx.moveTo(x,fr.b);cx.lineTo(x,fr.b-(fr.b-fr.t)*b.amplitude/ymax);}
@@ -97,6 +133,34 @@ function draw(){
   cx.fillStyle='#f9d493';cx.beginPath();cx.arc(x,y,3.7,0,2*Math.PI);cx.fill();
   cx.font='600 12px system-ui';cx.textAlign=x<(fr.l+fr.r)/2?'left':'right';
   cx.fillText(fmt(chosen.frequency,6)+' Hz',x,fr.t-9);
+  // Shade a *duration* of 1/f on the raw trace. No phase or waveform is inferred.
+  const period=chosen.frequency>0?1/chosen.frequency:null;
+  const unit=unitOf(data.names[Number($('channel').value)]).trim();
+  tx.font='600 12px system-ui';
+  tx.fillStyle='#bcebe6';
+  tx.textAlign='left';
+  tx.fillText(unit?'原始值 / '+unit:'原始值',tr.l,16,(tr.r-tr.l)*.42);
+  let spanText='直流分量，无周期';
+  if(period!==null){
+    const limit=tr.l+(tr.r-tr.l)*Math.min(1,period/end);
+    tx.fillStyle='rgba(255,197,123,.15)';
+    tx.fillRect(tr.l,tr.t,limit-tr.l,tr.b-tr.t);
+    if (period<=end){
+      tx.strokeStyle='#ffc282';tx.lineWidth=1.45;tx.setLineDash([3,3]);
+      tx.beginPath();tx.moveTo(limit,tr.t);tx.lineTo(limit,tr.b);tx.stroke();tx.setLineDash([]);
+    }
+    const [scale,tag]=period<1e-3?[1e6,' µs']:period<1?[1000,' ms']:[1,' s'];
+    spanText=fmt(chosen.frequency,6)+' Hz 的周期 '+fmt(period*scale,5)+tag;
+  }
+  tx.fillStyle='#ffd29b';tx.textAlign='right';
+  tx.fillText(spanText,tr.r,16,(tr.r-tr.l)*.57);
+  $('time').setAttribute('aria-label','所选通道的原始记录。'+spanText+(period>end?'，超过首末样本间隔。':'。'));
+  $('peaks').querySelectorAll('[data-bin]').forEach(node=>{
+    node.setAttribute('aria-pressed',String(Number(node.dataset.bin)===k));
+  });
+  cx.fillStyle='#a9c6cd';
+  cx.textAlign=x<(fr.l+fr.r)/2?'right':'left';
+  cx.fillText(unit?'峰值 / '+unit:'峰值',x<(fr.l+fr.r)/2?fr.r:fr.l,fr.t-9,(fr.r-fr.l)*.32);
   const read='k='+k+' · '+fmt(chosen.frequency,7)+' Hz · 峰值 '+fmt(chosen.amplitude,6)+(unitOf(data.names[Number($('channel').value)])||'（通道原单位）');
   $('bin').max=String(last);$('bin').value=String(k);$('bin').ariaValueText=read;$('bin-read').value=read;
 }
@@ -104,7 +168,7 @@ function moveBin(event,insideOnly){
   if(!result)return false;
   const canvas=$('fft'), box=canvas.getBoundingClientRect(), x=event.clientX-box.left, y=event.clientY-box.top;
   const left=58,right=canvas.clientWidth-17;
-  if(insideOnly&&(x<left||x>right||y<22||y>canvas.clientHeight-30))return false;
+  if(insideOnly&&(x<left||x>right||y<22||y>canvas.clientHeight-37))return false;
   const fraction=Math.max(0,Math.min(1,(x-left)/(right-left)));
   selectedHz=Math.round(fraction*Number($('bin').max))*result.df;draw();return true;
 }

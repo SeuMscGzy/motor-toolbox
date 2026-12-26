@@ -145,3 +145,44 @@ body :is(.scope-footer,.rs-footer) * {color:inherit}
 #main .rs-plots figcaption{padding:8px 12px}
 #main .measurement-detail {grid-template-columns:minmax(0,1.52fr) minmax(370px,1fr)}
 }
+
+/* Charts use one colour per physical signal. Probe positions snap to stored data. */
+#main .measurement-detail{gap:19px}
+#main .measurement-chart{background:radial-gradient(ellipse at 35% 24%,#173e48,transparent 78%),#102e38;padding:14px 15px 10px}
+#main .measurement-chart figcaption{display:flex;gap:.2rem 1.4rem;align-items:baseline;flex-wrap:wrap;justify-content:space-between;line-height:1.7;margin:0 .32rem .42rem}
+#main .measurement-chart .record-probe{display:block;overflow-wrap:anywhere;font-size:14px;color:#ffce9c;font-weight:570;font-variant-numeric:tabular-nums}
+#main .measurement-chart svg{display:block;font-variant-numeric:tabular-nums;overflow:visible}
+#main .measurement-chart svg[role=slider]{cursor:crosshair;touch-action:none;user-select:none}
+#main .measurement-chart svg:focus-visible{outline:2px solid #9be5d3;outline-offset:4px}
+#main .measurement-chart svg text{font:500 15.6px var(--mt-font);fill:#ccdfdf}
+#main .measurement-chart svg text.record-callout{font-size:17px;letter-spacing:.005em;font-weight:610;paint-order:stroke fill;stroke:#12323c;stroke-width:4px;stroke-linejoin:round}
+#main .measurement-chart .measure-grid{stroke:#42616b;stroke-width:.82}
+#main .measurement-chart p{margin:.42rem .32rem 0;font-size:13px;color:#c3dcde;line-height:1.65}
+#main #measure-table td{font-variant-numeric:tabular-nums;line-height:1.6;color:#25434c}
+#main #measure-table td button.peak-jump{font:inherit;display:inline;background:none;color:#006b60;border:0;height:auto;min-height:0;white-space:normal;text-underline-offset:4px;text-decoration:underline;text-decoration-color:#b9d1c9;padding:0;font-weight:610}
+#main #measure-table tbody tr:has(.peak-jump){cursor:pointer}
+#main #measure-table tbody tr:is(.reading-here,:focus-visible,:focus-within,:hover){background:#eff7f4}
+#main #measure-table tbody tr.reading-here td:first-child{box-shadow:inset 3px 0 0 #ba6027}
+#main .measurement-chart:has(.record-phasor.prominent) .record-phasor:not(.prominent){opacity:.24}
+#main .measurement-chart .record-phasor.prominent path:first-child{stroke-width:5px}
+#main .record-context{border-top:1px solid var(--rule);padding:16px 14px 18px;font:15px/1.8 var(--mt-font);color:#34565b}
+#main .record-context strong{font-size:14px;color:#006f61}
+#main .record-context p{font:inherit;margin:4px 0 0;text-wrap:pretty;font-variant-numeric:tabular-nums}
+#main .measurement-head h1{display:flex;align-items:center;gap:.64rem}
+#main .measurement-head h1::before{content:"";display:block;width:4px;height:.91em;background:var(--mt-accent);border-radius:3px}
+@media(max-width:1160px){
+ #main .measurement-detail{grid-template-columns:minmax(0,1.5fr) minmax(348px,1fr)}
+ #main #measure-table :is(td,th){padding:8px}
+ #main .measurement-chart svg text{font-size:17px}
+}
+
+.spectrum-record #main #rs-peaks [data-bin]{cursor:pointer;border-radius:5px;transition:background .12s}
+.spectrum-record #main #rs-peaks [data-bin]:is(:focus-visible,:hover){background:#dceee8}
+.spectrum-record #main #rs-peaks [data-bin][aria-pressed=true]{background:#fbf2e4;box-shadow:inset 0 -2px #ae561f}
+.spectrum-record #main #rs-peaks [data-bin][aria-pressed=true] b{color:#894314}
+.spectrum-record #main #rs-peaks [data-bin]:focus-visible{outline:2px solid #007563;outline-offset:-2px}
+#main .plot-box #reading{font-variant-numeric:tabular-nums;color:#ffcf98;line-height:1.6}
+#main .plot-box .scope-value{color:var(--trace-colour);white-space:pre-wrap;font-weight:560}
+#main .plot-box .scope-value::before{content:'';display:inline-block;width:.55rem;height:.55rem;margin-right:5px;border-radius:50%;background:currentColor}
+#main .rs-plots figure figcaption{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px;line-height:1.5}
+#main .rs-plots figcaption small{font-size:12.5px;color:#d0e1de;font-weight:440}

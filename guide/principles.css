@@ -40,3 +40,44 @@
 @media(max-width:540px){.chapter .picture{padding:9px}.chapter .picture figcaption{padding-inline:4px}.hero h1{line-height:1.13}}
 @media print{.narration [data-reading]{background:#f2f6fa;color:#18263d}}
 .cover-derivation{max-width:58rem;margin:0 0 26px;color:#dde8fa}
+
+/* Reading surface matches the lessons. Keep the calibrated colours on the plot. */
+:root[data-workbench="guide-principles"] {
+  color-scheme:light;
+  --bg:#fcfdfa; --fg:#0c2d38; --muted:#415d66; --panel:#ffffff;
+  --cyan:#006a5e; --line:#d3e1dd; --amber:#99541c; --pink:#8d3262;
+}
+body>.chapter-nav {
+  display:flex; flex-wrap:wrap; align-items:center; gap:1.75rem; margin:0 auto;
+  width:min(calc(100% - 4rem), 1058px); padding-block:1.25rem .1rem; font-size:.92rem;
+}
+body>.chapter-nav a { text-decoration:none; font-weight:620; }
+body>.chapter-nav a:hover { text-decoration:underline; }
+main .hero { padding-block:1.6rem 1.1rem; background:none; }
+main .hero h1,main .chapter h2,main #reading-paths h2 { letter-spacing:0; line-height:1.37; text-wrap:balance; }
+main .hero h1 { font-size:clamp(2rem,2.4vw,2.45rem); margin-top:.28em; }
+main .chapter h2,main #reading-paths h2 { font-size:clamp(1.55rem,1.92vw,1.94rem); }
+main .hero p:last-child, main .lesson-prose, main .check p { color:#233e48; font-size:1.08rem; max-width:45em; line-height:1.94; }
+main .hero p:last-child { margin-bottom:.2em; }
+main .chapter { padding-block:2.1rem 2.8rem; }
+main :is(.chapter,.check) { scroll-margin-top:5.8rem; }
+main .chapter .kicker { font-size:.88rem; letter-spacing:.06em; margin-bottom:.4rem; }
+main :is(.picture,.narration,.check) { border-radius:.65rem; }
+main .picture { --cyan:#78e3de; --amber:#ffdb89; --pink:#ffb0d6; --navy:#102637;
+  background:var(--navy); border-color:var(--navy); padding:1rem 1.35rem 1.2rem; }
+main .picture figcaption { color:#d2e3ed; padding-top:.85rem; font-size:.93rem; line-height:1.68; border-top:1px solid #34505d; }
+main .chapter .formula { padding:1.4rem 1rem; border:1px solid #d2e2dc; border-left:3px solid var(--cyan); background:#f2f8f5; }
+main .formula [data-diagram-formula] { font-size:1.35rem; }
+main .check { padding:.9rem 1.3rem; max-width:none; color:var(--fg); }
+main .check summary { color:#14564e; }
+main .inline-scene { margin-inline:.25em; font-weight:640; }
+main .narration [data-reading] { background:#edf6f3; color:#0b4650; font-weight:640; border-color:#007365; }
+main .narration h3 { line-height:1.45; letter-spacing:0; margin:1rem 0 .4rem; }
+main .narration p { line-height:1.8; }
+main .narration button { border-color:#c6d6d2; background:#f3f7f6; color:#143e47; min-height:39px; }
+main .narration button[aria-pressed=true] { background:var(--cyan); border-color:var(--cyan); color:white; }
+main .reading-grid section { background:#f5faf8; }
+main .reading-grid h3 { letter-spacing:0; font-size:1.15rem; }
+main :is(.check,.narration) :is(a,button):focus-visible { outline:3px solid #ba762c; outline-offset:3px; }
+main .reading-addendum { margin:0 0 2rem; }
+main #reading-paths { padding:1rem 0; }

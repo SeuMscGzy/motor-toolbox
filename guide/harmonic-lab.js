@@ -9,7 +9,7 @@
   const board=el('board'), scene=el('scene'),bins=el('bins'),range=el('level'),cursor=el('cursor');
   const mint='#76e7c7',gold='#ffca7b',blue='#98ceff',coral='#ff998b',white='#ecfafc',
     soft='#b6cfd8',grid='#345663',base='#0d2a38';
-  const X=423,W=665, floor=1e-9;
+  const X=494,W=594, floor=1e-9;
   const fmt=(x,p=3)=>Number(x.toFixed(p)).toString().replace('-','−');
   const fixed=(x,p=3)=>(abs(x)<.5*10**-p?0:x).toFixed(p).replace('-','−');
   const signed=(x,p=3)=>(x>=.5*10**-p?'+':'')+fixed(x,p);
@@ -320,11 +320,43 @@
       return [X+j*W,101-47*model.sample(model.cycle(j))/topLimit];
     });
   }
+  // y = a cos(hθ) + b sin(hθ). Rotate (b,a) in the mathematical plane
+  // and flip only the SVG ordinate. This is one scalar Fourier component,
+  // not a spatial motor vector; PWM views start at a nonzero electrical angle.
+  const ox=388,oy=265;
+  function projection(){
+    const radius=37*selected.amp/bandLimit;
+    let art=line('M348 265H428 M388 225V305',grid,1.2)+dot(ox,oy,2.4,soft);
+    if(selected.amp){
+      if(h)art+=ring(ox,oy,radius,'#9b8663',1.25);
+      art+=line('M388 265',gold,2.5,'id="hx-radius"')+
+        line('M388 265',gold,1.25,'id="hx-project" stroke-dasharray="4 4" opacity=".72"')+
+        group('tip',dot(0,0,8,gold,'opacity=".15"')+dot(0,0,4,gold));
+    }
+    return group('projection',art+txt(ox,331,'',gold,14,'middle','turns'));
+  }
+  function updateProjection(angle,pixel,part){
+    if(!selected.amp){put('turns','幅值为零');return;}
+    const x=ox+(selected.b*cos(h*angle)-selected.a*sin(h*angle))*37/bandLimit;
+    const y=oy-37*part/bandLimit;
+    el('radius').setAttribute('d','M388 265L'+x+' '+y);
+    // Break the guide at the tick labels.
+    el('project').setAttribute('d','M'+x+' '+y+'H429 M'+X+' '+y+'H'+pixel);
+    move('tip',x,y);
+    put('turns',h?fixed(h*model.span*progress/tau,2)+' 圈':'直流');
+    if(h){
+      const span=model.pwm?6:h;
+      move('cycle',X+W*Math.min(span-1,Math.floor(span*progress))/span,0);
+      el('trail').setAttribute('width',pixel-X);
+    }
+  }
   function traces(){
     const {pwm,unit,name}=model;
     let g=line('M339 16V333',grid,1.5);
     const n=pwm?6:4,cycles=pwm?6:h;
+    g+=projection();
     if(selected.amp && cycles){
+      g+=group('cycle',box(0,207,W/cycles,97,gold,'opacity=".072"'));
       for(let j=0;j<cycles;j++){
         const left=X+W*j/cycles,width=W/cycles;
         g+=box(left,207,width,97,gold,'opacity="'+(j%2?.022:.071)+'"')+
@@ -343,6 +375,7 @@
       for(const d of [-1,0,1])g+=txt(X-12,y-d*r+5,fmt(d*limit,4),soft,15,'end');
     }
     const band=curve(840,t=>[X+W*t,265-37*at(selected,model.cycle(t))/bandLimit]);
+    if(selected.amp&&h)g+='<defs><clipPath id="hx-elapsed">'+box(X,224,0,84,'#fff','id="hx-trail"')+'</clipPath></defs>';
     if(combine){
       const d=curve(840,t=>[X+W*t,101-47*model.partial(h,model.cycle(t))/topLimit]);
       g+=line(d,'#d9bcff',2.45,'id="hx-sum" stroke-dasharray="7 4"')+
@@ -352,7 +385,8 @@
       txt(X+W,32,'',white,16,'end','sample')+
       txt(367,189,ord(h)+'分量 / '+unit,gold,18,'start','selected',620)+
       txt(X+W,189,'',gold,16,'end','value-at')+
-      line(wavePath(),mint,2.75)+line(band,gold,2.6,selected.amp?'':dash)+
+      line(wavePath(),mint,2.75)+line(band,gold,2.15,selected.amp&&h?'opacity=".64"':dash)+
+      (selected.amp&&h?line(band,gold,2.95,'clip-path="url(#hx-elapsed)"'):'')+
       group('sweep',line('M0 46V155M0 206V305',white,1.6,'opacity=".68"')+
         '<path d="M-5 41h10L0 49Z" fill="'+white+'"/>')+
       group('up',dot(0,0,9,mint,'opacity=".19"')+dot(0,0,5,mint,'stroke="'+base+'" stroke-width="1.5"'))+
@@ -376,6 +410,7 @@
     put('stamp','θ = '+fixed(angle*360/tau,1)+'°   ·   '+(model.pwm?'局部 ':'')+time);
     cursor.value=Math.round(progress*1000);
     cursor.setAttribute('aria-valuetext',el('stamp').textContent);
+    updateProjection(angle,x,part);
     sourceStep(angle);
   }
   function frequency(m,j){

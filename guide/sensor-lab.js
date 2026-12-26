@@ -161,13 +161,36 @@
     }
     $('static').innerHTML = html;
   }
+  const timeLabel = n => n.toFixed(2).replace(/0$/, '');
+  // The two pointers use unrounded voltages. A shared code is not proof of settling.
+  function quantizer(s) {
+    const goal = s.target / LSB, steady = Math.floor(goal), first = steady - 3;
+    const unit = 650 / 7, left = 435, bx = x => left + (x - first) * unit;
+    const live = s.voltage / LSB, pos = bx(live);
+    const off = live < first || live >= first + 7;
+    const measuring = off ? (live < first ? '在图左侧' : '在图右侧') :
+      s.raw === steady ? '与稳态同码' : '距稳态 ' + Math.abs(steady - s.raw) + ' 码';
+    let html = path('M25 394H1086');
+    html += text(26, 418, '锁存 ' + s.raw + ' 码　' + measuring, 'cs-gold cs-head', 'start');
+    html += text(26, 443, '稳态 ' + steady + ' 码　每格 ' + (LSB * 1000).toFixed(3) + ' mV', 'cs-mint', 'start');
+    for (let i = 0; i < 7; i++) {
+      const c = first + i, x = bx(c), active = c === s.raw;
+      const tone = active ? gold : c === steady ? mint : '#94b5bd';
+      html += `<rect x="${x+1.5}" y="411" width="${unit-3}" height="29" rx="4" fill="${tone}" fill-opacity="${active ? .16 : .066}" stroke="${tone}" stroke-opacity="${active || c === steady ? .96 : .29}"/>`;
+      html += text(x + unit / 2, 431, c, active ? 'cs-gold cs-head' : c === steady ? 'cs-mint cs-head' : 'cs-note');
+    }
+    html += path(`M${bx(goal)} 440l-6 9h12Z`, 'fill="' + mint + '"');
+    html += path(off ? (live < first ? 'M419 425l10 -6v12Z' : 'M1101 425l-10 -6v12Z') :
+      `M${pos} 411l-6 -9h12Z`, 'fill="' + gold + '"');
+    $('quantizer').innerHTML = html;
+  }
   function probe(s) {
     const t = x(s.hold), start = x(s.start), trig = x(s.trigger), y = yVoltage(s, s.voltage);
     let html = `<rect x="${start}" y="66" width="${t-start}" height="149" fill="${blue}" opacity=".17"/>`;
     html += text(trig, 57, '触发', 'cs-note');
     html += path(`M${trig} 66V215`, 'stroke="#89c7ff" stroke-dasharray="4 4" fill="none"');
     html += path(`M${start} 66V215`, 'stroke="#89c7ff" fill="none"');
-    html += text(t, 57, s.hold.toFixed(1) + ' µs', 'cs-gold cs-head');
+    html += text(t, 57, timeLabel(s.hold) + ' µs', 'cs-gold cs-head');
     html += path(`M${t} 66V215M${t} 264V361`, 'fill="none" stroke="#ffd08a" stroke-width="2.2"');
     html += dot(t, y, 10, '#ffd08a30') + dot(t, y, 5, gold);
     html += text(1085, 245, s.amps ? `半格界限　${s.ready.toFixed(3)} µs` : '无须等待', 'cs-mint', 'end');
@@ -192,14 +215,15 @@
       amps.setAttribute('aria-valuetext', signed(s.amps) + ' 安培');
     }
     probe(s);
-    show('time-val', s.hold.toFixed(1) + ' µs');
-    hold.setAttribute('aria-valuetext', s.hold.toFixed(1) + ' 微秒');
+    quantizer(s);
+    show('time-val', timeLabel(s.hold) + ' µs');
+    hold.setAttribute('aria-valuetext', timeLabel(s.hold) + ' 微秒');
     show('voltage', s.voltage.toFixed(6) + ' V');
     show('error', `${(s.error*1000).toFixed(3)} mV`);
     show('code', s.raw);
     show('current', signed(s.decoded, 3) + ' A');
     $('result').classList.toggle('cs-early', !s.within);
-    const time = `${s.trigger.toFixed(1)} µs 触发，${s.start.toFixed(1)} µs 开始采集，${s.hold.toFixed(1)} µs 锁存。`;
+    const time = `${timeLabel(s.trigger)} µs 触发，${timeLabel(s.start)} µs 开始采集，${timeLabel(s.hold)} µs 锁存。`;
     const condition = !s.within ? '超过半格预算，电压仍偏向零点。' :
       s.wholeWindow ? '整个采集区间都在半格以内。' : '锁存时已在半格内，采集开始时尚未达标。';
     const verdict = s.amps ? `还差 ${s.steps.toFixed(3)} 格，${condition}` : '输入为零，输出保持在零点电压。';
@@ -225,19 +249,24 @@
     if (playing) { stop(true); return; }
     const initial = paused ? Number(hold.value) : 1;
     playback(true);
-    // One sweep, with time to compare the three times from the article.
-    const ticks = [];
-    for (let k = Math.round(initial * 10); k <= 50; k++) {
-      ticks.push(k / 10);
-      if (k === 28 || k === 36 || k === 44) for (let j = 0; j < 7; j++) ticks.push(k / 10);
-    }
+    // Evaluate the same first-order response at each instant. The three dwell
+    // points let the reader compare code equality, hold error and full-window error.
+    const points = [initial, ...[2.8, 3.6, 4.4, 5].filter(t => t > initial)];
     const start = performance.now();
     function tick(now) {
       if (!playing) return;
-      const i = Math.max(0, Math.floor((now - start) / 140));
-      const pos = ticks[Math.min(i, ticks.length - 1)];
+      let dt = Math.max(0, now - start), t = initial;
+      for (let j = 1; j < points.length; j++) {
+        const duration = (points[j] - t) * 1400;
+        if (dt < duration) { t += dt / 1400; break; }
+        dt -= duration;
+        t = points[j];
+        if (dt < 980) break;
+        dt -= 980;
+      }
+      const pos = Math.round(t * 100) / 100;
       if (Number(hold.value) !== pos) { hold.value = String(pos); render(); }
-      if (i >= ticks.length - 1) stop();
+      if (pos === 5) stop();
       else animation = requestAnimationFrame(tick);
     }
     tick(start);
@@ -246,6 +275,13 @@
     stop(); kind = b.dataset.sensor; render(true);
   }));
   amps.addEventListener('input', () => { stop(); render(true); });
+  hold.addEventListener('keydown', e => {
+    if (e.shiftKey || !['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].includes(e.key)) return;
+    e.preventDefault(); stop();
+    const sign = ['ArrowUp','ArrowRight'].includes(e.key) ? 1 : -1;
+    hold.value = (Number(hold.value) + sign * .1).toFixed(2);
+    render();
+  });
   hold.addEventListener('input', () => { stop(); render(); });
   $('reset').addEventListener('click', () => {
     stop(); kind = 'shunt'; amps.value = '10'; hold.value = '2.8'; render(true);

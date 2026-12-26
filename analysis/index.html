@@ -64,6 +64,6 @@
 </div>
 </details>
 </section>
-<details class="scope-help"><summary>CSV 格式、单位与统计口径</summary><p>首列须为 <code>time_s</code>，时间单位为秒。其后是 1–8 个命名不重复的数值通道，例如 <code>time_s,i_a[A],i_b[A]</code>。文件可有 2–20,000 个样本，最大 2 MiB。使用逗号分列、小数点表示小数，每行列数一致。时间须严格递增；空值、重复时刻和带引号的字段会被拒绝，原记录会保留。</p><p>多个通道共用纵轴。同图对照时统一单位，归一化量还须核对基值。样点之间的连线用于阅读，跨设备比较先后之前，应先核对时间基和记录延迟。统计范围从文件起点到当前游标，两端样本均计入。样本 RMS 是这些读数的平方平均后再开方，单位与通道相同，包含直流偏置。非等间隔记录的各点仍等权重。</p></details>
-<p class="record-return"><a href="../guide/signal-workflow.html#steps">原理学习 · 采样与录波对时 →</a> · <a href="../guide/diagnose.html#faq">常见波形异常 →</a></p></main><footer class="scope-footer"><div class="wrap"><strong>电机百宝箱 · 波形分析</strong><span>可导入自有记录，也可用内置的合成样例试算。</span></div></footer>
+<details class="scope-help"><summary>CSV 格式、单位与统计口径</summary><p>首列须为 <code>time_s</code>，时间单位为秒。其后是 1–8 个命名不重复的数值通道，例如 <code>time_s,i_a[A],i_b[A]</code>。文件可有 2–20,000 个样本，最大 2 MiB。使用逗号分列、小数点表示小数，每行列数一致。时间须严格递增；空值、重复时刻和带引号的字段会被拒绝，原记录会保留。</p><p>多个通道共用纵轴。同图比较时请统一单位，使用标幺值时还要核对基准量。样点之间的连线用于阅读，跨设备比较先后之前，应先核对时间基和记录延迟。统计范围从文件起点到当前游标，两端样本均计入。样本 RMS 是这些读数的平方平均后再开方，单位与通道相同，包含直流偏置。非等间隔记录的各点仍等权重。</p></details>
+<p class="record-return"><a href="../guide/signal-workflow.html#channel-sync">原理学习 · 采样与录波对时 →</a> · <a href="../guide/diagnose.html#faq">常见波形异常 →</a></p></main><footer class="scope-footer"><div class="wrap"><strong>电机百宝箱 · 波形分析</strong><span>可导入自有记录，也可用内置的合成样例试算。</span></div></footer>
 </body></html>

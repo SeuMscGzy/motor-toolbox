@@ -17,3 +17,46 @@
 #sixth-swap svg{width:100%;height:auto;display:block}
 #sixth-swap figcaption{display:block;font-size:.86rem;line-height:1.55}
 #sixth-swap .swap-read{font-weight:750;color:#1e4654}
+
+/* Keep the order example, including its slider, in the same field of view. */
+:root[data-workbench="guide-harmonics"] {
+  --hh-paper:#f6f9f7; --hh-ink:#0d303c; --hh-muted:#344f5a; --hh-line:#d1e1dd;
+  --hh-teal:#006e60; --hh-root:#0d2937;
+}
+#main.hh-shell>.hh-hero {
+  grid-template-columns:1fr minmax(445px,1fr); gap:clamp(20px,3vw,45px);
+  padding:clamp(26px,2.7vw,41px); background:linear-gradient(108deg,#0c2937,#103f43);
+  border-radius:16px; box-shadow:none; margin:1.5rem auto 2.7rem;
+}
+#main .hh-hero h1 { line-height:1.32; font-size:clamp(2rem,2.65vw,2.8rem); letter-spacing:.01em; }
+#main .hh-hero .hh-lede { margin:1.05rem 0; font-size:1.065rem; line-height:1.91; color:#edf6f6; }
+#main .hh-hero .hh-eyebrow { color:#9de8d7; letter-spacing:.04em; }
+#hh-one-turn { padding:16px 19px; background:#0c2937; border-color:#36616b; border-radius:10px; }
+#hh-one-turn>p:first-child { font:640 .92rem/1.5 system-ui,"Microsoft YaHei",sans-serif; letter-spacing:0; color:#e2f3ed; margin:0 auto .6rem; }
+#hh-one-turn svg { width:100%; overflow:visible; font:650 14px system-ui,"Microsoft YaHei",sans-serif; font-variant-numeric:tabular-nums; }
+#hh-one-turn .oh-axis,#hh-one-turn .oh-unit { font-size:13px; font-weight:500; }
+#hh-one-turn .turn-control { display:flex; gap:.75rem; flex-wrap:nowrap; align-items:center; padding-top:12px; margin-top:13px; border-top:1px solid #335760; }
+#hh-one-turn .turn-control[hidden]{display:none}
+#hh-one-turn button { color:#082d35; background:#b3f2dd; border:0; border-radius:6px; padding:.45rem .7rem; flex:0 0 auto; min-width:5.2rem; font:720 .92rem/1.4 system-ui,"Microsoft YaHei",sans-serif; cursor:pointer; }
+#hh-one-turn button:hover { background:#e4fff4; }
+#hh-one-turn input { flex:1 1 6rem; min-width:0; width:100%; accent-color:#aaf5dd; cursor:pointer; }
+#hh-one-turn output { font:610 .87rem/1.4 system-ui,sans-serif; color:#e7f5f2; font-variant-numeric:tabular-nums; flex:0 0 auto; min-width:7.45rem; text-align:right; }
+#main .hh-section { margin-bottom:3.25rem; scroll-margin-top:5.5rem; }
+#main .hh-section>h2 { line-height:1.44; font-size:clamp(1.6rem,2vw,2.08rem); letter-spacing:0; }
+#main .hh-section>p:not(.hh-eyebrow) { max-width:46em; line-height:1.95; font-size:1.065rem; }
+#main .hh-section>.hh-eyebrow { font:680 .91rem/1.6 system-ui,"Microsoft YaHei",sans-serif; letter-spacing:.05em; }
+#main .hh-section>p.hh-demo-steps { padding:.2rem 0 .2rem 1rem; border-left:3px solid #238173; background:none; color:#275a57; }
+#main .hh-causes { display:block; border-block:1px solid #cbded8; }
+#main .hh-causes article { display:grid; grid-template-columns:11rem minmax(0,1fr); align-items:start; gap:.5rem 1.7rem; padding:1.45rem .6rem; border:0; border-radius:0; background:transparent; }
+#main .hh-causes article+article { border-top:1px solid #d2deda; }
+#main .hh-causes article>* { grid-column:2; }
+#main .hh-causes article>.hh-pill { grid-column:1; grid-row:1/5; margin:0; font-size:1rem; font-weight:700; border-radius:0; letter-spacing:0; background:none; padding:.1rem 0; color:#006c5e; }
+#main .hh-causes article h3 { font-size:1.14rem; line-height:1.52; margin:0; }
+#main .hh-causes article p { max-width:47em; margin:0; font-size:1rem; line-height:1.82; }
+#main .hh-causes .hh-check { margin-top:.35rem; border:0; border-left:2px solid #65a493; padding:.14rem .94rem; color:#1d554e; }
+@media(max-width:960px) {
+  #main.hh-shell>.hh-hero {grid-template-columns:1fr;}
+  #hh-one-turn { max-width:none; }
+  #main .hh-causes article { display:block; }
+  #hh-one-turn .turn-control { flex-wrap:wrap; }
+}

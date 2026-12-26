@@ -45,3 +45,11 @@
   #pwm-board{print-color-adjust:exact;break-inside:avoid}
   #pwm-board :is(.pwm-inspect,#pwm-reset,#pwm-duty){display:none}
 }
+
+#pwm-budget{display:block;margin:.52rem auto .48rem;width:100%;max-width:none;height:auto;border:0;background:none;font-family:var(--mt-font);font-variant-numeric:tabular-nums}
+#pwm-budget text{font-family:var(--mt-font)}
+#pwm-board #pwm-outcome .pwm-out-head{border-bottom:1px solid #42685c31;padding-bottom:.6rem}
+#pwm-outcome #pwm-stamps{padding-top:.45rem;border-top:1px solid #42685c31}
+#pwm-outcome #pwm-why{font-size:1rem;line-height:1.8;text-wrap:pretty}
+#pwm-board .pwm-adjust{padding-block:.59rem .7rem}
+#pwm-board .pwm-inspect{padding-block:.54rem}

@@ -21,7 +21,7 @@ function examples(kind){
  }
  if(kind==="wrap")return {names:["取模角 [rad]","展开角 [rad]"],rows:Array.from({length:360},(_,i)=>{
   const t=i*.002, angle=2+38*t;return [t,angle%twice,angle];
- }),note:"同一条匀速角度，取模曲线跨零会跳变；展开后连续。图示不等于任意采样条件下都能正确展开。",origin:"合成样例 · 角度"};
+ }),note:"转子匀速旋转，单圈角度每经过 2π 就回到零。相邻采样间的位移小于半圈时，可按最短角差恢复连续角度。",origin:"合成样例 · 角度"};
  return {names:["A 相 [A]","B 相 [A]","C 相 [A]"],rows:Array.from({length:721},(_,i)=>{
   const t=i*.00025;
   const samples=[0,-twice/3,twice/3].map((ph,k)=>7*Math.sin(twice*50*t+ph)+.7*Math.sin(twice*250*t+5*ph)+(k===0?3.2*Math.exp(-((t-.106)**2)/.0000009):0));
@@ -30,8 +30,8 @@ function examples(kind){
 }
 const checkpoints={
  deadtime:{intro:"两种电流方向下，高电平各持续多久？在下方核对整周期均值。",points:[[.000025,"正向平台"],[.000175,"过零周期"],[.000325,"负向平台"]]},
- current:{intro:"A 相有额外尖峰。先看同一周期里的正常点，再对照瞬态附近的 A、B、C 数据。",points:[[.086,"正常参照"],[.106,"尖峰中心"],[.126,"瞬态之后"]]},
- speed:{intro:"先以给定下降为分界，再查两组响应是否回到同一目标附近。",points:[[3.74,"给定下降前"],[3.75,"下降沿"],[4.5,"下降后 0.75 s"]]},
+ current:{intro:"三点相隔 20 ms，分别落在连续三个周期的同一相位。比较 A 相的变化，再看 B、C 两相是否也有尖峰。",points:[[.086,"正常参照"],[.106,"尖峰中心"],[.126,"瞬态之后"]]},
+ speed:{intro:"以 3.75 s 为起点，比较两路反馈接近 350 rpm 所用的时间。",points:[[3.74,"给定下降前"],[3.75,"下降沿"],[4.5,"下降后 0.75 s"]]},
  wrap:{intro:"找出首次跨零的位置，比较取模角的跳变与展开角的连续性。",points:[[.112,"跨零前"],[.114,"首次跨零"],[.134,"跨零之后"]]},
 };
 function nearestSample(rows,t){
@@ -65,6 +65,15 @@ function load(d,kind,selected=null,sample=d.rows.length-1){
   check.addEventListener("change",()=>{active[i]=check.checked;rebuildGraph();render()});label.append(check,dot,document.createTextNode(s));return label;
  }));drawCheckpoints(kind);rebuildGraph();render();DeadtimeRecord.setRecord(d,kind);}
 let graph;
+// Choose readable grid values without changing the bounds of the measured trace.
+function marks(lo,hi,desired){
+ const raw=(hi-lo)/desired;
+ const base=10**Math.floor(Math.log10(raw));
+ if (!Number.isFinite(raw)||!(base>0)) return [];
+ const step=base*([1,2,2.5,5,10].find(v=>v*base>=raw)||10);
+ const first=Math.ceil(lo/step-1e-10),last=Math.floor(hi/step+1e-10);
+ return Array.from({length:Math.min(12,Math.max(0,last-first+1))},(_,i)=>(first+i)*step);
+}
 function rebuildGraph(){
  const {rows}=data, last=rows.length-1, x0=rows[0][0], x1=rows[last][0];
  const live=active.flatMap((on,i)=>on?[i]:[]);
@@ -75,16 +84,23 @@ function rebuildGraph(){
  if(low===high){const pad=Math.max(1,.1*Math.abs(low));low-=pad;high+=pad;}
  const margin=(high-low)*.09;low-=margin;high+=margin;
  const y=v=>B-(v-low)/(high-low)*(B-T);
- let layers='<rect width="850" height="340" fill="#102c35"/><g font-family="monospace" font-size="15" fill="#c1d6da">';
- for(let i=0;i<=5;i++){
-  const g=T+(B-T)*i/5;
-  layers+='<path d="M'+L+' '+g+'H'+R+'" stroke="#36545c"/><text x="'+(L-10)+'" y="'+(g+4)+'" text-anchor="end">'+esc(format(high-(high-low)*i/5))+'</text>';
+ const timeOffset=Math.abs(x0)>1000*(x1-x0)?x0:0;
+ const levelOffset=Math.abs(low)>1000*(high-low)?rows[0][live[0]+1]:0;
+ let layers='<rect width="850" height="340" fill="#102c35"/><g font-family="Consolas,monospace" font-size="15" fill="#cce0df">';
+ for(const value of marks(low-levelOffset,high-levelOffset,6)){
+  const g=y(value+levelOffset),zero=value===0&&!levelOffset;
+  layers+='<path d="M'+L+' '+g+'H'+R+'" stroke="'+(zero?'#74969b':'#36545c')+'"'
+       +(zero?' stroke-dasharray="5 4"':'')+'/><text x="'+(L-10)+'" y="'+(g+5)+'" text-anchor="end">'+esc(format(value))+'</text>';
  }
- for(let i=0;i<=5;i++){
-  const g=L+(R-L)*i/5;
-  layers+='<path d="M'+g+' '+T+'V'+B+'" stroke="#36545c"/><text x="'+g+'" y="309" text-anchor="middle">'+esc(format(x0+(x1-x0)*i/5))+'</text>';
+ for(const value of marks(x0-timeOffset,x1-timeOffset,7)){
+  const g=x(value+timeOffset),end=g>R-30;
+  layers+='<path d="M'+g+' '+T+'V'+B+'" stroke="#36545c"/><text x="'+(end?R+6:g)+'" y="309" text-anchor="'+(end?'end':'middle')+'">'+esc(format(value))+'</text>';
  }
- layers+='<text x="'+R+'" y="330" text-anchor="end">t / s</text></g><defs><clipPath id="scope-prefix"><rect id="trace-clip" x="'+L+'" y="'+T+'" height="'+(B-T)+'"/></clipPath></defs>';
+ const axis=timeOffset?'t − ('+String(timeOffset)+') / s':'t / s';
+ const level=levelOffset?'y − ('+String(levelOffset)+')':'';
+ layers+='<text x="'+L+'" y="330">'+level+'</text><text x="'+R+'" y="330" text-anchor="end">'+axis+'</text>'
+  +'<text id="trace-time" y="19" font-size="15" font-weight="600" fill="#ffcb8a"></text></g>'
+  +'<defs><clipPath id="scope-prefix"><rect id="trace-clip" x="'+L+'" y="'+T+'" height="'+(B-T)+'"/></clipPath></defs>';
  const stats=new Map();
  for(const i of live){
   const ch=i+1,jump=Math.max(1,Math.floor(rows.length/950)),points=[];
@@ -104,27 +120,37 @@ function rebuildGraph(){
   const line=points.map((k,j)=>(j?'L':'M')+x(rows[k][0]).toFixed(2)+' '+y(rows[k][ch]).toFixed(2)).join(' ');
   layers+='<defs><path id="scope-trace-'+i+'" d="'+line+'"/></defs><g fill="none" stroke="'+C[i]+'" stroke-width="2.05" stroke-linejoin="round"><use href="#scope-trace-'+i+'" opacity=".38"/><use href="#scope-trace-'+i+'" clip-path="url(#scope-prefix)"/></g>';
  }
- layers+='<line id="trace-line" y1="'+T+'" y2="'+B+'" stroke="#e1edff" stroke-width="1.3" stroke-dasharray="6 5"/>';
+ layers+='<line id="trace-line" y1="'+T+'" y2="'+B+'" stroke="#ffcc90" stroke-width="1.6" stroke-dasharray="6 5"/>';
  for(const i of live)layers+='<circle id="trace-dot-'+i+'" r="4.6" fill="'+C[i]+'" stroke="#091426"/>';
  if(!live.length)layers+='<text x="440" y="153" text-anchor="middle" fill="#d7e8ff" font-size="23">请选择至少一个通道</text>';
  svg.innerHTML=layers;
  graph={live,x,y,stats};
  const button=$('to-spectrum'),note=$('handoff-note');
  button.disabled=rows.length<64||!live.length;
- note.textContent=rows.length<64?'当前记录只有 '+rows.length+' 点，计算频谱至少需要 64 点。':live.length?'传入 '+data.names[live[0]]+' 及全部原始通道，分析窗从当前游标起取；末尾不足一窗时向前移。':'请先勾选一个通道。';
+ note.textContent=rows.length<64?'当前记录只有 '+rows.length+' 点，计算频谱至少需要 64 点。':live.length?'传入 '+data.names[live[0]]+' 及全部原始通道，分析窗从游标处开始。若剩余样本不足一窗，起点会自动前移。':'请先勾选一个通道。';
 }
 function render(){
  const {rows,names}=data, {live,x,y,stats}=graph, row=rows[index], tx=x(row[0]);
+ const time=$('trace-time');
+ time.textContent='t = '+Number(row[0].toPrecision(12))+' s';
+ time.setAttribute('x',Math.max(L+120,Math.min(R-118,tx)));
+ time.setAttribute('text-anchor','middle');
  $('trace-clip').setAttribute('width',Math.max(0,tx-L));
  $('trace-line').setAttribute('x1',tx);$('trace-line').setAttribute('x2',tx);
  $('metrics').replaceChildren(...live.map(i=>{
   const dot=$('trace-dot-'+i);dot.setAttribute('cx',tx);dot.setAttribute('cy',y(row[i+1]));
   const {min,max,sum}=stats.get(i),span=document.createElement('span');
-  span.textContent=names[i]+': min '+format(min[index])+' · max '+format(max[index])+' · 样本 RMS '+format(Math.sqrt(sum[index]/(index+1)));
+  span.textContent=names[i]+'　最小 '+format(min[index])+' · 最大 '+format(max[index])+' · 样本有效值 '+format(Math.sqrt(sum[index]/(index+1)));
   return span;
  }));
  const list=[['t',format(row[0])+' s'],...live.map(i=>[names[i],format(row[i+1])])];
- $('reading').replaceChildren(...list.map(([name,v])=>{const span=document.createElement('span');span.textContent=name+': '+v;return span;}));
+ $('reading').replaceChildren(...list.map(([name,v])=>{const span=document.createElement('span');
+  span.textContent=name+'  '+v;
+  if(name!=='t'){
+   const c=names.indexOf(name);
+   if(c>=0){span.className='scope-value';span.style.setProperty('--trace-colour',C[c]);}
+  }
+  return span;}));
  cursor.value=index;cursor.setAttribute('aria-valuetext',format(row[0])+' 秒，第 '+(index+1)+' 个样本');
  $('cursor-value').value=format(row[0])+' s';
  if(document.activeElement!==$('seek-time'))$('seek-time').value=String(row[0]);

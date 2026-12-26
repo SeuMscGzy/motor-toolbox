@@ -105,6 +105,7 @@
     for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, String(value));
     if (label) node.textContent = label;
     plot.append(node);
+    return node;
   }
 
   function ticks(min, max) {
@@ -153,6 +154,88 @@
     $('table').replaceChildren(table);
   }
 
+  // The pointer and the keyboard address measured samples and FFT bins, never interpolated data.
+  function pointCursor(length, point, initial, rowIndex) {
+    const hair=svg('path',{class:'record-cross',fill:'none',stroke:'#f7be83','stroke-dasharray':'4 5','stroke-width':1.7});
+    const dot=svg('circle',{r:5.2,fill:'#ffcc8c',stroke:'#11313c','stroke-width':2.2,class:'record-sample'});
+    const reading=document.createElement('span');
+    reading.className='record-probe';
+    const caption=plot.parentElement.querySelector('figcaption');
+    caption.querySelector('.record-probe')?.remove();
+    caption.append(reading);
+    let index;
+    function select(i) {
+      i=Math.min(length-1,Math.max(0,i));
+      if (i===index) return;
+      index=i;
+      const {px,py,text}=point(i);
+      hair.setAttribute('d','M83 '+py+'H'+px+'M'+px+' 20V242');
+      dot.setAttribute('cx',px);
+      dot.setAttribute('cy',py);
+      reading.textContent=text;
+      plot.setAttribute('aria-valuenow',i);
+      plot.setAttribute('aria-valuetext',text);
+      if (rowIndex) {
+        Array.from($('table').querySelectorAll('tbody tr')).forEach((tr,j)=>{
+          tr.classList.toggle('reading-here',rowIndex[j]===i);
+        });
+      }
+    }
+    plot.setAttribute('role','slider');
+    plot.setAttribute('tabindex','0');
+    plot.setAttribute('aria-valuemin','0');
+    plot.setAttribute('aria-valuemax',length-1);
+    plot.setAttribute('aria-describedby','measure-legend');
+    const locate = event => {
+      const matrix=plot.getScreenCTM();
+      if (!matrix || !event.isPrimary) return;
+      const x=new DOMPoint(event.clientX,event.clientY).matrixTransform(matrix.inverse()).x;
+      let lo=0, hi=length-1;
+      while (lo<hi) {
+        const mid=(lo+hi)>>1;
+        if (point(mid).px<x) lo=mid+1;
+        else hi=mid;
+      }
+      const found=lo && (x-point(lo-1).px)<(point(lo).px-x) ? lo-1 : lo;
+      select(found);
+    };
+    plot.onpointerdown = event => {
+      if (!event.isPrimary || event.button!==0) return;
+      event.preventDefault();
+      plot.setPointerCapture(event.pointerId);
+      plot.focus({preventScroll:true});
+      locate(event);
+    };
+    plot.onpointermove = event => { if (plot.hasPointerCapture(event.pointerId)) locate(event); };
+    plot.onpointerup = event => { if (plot.hasPointerCapture(event.pointerId)) {
+      locate(event);plot.releasePointerCapture(event.pointerId);
+    }};
+    plot.onkeydown = event => {
+      if (event.ctrlKey || event.altKey || event.metaKey) return;
+      const jump=Math.max(1,Math.round(length/20));
+      const next={ArrowRight:index+1,ArrowUp:index+1,ArrowDown:index-1,ArrowLeft:index-1,Home:0,End:length-1,
+        PageUp:index+jump,PageDown:index-jump}[event.key];
+      if (Number.isInteger(next)) {event.preventDefault();select(next);}
+    };
+    select(initial);
+    return select;
+  }
+
+  function describeChart(title, body) {
+    const element=document.createElement('div');
+    element.className='record-context';
+    const h=document.createElement('strong');
+    h.textContent=title;
+    const p=document.createElement('p');
+    p.textContent=body;
+    element.append(h,p);
+    $('table').append(element);
+  }
+
+  function label(x,y,color,name,anchor='start') {
+    return svg('text',{x,y,'text-anchor':anchor,class:'record-callout',style:'fill:'+color},name);
+  }
+
   function drawStep(result, options, unitName) {
     const rows = result.rows, a = options.reference + 1, b = options.signal + 1;
     const extrema = rows.flatMap(row => [row[a],row[b]]);
@@ -170,35 +253,97 @@
       }).join(' ');
       svg('path', {d:path, fill:'none', stroke:color, 'stroke-width':2.1, 'stroke-linejoin':'round'});
     }
-    $('legend').textContent = '橙线：给定 · 青线：反馈 · 阴影：目标允许带'+(unitName ? ' · 纵轴单位 '+unitName : '');
+    // Highlight the actual peak and the last entry into the band. Time is relative to the step.
+    const peakIndex=rows.findIndex((row,i)=>i>0 && row[0]-result.t0===result.peakAt);
+    const peakX=x(result.peakAt);
+    const peakY=y(result.peakValue);
+    const settled=result.settling;
+    if (settled!==null) {
+      const steadyX=x(settled);
+      svg('rect',{x:steadyX,y:top,width:Math.max(0,x(result.end-result.t0)-steadyX),height:bottom-top,fill:'#8be5d2',opacity:.046});
+      svg('path',{d:'M'+steadyX+' '+top+'V'+bottom,stroke:'#a1cfbc','stroke-width':1.8,'stroke-dasharray':'3 4'});
+      const nearRight=steadyX>620;
+      label(steadyX+(nearRight?-11:11),result.target>result.initial?bottom-12:top+20,'#b3e6d8','保持在带内',nearRight?'end':'start');
+    }
+    svg('circle',{cx:peakX,cy:peakY,r:5.7,fill:palette[0],stroke:'#113440','stroke-width':2});
+    // Keep labels to the unobstructed side of the curve on rising and falling records.
+    const shift=peakX>635?-12:12;
+    label(peakX+shift,result.target>result.initial?Math.max(19,peakY-11):Math.min(237,peakY+19),'#def7ea','峰值',shift<0?'end':'start');
+    $('legend').textContent = '橙线为给定，青线为反馈，细色带为允许范围。拖动游标或按方向键查看采样值。';
     makeTable('阶跃与峰值', ['初始反馈','新给定','峰值反馈','达峰时间'], [
       [result.initial,result.target,result.peakValue].map(value => valueWithUnit(value, unitName)).concat(fmt(result.peakAt)+' s'),
     ]);
+    pointCursor(rows.length,i=>{
+      const row=rows[i], t=row[0]-result.t0;
+      return {px:x(t),py:y(row[b]),text:fmt(t)+' s　反馈 '+valueWithUnit(row[b],unitName)+'　给定 '+valueWithUnit(row[a],unitName)};
+    },peakIndex<0?1:peakIndex);
+    const left=valueWithUnit(result.target-result.bound,unitName);
+    const right=valueWithUnit(result.target+result.bound,unitName);
+    describeChart('稳定带与观察时间',
+      '允许范围为 '+left+' 至 '+right+'。'+(settled===null
+      ? '记录结束前，没有足够的连续样本证明反馈已稳定在带内。'
+      : '阶跃后 '+fmt(settled)+' s 起，反馈一直处于带内，直到本段记录结束，共观察了 '+fmt(result.hold)+' s。'));
   }
 
   function drawPhase(result, unitName) {
-    const x = 410, y = 146;
-    const largest = Math.max(...result.phases.map(phase => phase.fundamental));
-    for (const radius of [42, 84, 125]) svg('circle', {cx:x, cy:y, r:radius, class:'measure-grid', fill:'none'});
-    svg('path', {d:'M280 146H540 M410 16V276', class:'measure-grid'});
-    result.phases.forEach((phase, i) => {
-      if (phase.angle === null) return;
-      const angle = phase.angle * tau / 360;
-      const px = x + 118 * phase.fundamental / largest * Math.cos(angle);
-      const py = y - 118 * phase.fundamental / largest * Math.sin(angle);
-      svg('line', {x1:x,y1:y,x2:px,y2:py,stroke:palette[i],'stroke-width':3});
-      svg('circle', {cx:px,cy:py,r:4.2,fill:palette[i]});
-      svg('text', {x:px+11,y:py+5,style:'fill:'+palette[i]}, 'ABC'[i]);
+    const x=224, y=149, radius=121;
+    const largest=Math.max(...result.phases.map(phase=>phase.fundamental));
+    for (const factor of [1/3,2/3,1]) svg('circle',{cx:x,cy:y,r:radius*factor,class:'measure-grid',fill:'none'});
+    svg('path',{d:'M74 149H382 M224 11V286',class:'measure-grid'});
+    for(let deg=0;deg<360;deg+=30) {
+      const a=deg*tau/360;
+      const r=deg%90===0?111:116;
+      svg('path',{d:'M'+(x+r*Math.cos(a))+' '+(y-r*Math.sin(a))+'L'+(x+radius*Math.cos(a))+' '+(y-radius*Math.sin(a)),stroke:'#7fa4a9','stroke-width':1.3});
+    }
+    label(388,155,'#a5bdc0','0°');
+    label(229,24,'#a5bdc0','90°');
+    const valid=result.phases[0].angle!==null;
+    label(462,39,'#d7edea','基波有效值');
+    label(796,39,'#d7edea','相对角','end');
+    result.phases.forEach((phase,i)=>{
+      const angle=(phase.angle||0)*tau/360;
+      const size=largest?phase.fundamental/largest:0;
+      const color=palette[i], top=76+77*i;
+      if (phase.angle!==null) {
+        const length=radius*size;
+        const dx=Math.cos(angle),dy=-Math.sin(angle);
+        const px=x+length*dx,py=y+length*dy;
+        const head=Math.min(length*.48,12);
+        const group=svg('g',{'data-phase':i,class:'record-phasor'});
+        const line=svg('path',{d:'M'+x+' '+y+'L'+px+' '+py,stroke:color,'stroke-width':3.2,'stroke-linecap':'round'});
+        const tip=svg('path',{d:'M'+px+' '+py+'l'+(-head*dx-head*.48*dy)+' '+(-head*dy+head*.48*dx)+'l'+(head*.96*dy)+' '+(-head*.96*dx)+'Z',fill:color});
+        group.append(line,tip);
+      }
+      label(461,top,color,'ABC'[i]+' 相');
+      label(532,top,'#f1faf4',valueWithUnit(phase.fundamental,unitName));
+      label(796,top,color,phase.angle===null?'—':fmt(phase.angle)+'°','end');
+      svg('rect',{x:462,y:top+16,width:334,height:6,rx:3,fill:'#385961'});
+      if (size) svg('rect',{x:462,y:top+16,width:334*size,height:6,rx:3,fill:color});
     });
-    $('legend').textContent = result.phases[0].angle === null
-      ? 'A 相基波太小，无法作为相角参考。' : '青 A · 橙 B · 蓝 C · 三支相量共用有效值刻度。';
+    if (valid) svg('circle',{cx:x,cy:y,r:4,fill:'#edf4eb'});
+    else label(x,y-11,'#f8d198','缺少可靠的 A 相参考','middle');
+    $('legend').textContent= valid
+      ? '以 A 相为 0°，逆时针为正。外圈对应 '+valueWithUnit(largest,unitName)+'，各相采用同一比例。'
+      : 'A 相基波太小，无法确定相对角。仍可读取各相的基波有效值。';
     makeTable('逐相读数', ['通道','有效值','均值','基波有效值','相对角'], result.phases.map((phase, i) => [
       'ABC'[i]+' · '+data.names[Number($(channels[i]).value)],
       valueWithUnit(phase.rms,unitName),
       valueWithUnit(Math.abs(phase.dc) < phase.rms * 1e-12 ? 0 : phase.dc,unitName),
       valueWithUnit(phase.fundamental,unitName),
-      valueWithUnit(phase.angle,'°'),
+      phase.angle===null ? '—' : fmt(phase.angle)+'°',
     ]));
+    for (const [i,tr] of Array.from($('table').querySelectorAll('tbody tr')).entries()){
+      const up = () => {
+        const active=plot.querySelector('[data-phase="'+i+'"]');
+        if (!active) return;
+        plot.append(active);
+        active.classList.add('prominent');
+      };
+      const down = () => plot.querySelector('[data-phase="'+i+'"]')?.classList.remove('prominent');
+      tr.tabIndex=0;
+      tr.addEventListener('mouseenter',up);tr.addEventListener('mouseleave',down);
+      tr.addEventListener('focus',up);tr.addEventListener('blur',down);
+    }
   }
 
   function drawOrder(result, unitName) {
@@ -207,9 +352,28 @@
     const {x,y,bottom} = axes(0,limit,0,height,'机械阶次 / 每转重复次数');
     const path = result.bins.map(([order,amplitude]) => 'M'+x(order).toFixed(2)+' '+bottom+'V'+y(amplitude).toFixed(2)).join(' ');
     svg('path',{d:path,stroke:'#80e0cb','stroke-width':1.55,fill:'none'});
-    $('legend').textContent = '纵轴为单边峰值'+(unitName ? ' / '+unitName : '（原通道单位）');
+    const peakIndices=result.peaks.map(([order])=>result.bins.findIndex(bin=>bin[0]===order));
+    result.peaks.forEach(([order,amp],i)=>{
+      svg('circle',{cx:x(order),cy:y(amp),r:i?3.7:5,fill:i?'#80e0cb':'#ffd294',stroke:'#0f303a','stroke-width':1.2});
+    });
+    $('legend').textContent = '纵轴为单边峰值'+(unitName?'（'+unitName+'）':'（原通道单位）')+'。拖动游标或按方向键逐点读取阶次谱。';
     makeTable('主要局部峰', ['机械阶次','峰值幅度'], result.peaks.length
       ? result.peaks.map(([order,amp]) => [fmt(order),valueWithUnit(amp,unitName)]) : [['—','没有非零局部峰']]);
+    const select=pointCursor(result.bins.length,i=>{
+      const [order,amp]=result.bins[i];
+      return {px:x(order),py:y(amp),text:fmt(order)+' 阶　峰值 '+valueWithUnit(amp,unitName)};
+    },peakIndices[0]??0,peakIndices);
+    if (result.peaks.length){
+      Array.from($('table').querySelectorAll('tbody tr')).forEach((tr,i)=>{
+        const td=tr.cells[0];
+        const jump=document.createElement('button');
+        jump.className='peak-jump';jump.type='button';
+        jump.textContent=td.textContent;
+        jump.setAttribute('aria-label','在图中查看 '+td.textContent+' 阶');
+        td.replaceChildren(jump);
+        tr.addEventListener('click',()=>select(peakIndices[i]));
+      });
+    }
   }
 
   function render(result, options, unitName) {
@@ -220,9 +384,9 @@
       metrics = [
         ['rise_time_s','10–90% 响应时间',result.rise,'s'],
         ['overshoot_pct','超调',result.overshoot,'%'],
-        ['settling_time_s','首次持续带内时间',result.settling,'s'],
-        ['hold_in_band_s','截至窗末的带内时长',result.hold,'s'],
-        ['final_error','窗末误差（给定 − 反馈）',result.tailError,unitName],
+        ['settling_time_s','调节时间',result.settling,'s'],
+        ['hold_in_band_s','连续带内时长',result.hold,'s'],
+        ['final_error','末端误差（给定 − 反馈）',result.tailError,unitName],
         ['iae','绝对误差积分',result.iae,errorUnit],
       ];
       drawStep(result, options, unitName);
@@ -293,7 +457,7 @@
         if (result.rise === null) note += ' 反馈未跨过 90% 目标。';
         if (result.hold === null) note += ' 记录末尾没有足够的连续带内样本。';
       }
-      if (tool === 'order') note += (result.direction > 0 ? '轴量为正向，' : '轴量为反向，')+'累计 '+fmt(result.span)+' 圈。';
+      if (tool === 'order') note += (result.direction > 0 ? '正向转动，' : '反向转动，')+'累计 '+fmt(result.span)+' 圈。';
       status(note);
     } catch (error) {
       status(error.message,true);

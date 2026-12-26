@@ -1,5 +1,38 @@
 'use strict';
 (() => {
+  // Keep each numeric reading together without changing the underlying text,
+  // formula markup, copy/paste contents or the site's searchable strings.
+  function groupReadings(body){
+    if (!body || !document.createTreeWalker) return;
+    const unit=/(?<![\w.])[+−-]?\d+(?:,\d{3})*(?:\.\d+)? (?:r\/min|rpm|rad\/s²?|[mk]?N·m|kg·m²|J\/K|K\/W|°C|[µμmnkM]?(?:V\/A|A\/[µμm]?s|V\/[µμm]?s|Wb|Hz|Sa\/s|[AVWJHFsΩmKC]))(?![a-zA-Z0-9])/g;
+    const reader=document.createTreeWalker(body,NodeFilter.SHOW_TEXT);
+    const rows=[];
+    while(reader.nextNode()){
+      const n=reader.currentNode, owner=n.parentElement;
+      if(!owner || !/\d /.test(n.data) || !owner.closest('p,h1,h2,h3,h4,li,summary,figcaption,td,dd,dt')) continue;
+      if(owner.closest('.lesson-symbol,.reading-unit,pre,code,script,style,svg,textarea,button,noscript,[contenteditable]'))continue;
+      const hits=Array.from(n.data.matchAll(unit));
+      if(hits.length)rows.push([n,hits]);
+    }
+    for(const [n,hits] of rows){
+      const fragment=document.createDocumentFragment();
+      let start=0;
+      for(const match of hits){
+        const value=document.createElement('bdi');
+        value.className='reading-unit';value.dir='ltr';value.textContent=match[0];
+        fragment.append(n.data.slice(start,match.index),value);
+        start=match.index+match[0].length;
+      }
+      fragment.append(n.data.slice(start));
+      n.replaceWith(fragment);
+    }
+  }
+  if (document.createTreeWalker) {
+    window.motorReadingUnits=groupReadings;
+    const prepare=()=>groupReadings(document.querySelector('main'));
+    if (document.readyState!=='complete') document.addEventListener('DOMContentLoaded',prepare,{once:true});
+    else prepare();
+  }
   const bar = document.querySelector('header[data-site]');
   if (!bar || window.self !== window.top || typeof HTMLDialogElement === 'undefined') return;
   const launch = bar.querySelector('.site-find');

@@ -98,9 +98,51 @@
       s += text(u,413,fmt(hold),mint,17,align,650);
     }
     if (!m.valid) s += text(x(25),398,'所选区间太短，无法放下完整的采集过程',gold,18,'middle',600);
-    s += '<g id="pwm-pointer" visibility="hidden">'+line(0,42,0,365,'#ffdfa3',2,'5 3')+
-      '<path d="M-6 42H6L0 50Z" fill="#ffdfa3"/></g>';
+    s += '<g id="pwm-pointer" visibility="hidden">'+line(0,42,0,365,'#ffdfa3',1.8,'5 3')+
+      '<path d="M-6 42H6L0 50Z" fill="#ffdfa3"/>';
+    for(const color of [ink,gold,mint,blue,mint]) s+='<circle data-pwm-dot r="5.2" fill="'+color+'" stroke="#113742" stroke-width="2"/>';
+    s+='</g>';
     svg.innerHTML = s;
+  }
+
+  // Expose the budget on one scale. The plotted hold time need not be the earliest legal one.
+  function zoom(m) {
+    const cell=m.samples[0], used=settle+acq+guard, extent=Math.max(used,m.span);
+    const from=204, to=1032, at=t=>from+(to-from)*t/extent;
+    const ok='#097464', off='#496b70', warn='#a94719';
+    const color=m.valid?ok:warn;
+    const wait='#708899', collect='#067767', tail='#b16a33';
+    const boundary=at(m.span), earliest=at(used);
+    let g=text(4,30,'连续 '+cell.code+' · '+fmt(m.span)+' µs',color,16,'start',640)
+       +text(4,67,'最短需求 · '+fmt(used)+' µs',off,16,'start',600);
+    g+=rect(from,to,15,18,'#f9fbf9',3)+rect(from,boundary,15,18,m.valid?'#9bd7c6':'#e7b687',2);
+    g+=rect(from,at(settle),52,17,wait,1)+rect(at(settle),at(settle+acq),52,17,collect,1)
+       +rect(at(settle+acq),earliest,52,17,tail,1);
+    if(m.valid){
+      const h=cell.hold-cell.l;
+      g+=rect(at(h-acq),at(h),15,18,collect)
+        +line(at(h),7,at(h),40,ok,2)
+        +`<circle cx="${at(h)}" cy="11" r="4.6" fill="${ok}"/>`;
+      if(m.margin>0){
+        g+=rect(earliest,to,52,17,'#d6e9e0')+line(earliest,42,earliest,75,ok,1.4,'3 3');
+      }
+    } else {
+      g+=rect(boundary,to,15,18,'#efcabb')+line(boundary,10,boundary,76,warn,1.8,'4 3');
+      for(let px=boundary+2;px<=to-6;px+=9)g+=line(px,32,px+5,16,'#bc663a',1);
+    }
+    const scale=(xx,col,str)=>rect(xx,xx+13,88,11,col,2)+text(xx+20,100,str,off,16);
+    g+=text(4,100,'从换向边沿计时',off,15)
+      +scale(from,wait,'等待建立 2.0 µs')+scale(420,collect,'采集 0.8 µs')+scale(602,tail,'尾端预留 0.5 µs')
+      +text(to,100,(m.valid?'余量 ':'缺少 ')+fmt(Math.abs(m.margin))+' µs',color,17,'end',650);
+    g+='<g id="pwm-slice" visibility="hidden">'+line(0,7,0,40,'#104144',2)+'</g>';
+    $('budget').innerHTML=g;
+    $('budget').setAttribute('aria-label','第一个 '+cell.code+' 区间长 '+fmt(m.span)+' 微秒。从换向边沿起，建立、采集和尾端预留至少共需 3.3 微秒。'+
+        (m.valid?'深绿色区段为实际采集时间。':'斜线区段表示缺少的时间。'));
+    m.readZoom=time=>{
+      const elapsed=wrap(time-cell.l);
+      $('slice').setAttribute('visibility',elapsed<=m.span?'visible':'hidden');
+      if(elapsed<=m.span) $('slice').setAttribute('transform','translate('+at(elapsed)+' 0)');
+    };
   }
 
   function describe(m) {
@@ -142,6 +184,14 @@
     mark.setAttribute('transform','translate('+x(cursor)+',0)');
     const cell=m.cells.find(cell=>cursor>=cell.l && cursor<cell.r);
     const code=cell.code, near=m.edges.some(edge=>Math.abs(edge-cursor)<.01);
+    const count=1-Math.abs(cursor-half)/half;
+    const levels=[103-49*count,cursor<half||cursor===period?133:158,...[225,268,311].map((v,i)=>v-25*Number(code[i]))];
+    mark.querySelectorAll('[data-pwm-dot]').forEach((dot,i)=>{
+      const edge=i===1?(cursor===0||cursor===half||cursor===period):(i>1&&near);
+      dot.setAttribute('visibility',edge?'hidden':'inherit');
+      dot.setAttribute('cy',levels[i]);
+    });
+    m.readZoom(cursor);
     let note;
     if (near) note='正处在开关边沿，避开此处采样。';
     else {
@@ -173,8 +223,12 @@
     $('play').textContent='暂停';
     $('play').setAttribute('aria-pressed','true');
     const start=performance.now(), from=cursor;
+    // Give the user a short look at each actual hold, even when it straddles the reset.
+    const marks=layout.samples.map(c=>c.hold).filter(t=>t!==null&&t>from&&t<period).sort((a,b)=>a-b);
     function tick(now) {
-      inspect(from+period*(now-start)/10000);
+      let t=from+period*(now-start)/10000;
+      for(const h of marks) if(t>h)t=Math.max(h,t-3);
+      inspect(t);
       if (cursor<period) timer=requestAnimationFrame(tick);
       else stop();
     }
@@ -185,6 +239,7 @@
     stop();
     layout=windows(Number($('duty').value)/100);
     renderChart(layout);
+    zoom(layout);
     describe(layout);
     $('readback').textContent=idle;
     probe.setAttribute('aria-valuenow','0');

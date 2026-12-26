@@ -67,8 +67,65 @@
   const doc=root.document;
   const get=(id)=>doc.getElementById('hh-'+id);
   if(!get('case')) return;
+  // One fixed-speed example. Each trace uses mechanical angle as the same independent variable.
+  function oneTurn(){
+    const host=get('one-turn');
+    if(!host || !host.querySelector) return;
+    const slider=get('turn'),toggle=get('turn-play'),probe=host.querySelector('[data-angle-probe]');
+    if(!slider || !toggle || !probe) return;
+    const traces=Array.from(host.querySelectorAll('[data-order-cycles]'),(group,j)=>({
+      multiple:Number(group.dataset.orderCycles), y:30+64*j,
+      marker:group.querySelector('circle'),read:group.querySelector('[data-periods]')
+    }));
+    let first=true,playing=false,frame=0,previous=0,angle=90;
+    function show(deg){
+      const x=81+322*deg/360;
+      probe.setAttribute('d','M'+x+' 6V184');
+      for(const row of traces){
+        const cycles=row.multiple*deg/360;
+        row.marker.setAttribute('cx',x);
+        row.marker.setAttribute('cy',row.y-19*Math.sin(tau*cycles));
+        row.read.textContent=cycles.toFixed(2)+' 周';
+      }
+      const elapsed=(20*deg/360).toFixed(2);
+      slider.value=deg;
+      slider.setAttribute('aria-valuetext',deg+' 度，经过 '+elapsed+' 毫秒');
+      get('turn-read').textContent=deg+'°　'+elapsed+' ms';
+    }
+    function play(on){
+      if(frame)root.cancelAnimationFrame(frame);
+      playing=on; previous=0; frame=0;
+      toggle.textContent=on?'暂停':angle===360?'重播一圈':angle===0?'慢放一圈':'继续';
+      toggle.setAttribute('aria-pressed',String(on));
+      if(on)frame=root.requestAnimationFrame(next);
+    }
+    function next(now){
+      frame=0;
+      if(!playing)return;
+      if(previous)angle=Math.min(360,angle+Math.min(80,now-previous)*.03);
+      previous=now;
+      show(Math.floor(angle));
+      if(angle>=360)play(false);
+      else frame=root.requestAnimationFrame(next);
+    }
+    slider.addEventListener('input',()=>{first=false;angle=+slider.value;play(false);show(angle);});
+    toggle.addEventListener('click',()=>{
+      if(!playing && (angle===360 || first)){angle=0;show(0);}
+      first=false;play(!playing);
+    });
+    doc.addEventListener('visibilitychange',()=>{if(doc.hidden&&playing)play(false);});
+    host.querySelector('.turn-control').hidden=false;
+    show(angle);
+  }
+  oneTurn();
+
   const html=(id,v)=>{get(id).innerHTML=v;};
-  const out=(id,v)=>{get(id).textContent=v;};
+  const out=(id,v)=>{
+    const el=get(id);
+    if(el.textContent===v)return;
+    el.textContent=v;
+    if(el.tagName==='P' && /\d /.test(v))root.motorReadingUnits?.(el);
+  };
   const nfmt=(v,d=2)=>(Number(v.toFixed(d))||0).toLocaleString('zh-CN',{maximumFractionDigits:d});
   const val=(id,fallback)=>{const e=get(id),v=e.value!==''?Number(e.value):fallback; return Math.min(Number(e.max),Math.max(Number(e.min),Number.isFinite(v)?v:fallback));};
   const numericInputs={'p':4,'slots':48,'fsw':10,'bus':300};
@@ -84,9 +141,10 @@
     out('rpm-label',nfmt(val('rpm',3000))+' rpm');
     out('fm',nfmt(o.fm)+' Hz'); out('fe',nfmt(o.fe)+' Hz');
     out('six',nfmt(o.six)+' Hz'); out('cog',o.cog+' 阶 · '+nfmt(o.cogHz)+' Hz');
-    out('order-caption',`p = ${p} 时，电气 6× = 机械 ${6*p}×。理想齿槽基阶为 LCM（${Math.round(val('slots',48))} 槽，${2*p} 极）＝ ${o.cog}。若两条谱线落在同一频率，单张谱图无法把它们分开。`);
-    if(o.lower>0) out('sideband', `开关边带示例：f_sw ± 2 f_e → ${nfmt(o.lower)} / ${nfmt(o.upper)} Hz（载频 ${nfmt(sw)} Hz）。是否实际出现取决于调制和测点。`);
-    else out('sideband', `载频 ${nfmt(sw)} Hz，f_sw − 2 f_e ≤ 0，此处不画正载频两侧的边带；低载频比不适用高频交互近似。`);
+    const coincide=o.cog===6*p;
+    out('order-caption',`每机械转，电气基波完成 ${p} 个周期，电气六次完成 ${6*p} 个周期。槽数 ${Math.round(val('slots',48))} 与极数 ${2*p} 的最小公倍数为 ${o.cog}，对应齿槽基阶 ${o.cog}。`+(coincide?`两项都在 ${nfmt(o.six)} Hz，单靠峰位无法区分。`:`两项相距 ${nfmt(Math.abs(o.cogHz-o.six))} Hz。`));
+    if(o.lower>0) out('sideband', `以 ${nfmt(sw)} Hz 为载频，向两侧各偏移两倍电气基频，得到 ${nfmt(o.lower)} Hz 和 ${nfmt(o.upper)} Hz。能否观察到这对边带，还要看调制方式和测点。`);
+    else out('sideband', `当前载频为 ${nfmt(sw)} Hz，减去两倍电气基频后已不大于零。此时不能用正频率上分列载频两侧的一对谱线来解释。`);
     const max=Math.max(o.cogHz,o.six), x=(f)=>148+f/max*470;
     const items=[['机械 1×',o.fm,'#076c73'],['电气 1×',o.fe,'#593e90'],['电气 6×',o.six,'#593e90'],['齿槽基阶',o.cogHz,'#984900']];
     html('orders-plot','<title id="hh-orders-svg-title">机械转频、电气基频和齿槽频率的线性位置对照</title>'+items.map(([name,f,c],i)=>{
@@ -103,12 +161,12 @@
     for(const el of doc.querySelectorAll('.hh-seq-control')) el.hidden=key!=='sequence';
     out('dead-label',t.toFixed(1)+' μs');
     const explanations={
-      dead:`极点误差幅值 K ≈ ${nfmt(k,3)} V，单相是近似符号方波，dq 重点看 6 / 12 阶，也别漏掉直流分量。滑块 f_sw 在上方频率换算区；当前 t_d/T_sw = ${nfmt(t*sw/1e4)}%；若占比不小，窄脉冲和调制约束会破坏该近似。`,
-      sequence:'独立开关 5 次负序（a 相 2 V 峰值）和 7 次正序（a 相 1.25 V 峰值）。在 dq 中都落于实数 6 阶；矢量旋转方向相反，因此两轴幅值不必相同。',
+      dead:`平均极点电压误差的幅值约为 ${nfmt(k,3)} V。相电流每次过零，误差就可能换向。切到 dq 坐标系可观察直流、六阶与十二阶。当前死区占开关周期的 ${nfmt(t*sw/1e4)}%。窄脉冲被抑制时，方波近似会失准。`,
+      sequence:'分别选取负序五次（a 相峰值 2 V）和正序七次（a 相峰值 1.25 V）。两者在旋转坐标系中方向相反，单独观察 d 轴或 q 轴时都能看到六阶。',
       'sequence-compare':`合成电压，5 次负序 ${swapped?'1.25':'2.00'} V，7 次正序 ${swapped?'2.00':'1.25'} V。a 相余弦初相为零；d 轴波形不变、q 轴反号。`,
-      offset:'在 abc 上叠加固定读数偏置 (+0.25, −0.08, −0.17 A)。固定 αβ 向量经过 Park 变换变成 dq 1 倍频；不是电机自己多出一条转矩谱线。',
+      offset:'在三相读数上分别叠加 +0.25 A、−0.08 A 和 −0.17 A 的偏置。偏置在静止坐标系中合成固定矢量，换到旋转坐标系后，每个电周期波动一次。',
       negative:'模拟 0.35 A 峰值的基波负序增量。静止参考系是电气 1×，同步 dq 看到 −2×，实数幅值谱显示 2×。这里只画负序增量，不加基波正序。',
-      third:'模拟三相共同叠加的 1 V 峰值三次极点电压。相对同一基准能在 a 相看到它；a−b 以及 αβ / dq 消掉同相项。不是说所有接线下三次电流都不存在。',
+      third:'三路极点电压同时叠加峰值为 1 V 的三次分量。相对同一个参考点可测到它，a、b 两相相减时则恰好抵消。',
       'third-balanced':'三相基波 10 V；各加同相三次 2 V（峰值）。在线电压里三次抵消，三相平均里保留。',
       'third-mixed':'仅将 B 路三次降到 1.5 V。a−b 的三次为 0.5 V，三相平均的三次为 1.833 V；这个第三阶不是纯零序。',
       'gain-ideal':'合成采样：三路真实输入均为 10 A 峰值的平衡正弦，测量增益为 1。a 相的半周配对和为零。',

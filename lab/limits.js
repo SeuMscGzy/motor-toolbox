@@ -72,7 +72,7 @@ function renderSpm(){
  '<circle cx="'+cx+'" cy="'+cy+'" r="'+radius+'" fill="none" stroke="#8abffc" stroke-width="2"/><circle cx="'+vCx+'" cy="'+cy+'" r="'+vR+'" fill="none" stroke="#ffd374" stroke-width="2"/>'+
  '<path d="M'+from+' '+y(spm.request)+'H'+to+'" stroke="#e6bacd" stroke-dasharray="5 4"/>'+
  dot(0,spm.request,'none','stroke="#ffb9d4" stroke-width="2"',8)+dot(r.id,r.iq,'#a8e8b6','stroke="#1a6141" stroke-width="1.3"')+'</g>'+
- '<text x="46" y="19" text-anchor="end">i_q / A</text><text x="403" y="275" text-anchor="end">i_d / A</text><text x="401" y="'+(y(spm.request)-7)+'" text-anchor="end">请求 8 A</text>';
+ '<text x="46" y="19" text-anchor="end">i_q / A</text><text x="224" y="296" text-anchor="middle">i_d / A</text><text x="401" y="'+(y(spm.request)-7)+'" text-anchor="end">请求 8 A</text>';
  el.setAttribute('aria-label','表贴式电机，'+rpm+' rpm，实心工作点 '+r.id.toFixed(2)+' A / '+r.iq.toFixed(2)+' A');
  $('spm-rpm-out').textContent=rpm+' rpm';
  $('spm-point').textContent=['无需弱磁','弱磁且保住 8 A','必须降低 q 轴给定'][r.stage]+' · 实心点 ('+r.id.toFixed(2)+', '+r.iq.toFixed(2)+') A，转矩 '+r.torque.toFixed(2)+' N·m';

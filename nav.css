@@ -236,3 +236,17 @@ body .ask-selection{position:fixed;z-index:78;border:none;padding:9px 16px;font-
 @media (prefers-reduced-motion:reduce){
  body>header.site-shell[data-site] .wrap.nav a::after{transition:none}
 }
+
+/* Hash links in long technical pages must land before the first interaction. */
+html:has(.site-shell){scroll-behavior:auto}
+body:has(.site-shell) :is(input,select,button,textarea){font-family:inherit}
+body:has(.site-shell) {--mt-copper:#a44e1a;--mt-accent:#006c5d}
+.site-shell{border-bottom-color:#d6e3de}
+:where(.lesson-layout,.manual-layout,.section-home,.ask-page) :where(a,button,summary){text-underline-offset:.22em}
+@media (prefers-reduced-motion:reduce) {
+  html:has(.site-shell) *{scroll-behavior:auto!important}
+}
+
+/* Shared by the standalone experiments and the generated reading pages. */
+main bdi.reading-unit, main .lesson-symbol { white-space:nowrap; }
+main bdi.reading-unit { font:inherit; color:inherit; }

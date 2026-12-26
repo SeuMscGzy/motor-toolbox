@@ -170,14 +170,28 @@
     }
     map.style.setProperty('--speed-pos', ((rpm / 6000 + 1) * 50) + '%');
     speed.setAttribute('aria-valuetext', signed(rpm,0) + ' 转每分钟');
-    set('route-speed', signed(rpm,0) + ' rpm');
+    set('route-speed', signed(rpm,0) + ' r/min');
     set('route-delta', signed(delta,2) + '°');
     set('route-id', signed(id,3) + ' A');
     set('route-iq', (10 * Math.cos(rad)).toFixed(3) + ' A');
     const direction = rpm > 0 ? '落后' : '超前';
+    const foot = document.getElementById('route-foot');
+    if (foot) {
+      // Fixed q vector of length 103. Project onto d' = (cos δ, −sin δ) in SVG coordinates.
+      const x=114 + 103*Math.sin(rad)*Math.cos(rad);
+      const y=139 - 103*Math.sin(rad)**2;
+      document.getElementById('route-old-axes').setAttribute('transform','rotate('+(-delta)+' 114 139)');
+      document.getElementById('route-drop').setAttribute('d','M114 36L'+x+' '+y);
+      document.getElementById('route-d-projection').setAttribute('d','M114 139L'+x+' '+y);
+      foot.setAttribute('cx',x);
+      foot.setAttribute('cy',y);
+      const orientation = rpm===0 ? '两套坐标轴重合' : '旧 d 轴向'+(rpm>0?'下':'上')+'偏了 '+Math.abs(delta).toFixed(2)+'°';
+      set('route-axis-label',orientation);
+      set('route-axis-desc',orientation+'。10 A 的电流沿实际 q 轴，在旧 d 轴上的投影为 '+signed(id,3)+' A。');
+    }
     set('route-explain', rpm === 0
-      ? '转子静止时，两次采样之间的电角度不变，直轴电流为零，交轴电流仍为 10 A。'
-      : '沿电角度正方向看，旧角度比实际位置' + direction + ' ' + Math.abs(delta).toFixed(2) + '°。将电流投影到计算轴，得到 10 × sin(' + signed(delta,2) + '°) ≈ '+signed(id,3)+' A。');
+      ? '转子静止时，两次采样之间的电角度不变。电流仍与 d 轴垂直，因此直轴读数回到 0 A，交轴读数为 10 A。'
+      : '转子在 50 µs 内转过 '+(Math.abs(delta)/4).toFixed(2)+'° 机械角。电机有四对极，旧坐标系沿电角度正方向比实际坐标系'+direction+' '+Math.abs(delta).toFixed(2)+'°。直轴读数为 10 × sin(' + signed(delta,2) + '°) ≈ '+signed(id,3)+' A。');
   }
   speed.closest('.route-speed').hidden = false;
   speed.addEventListener('input', compare);

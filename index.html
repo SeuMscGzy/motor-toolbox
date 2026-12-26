@@ -21,7 +21,7 @@
 <div class="cover-copy">
 <div class="cover-kicker">电机工程手册</div>
 <h1>电机驱动与控制</h1>
-<p>从绕组中的电流到轴上的转矩，读懂电机如何运行。</p>
+<p>从绕组中的电流到轴上的转矩，理解电机的运行与控制。</p>
 <form class="ask-quick" action="./assistant.html" method="get">
 <label for="home-ask" class="visually-hidden">提问或查找专题</label>
 <div class="query">
@@ -29,23 +29,128 @@
 <input id="home-ask" name="q" type="search" required maxlength="500" autocomplete="off" placeholder="输入电机问题或专题名称">
 <button type="submit">问小箱 <span aria-hidden="true">↗</span></button></div>
 </form>
-<div class="suggestions"><span>试试</span><button type="button">死区里电流怎么走？</button><button type="button">为什么高速掉转矩？</button></div>
+<div class="suggestions"><span>试试</span><button type="button">死区里电流怎么走？</button><button type="button">转速升高后，转矩为什么下降？</button></div>
 <a id="resume" hidden></a></div>
-<img class="motor-plate" src="./machine-plate.svg" width="550" height="390" alt="永磁同步电机横截面，标出槽中绕组、气隙、内嵌永磁体与转轴">
+<figure class="cover-machine">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-18 0 586 390" role="img" class="motor-plate" aria-labelledby="ipm-title ipm-desc">
+<title id="ipm-title">内置式永磁同步电机剖面</title>
+<desc id="ipm-desc">定子有 24 个槽，转子有四对磁极。转轴每转 90°，定子上同一点就经历一个完整的磁场周期。图中角度从初始位置开始计量。</desc>
+<defs>
+  <pattern id="grid" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M0 18V0H18" stroke="#8fd2c7" stroke-opacity=".23" fill="none" stroke-width=".75"/></pattern>
+  <radialGradient id="hub"><stop stop-color="#fcfcf4"/><stop offset=".64" stop-color="#c1d9d6"/><stop offset=".81" stop-color="#e7f3ea"/><stop offset="1" stop-color="#83aea9"/></radialGradient>
+  <linearGradient id="lip" x2=".8" y2=".75"><stop stop-color="#fff9de"/><stop offset=".32" stop-color="#a7cbc6"/><stop offset=".62" stop-color="#598588"/><stop offset="1" stop-color="#e5f6ec"/></linearGradient>
+  <radialGradient id="paper"><stop offset="0" stop-color="white"/><stop offset=".68" stop-color="white" stop-opacity=".9"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
+  <mask id="fade"><ellipse cx="285" cy="197" rx="280" ry="213" fill="url(#paper)"/></mask>
+  <linearGradient id="shell" x2=".86" y2="1"><stop stop-color="#d5e6df"/><stop offset=".6" stop-color="#a3beb6"/><stop offset="1" stop-color="#7eaba3"/></linearGradient>
+  <linearGradient id="rotor" x2="1" y2=".8"><stop stop-color="#b2dbd0"/><stop offset=".5" stop-color="#e3f1eb"/><stop offset="1" stop-color="#81bbac"/></linearGradient>
+  <linearGradient id="copper" x2=".6" y2=".8"><stop stop-color="#fdc58d"/><stop offset="1" stop-color="#cc7438"/></linearGradient>
+  <pattern id="metal" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path d="M0 0V4" stroke="#789d98" stroke-width=".7"/></pattern>
+  <g id="slot">
+    <path d="M-6-100v-4l-3-4-2-27q0-4 4-4H7q4 0 4 4l-2 27-3 4v4" stroke="#274f52" fill="#f1f3e8" stroke-width="1.3"/>
+    <path d="M-6-110-8-134q0-2 2-2H6q2 0 2 2l-2 24Z" fill="url(#copper)" stroke="#8e502c"/>
+    <path d="M-7-130H7M-7-124H7M-6-118H6M0-136v26" stroke="#9a502c" stroke-width="1"/>
+    <path d="M-4-133h1m6 0h1m-8 6h1m6 0h1m-8 6h1m6 0h1m-8 6h1m6 0h1" stroke-linecap="round" stroke="#ffe1ae" stroke-width="2.8"/>
+    <path d="M-4-105H4" stroke="#48716c" stroke-width="2"/>
+  </g>
+  <g id="sector"><use href="#slot"/><use href="#slot" transform="rotate(15)"/><use href="#slot" transform="rotate(30)"/></g>
+  <g id="pole">
+    <path d="M-32-85-5-69 0-68 5-69 32-85 25-87 0-75-25-87Z" fill="#fffdf5" stroke="#24494a" stroke-width="1.3"/>
+    <path d="M-30-84-5-71-9-64-34-77Z M30-84 5-71 9-64 34-77Z" stroke="#183f46" stroke-width="1.5"/>
+    <path d="M-28-82-7-71M28-82 7-71" stroke="#ecffff" stroke-width="1" opacity=".75"/>
+    <circle cy="-49" r="9" fill="#f8faf6" stroke="#477470" stroke-width="1.6"/>
+    <path d="M-6-95h12" stroke="#295453" stroke-width="1"/>
+  </g>
+  <g id="pair"><use href="#pole" fill="#007966"/><use href="#pole" fill="#ec9655" transform="rotate(45)"/></g>
+  <g id="quadrant"><use href="#sector"/><use href="#sector" transform="rotate(45)"/>
+    <circle cx="106" cy="-106" r="4.2" stroke="#466e6b" stroke-width="1.4" fill="#e4eeeb"/>
+  </g>
+  <g id="ipm-poles">
+    <use href="#pair"/><use href="#pair" transform="rotate(90)"/><use href="#pair" transform="rotate(180)"/><use href="#pair" transform="rotate(270)"/>
+  </g>
+  <g id="tick" stroke="#a1dbca" stroke-width="1.2"><path d="M0-171v-8M-15-171v-3M15-171v-3"/></g>
+  <g id="ticks"><use href="#tick"/><use href="#tick" transform="rotate(15)"/><use href="#tick" transform="rotate(30)"/><use href="#tick" transform="rotate(45)"/><use href="#tick" transform="rotate(60)"/><use href="#tick" transform="rotate(75)"/></g>
+</defs>
+<rect width="550" height="390" fill="url(#grid)" mask="url(#fade)"/>
+<g transform="translate(277 195)">
+  <g stroke="#88c7be" stroke-width=".85" fill="none"><circle r="171"/><circle r="184" stroke-dasharray="1 4"/><path d="M-216 0H216M0-192V192" stroke-dasharray="10 4 2 4"/></g>
+  <use href="#ticks"/><use href="#ticks" transform="rotate(90)"/><use href="#ticks" transform="rotate(180)"/><use href="#ticks" transform="rotate(270)"/>
+  <circle r="161" fill="url(#shell)" stroke="url(#lip)" stroke-width="5"/>
+  <circle r="157" fill="none" stroke="#355d5b" stroke-width="2"/>
+  <circle r="154" fill="url(#metal)" stroke="#466864" stroke-width=".85"/>
+  <circle r="144" fill="#d6e4de" stroke="#749892"/>
+  <circle r="144" fill="url(#metal)" fill-opacity=".72"/>
+  <circle r="101" fill="#fbfbf7" stroke="#1a4445" stroke-width="2"/>
+  <use href="#quadrant"/><use href="#quadrant" transform="rotate(90)"/><use href="#quadrant" transform="rotate(180)"/><use href="#quadrant" transform="rotate(270)"/>
+  <g id="ipm-rotor">
+  <circle r="96" fill="url(#rotor)" stroke="#143f41" stroke-width="2"/>
+  <circle r="94" fill="url(#metal)" fill-opacity=".5"/>
+  <use href="#ipm-poles"/>
+  <circle r="34" fill="#d1e3dd" stroke="#2d5858" stroke-width="1.5"/>
+  <circle r="27" fill="url(#hub)" stroke="#244a50" stroke-width="2"/>
+  <path d="M-6-25.8v-5H6v5" fill="#fffef7" stroke="#244a50" stroke-width="2"/>
+  <path d="M-17 0H17M0-17V17" stroke="#7da29c"/>
+  <path d="M38 -4L45 0L38 4Z" fill="#d97632" stroke="#633315" stroke-width="1.1"/>
+  <g transform="translate(74 19)">
+    <circle r="7" fill="#fffdf7" stroke="#143f41" stroke-width="1.6"/>
+    <circle r="4.2" fill="#e67a26"/>
+  </g>
+  </g>
+  <g fill="none" stroke="#ffd19d">
+    <path d="M180 0A180 180 0 0 0 0 -180" stroke-width="1.25" opacity=".54"/>
+    <path id="ipm-angle" stroke-width="3" stroke-linecap="round" d="M180 0"/>
+  </g>
+  <circle id="ipm-marker" cx="180" cy="0" r="5" fill="#ffd19d" stroke="#0c373a" stroke-width="1.8"/>
+</g>
+<defs><path id="leaders" d="M186 106 126 46H22M351 214 416 54H518M290 204 430 331H520M185 232 110 322H28"/></defs>
+<g stroke-linejoin="round" fill="none"><use href="#leaders" stroke="#103b3d" stroke-width="3.8"/><use href="#leaders" stroke="#bee7d8" stroke-width="1.2"/></g>
+<g fill="#ffb579" stroke="#153c3f" stroke-width="1.6"><circle cx="186" cy="106" r="4.2"/><circle cx="290" cy="204" r="4.2"/><circle cx="185" cy="232" r="4.2"/></g>
+<g font-family="Microsoft YaHei,sans-serif" font-size="16" fill="#e1f4ed" font-weight="550"><text x="22" y="36">定子绕组</text><text x="518" y="44" text-anchor="end">永磁体</text><text x="520" y="320" text-anchor="end">转轴</text><text x="28" y="312">气隙</text></g>
+<g font-family="Microsoft YaHei,sans-serif" fill="#c8e5de" text-anchor="middle" font-size="16" font-weight="500" style="font-variant-numeric:tabular-nums">
+  <g transform="translate(33 185)">
+    <circle r="24" fill="#10393c" stroke="#85b8b3" stroke-width="1"/>
+    <path d="M0-20v-4M-20 0h-4M0 20v4M20 0h4" stroke="#b9d8d6" stroke-width="1.5"/>
+    <path id="ipm-m-arc" d="M24 0" fill="none" stroke="#ffcb94" stroke-width="3"/>
+    <path id="ipm-m-hand" d="M-4 0H17M13 -3L18 0L13 3" fill="none" stroke="#ffcb94" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text y="50">机械角</text>
+    <text id="ipm-m" y="77" fill="#ffce99" font-size="23" font-weight="650">0°</text>
+  </g>
+  <g transform="translate(521 185)">
+    <circle r="24" fill="#10393c" stroke="#85b8b3" stroke-width="1"/>
+    <path d="M0-20v-4M-20 0h-4M0 20v4M20 0h4" stroke="#b9d8d6" stroke-width="1.5"/>
+    <path id="ipm-e-arc" d="M24 0" fill="none" stroke="#87ead7" stroke-width="3"/>
+    <path id="ipm-e-hand" d="M-4 0H17M13 -3L18 0L13 3" fill="none" stroke="#87ead7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text y="50">电角度</text>
+    <text id="ipm-e" y="77" fill="#9befdc" font-size="23" font-weight="650">0°</text>
+  </g>
+</g>
+</svg>
+
+<figcaption>
+<span class="plate-static">四对极电机的转轴转过 90°，电角度就走完一周。</span>
+<div class="plate-controls" hidden>
+<button type="button" id="plate-play" aria-label="播放一个电周期" aria-controls="plate-angle">
+<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2 14 8 4 14Z"/></svg>
+</button>
+<label for="plate-angle">四对极转子</label>
+<input id="plate-angle" type="range" min="0" max="90" value="0" step="0.5" aria-label="转子转过的机械角">
+<span>90°</span>
+</div>
+</figcaption>
+</figure>
 </section>
 <nav aria-label="板块入口">
 <ol class="home-entries" id="development-path">
 <li><a href="./guide/learn.html">
 <svg viewBox="0 0 48 40" aria-hidden="true"><circle cx="22" cy="21" r="15"/><path d="M22 2v38M3 21h39" opacity=".5"/><path d="m22 21 12-12m-7 1 7-1-1 7" class="accent"/><path d="m22 21-8-6m8 6-4 9"/></svg>
-<span class="entry-meta">47 篇专题</span><h2>原理学习</h2><p>从磁场、逆变器到闭环控制，结合动画读懂公式和工况。</p><span class="entry-link">查看学习路线 <b>→</b></span>
+<span class="entry-meta">47 篇专题</span><h2>原理学习</h2><p>转子能跟上旋转磁场吗？<br>切换工况，观察磁场与转轴的相对运动。</p><span class="entry-link">查看学习路线 <b>→</b></span>
 </a></li>
 <li><a href="./guide/implement.html">
 <svg viewBox="0 0 48 40" aria-hidden="true"><rect x="9" y="6" width="30" height="28" rx="4"/><path d="M16 1v5m8-5v5m8-5v5M16 34v5m8-5v5m8-5v5M4 12h5m-5 8h5m-5 8h5m30-16h5m-5 8h5m-5 8h5"/><path class="accent" d="m20 15-5 5 5 5m8-10 5 5-5 5m-2-12-4 14"/></svg>
-<span class="entry-meta">19 组代码 · 25 份手册</span><h2>具体实施</h2><p>按算法查 C99 与 Python 源码，按器件型号查原厂手册。</p><span class="entry-link">查代码与手册 <b>→</b></span>
+<span class="entry-meta">19 组代码 · 25 份手册</span><h2>具体实施</h2><p>对照同一算法的 C99 和 Python 实现，<br>按器件型号查阅原厂手册。</p><span class="entry-link">查代码与手册 <b>→</b></span>
 </a></li>
 <li><a href="./guide/diagnose.html">
 <svg viewBox="0 0 48 40" aria-hidden="true"><path d="M5 4v31h39"/><path d="M6 21h38" stroke-dasharray="2 4" opacity=".5"/><path class="accent" d="M5 24h6l5-13 7 19 6-24 6 18h9"/></svg>
-<span class="entry-meta">5 个工作台 · 16 条答疑</span><h2>分析工具</h2><p>导入运行记录，分析波形、频谱和阶次，按故障现象查原因。</p><span class="entry-link">选择分析工具 <b>→</b></span>
+<span class="entry-meta">5 个工作台 · 16 条答疑</span><h2>分析工具</h2><p>导入运行记录，查看波形与频谱，<br>按故障现象查找原因和复测方法。</p><span class="entry-link">选择分析工具 <b>→</b></span>
 </a></li>
 </ol></nav>
 <a id="motor-cover" data-former-hash="#motor-cover" href="./rotating-field.html#motor-cover" hidden></a>

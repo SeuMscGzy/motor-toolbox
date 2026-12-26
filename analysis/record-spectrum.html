@@ -16,7 +16,7 @@
 <a class="ask-top" href="../assistant.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 3v-3a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2z"/><path d="M8 9h8m-8 4h5"/></svg>问百宝箱</a>
 </div></div></header>
 <main id="main" class="wrap">
-<header class="record-header"><h1 id="fft-title">傅里叶频谱（FFT）</h1><p>导入等时间隔的记录，选取稳态片段和信号列，读取频点及单边峰值幅度。</p></header>
+<header class="record-header"><h1 id="fft-title">傅里叶频谱（FFT）</h1><p>从等间隔采样的记录中选取一段稳态波形。点选谱峰，在时域图上对照这一频率的周期。</p></header>
 <section id="workbench" class="rs-console" aria-labelledby="bench-title">
 <h2 id="bench-title" class="csv-sr">记录、通道与分析窗</h2>
 <div class="rs-source-tools csv-source">
@@ -34,19 +34,19 @@
 <div class="rs-badges" id="rs-badges" aria-label="分析参数"></div>
 <div id="rs-result">
 <div class="rs-plots">
-<figure><figcaption>时域窗口 <small>横轴为相对窗首的秒数，原记录首末时刻见「起始样本」</small></figcaption><canvas id="rs-time" role="img" aria-label="所选通道的原始时间窗"></canvas></figure>
-<figure><figcaption>FFT 单边幅值谱 <small>金色游标标出所选频点，初次显示最高局部峰</small></figcaption><canvas id="rs-fft" role="img" aria-label="频率沿横轴增加，谱线高度表示原通道的峰值幅度。可使用图下的频点游标读取每一格。"></canvas></figure>
+<figure><figcaption>时域窗口 <small>阴影从窗首起标出所选频率的一个周期，最长显示到窗末</small></figcaption><canvas id="rs-time" role="img" aria-label="所选通道的原始时间窗"></canvas></figure>
+<figure><figcaption>FFT 单边幅值谱 <small>拖动金色游标，或用方向键逐点读取幅值</small></figcaption><canvas id="rs-fft" role="img" aria-label="频率沿横轴增加，谱线高度表示原通道的峰值幅度。可使用图下的频点游标读取每一格。"></canvas></figure>
 </div>
 <div class="spectrum-inspect"><div class="spectrum-bin"><label for="rs-bin">频点游标</label><input type="range" min="0" max="256" step="1" id="rs-bin" aria-describedby="rs-bin-read"><output id="rs-bin-read" for="rs-bin"></output></div><div class="rs-spectrum-tools"><label>频率范围 <select id="rs-view"><option value="half">0 → 奈奎斯特频率</option><option value="quarter">0 → fₛ/8（低频段）</option></select></label></div></div>
-<div class="rs-peaks"><div><h3>主要局部峰值</h3><p>按谱线高度列出至多五个局部峰，跳过直流及不超过时域峰值 10⁻⁹ 倍的极小谱线。若启用去均值，阈值也按去均值后的峰值计算。</p></div><div id="rs-peaks" aria-label="最强频谱峰值"></div></div>
+<div class="rs-peaks"><div><h3>主要局部峰值</h3><p>点击读数即可定位频点。按幅值列出至多五个局部峰，略去直流和幅度不超过时域峰值 10⁻⁹ 倍的谱线。勾选去均值时，阈值按去均值后的信号计算。</p></div><div id="rs-peaks" aria-label="最强频谱峰值"></div></div>
 </div>
 <div class="record-actions"><div><button type="button" id="rs-to-scope">回到波形台核对此窗 ↗</button><span>在波形台打开同一份原始记录，游标落在窗起点。已打开的配套工作台会继续使用。</span></div><button id="rs-export" type="button">导出完整频谱 CSV</button></div>
 <a id="alias-record" href="./spectrum-exercises.html#alias-record" data-former-hash="#alias-record" hidden></a><a id="order-drill" href="./spectrum-exercises.html#order-drill" data-former-hash="#order-drill" hidden></a>
 <noscript><p>需要启用 JavaScript 计算波形与频谱。</p></noscript>
 </section>
-<details class="workbench-links"><summary>输入格式与读数口径</summary>
+<details class="workbench-links"><summary>CSV 格式与计算方法</summary>
 <p>首列 <code>time_s</code>，其余为 1–8 列信号，可标注单位，如 <code>i_a[A]</code>。最多 2 MiB，64–20,000 点。选区内最大采样间隔偏差须在平均间隔的 1% 以内。</p>
-<p>频谱用原通道单位显示单边峰值幅度。离开频点的分量会向邻格泄漏，最高格可能低估实际幅值。导出包含全部频点，复算时保留原 CSV、通道、起始样本、点数、窗和去均值设置。</p>
-<p><a href="../guide/spectrum.html#steps">原理学习 · 频点、窗函数与幅值 →</a> · <a href="../guide/diagnose.html#qa-fft-alias-clock">频谱异常排查 →</a></p></details></main>
+<p>幅值谱以原通道的单位表示单边峰值。当信号频率落在两个频点之间时，能量会分布到相邻谱线，最高一条谱线的读数可能低于实际峰值。时域阴影只用来比较时长，起点不代表该分量的初相位。导出包含全部频点，复算时保留原 CSV、通道、起始样本、点数、窗和去均值设置。</p>
+<p><a href="../guide/spectrum.html#fft-resolution">原理学习 · 频点、窗函数与幅值 →</a> · <a href="../guide/diagnose.html#qa-fft-alias-clock">频谱异常排查 →</a></p></details></main>
 <footer class="rs-footer"><div class="wrap"><b>电机百宝箱 / 信号分析</b><span>文件仅由浏览器本机读取 · 教学分析，不替代工程验证</span></div></footer>
 </body></html>

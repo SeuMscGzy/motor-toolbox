@@ -42,7 +42,7 @@
     const voltage=Array.from({length:81},(_,i)=>`${i?'L':'M'}${X(i/2)} ${d(Yv(state(id,i/2).V))}`).join(' ');
     const step=([a,b])=>`M${X(0)} ${Yp(a)}H${X(20)}V${Yp(b)}H${X(duration)}`;
     const s=state(id,t);
-    return `<svg class="dc-link-plot" viewBox="0 0 574 300" aria-hidden="true" focusable="false">
+    return `<svg class="dc-link-plot" viewBox="0 0 578 319" aria-hidden="true" focusable="false">
       ${[0,10,20,30,40].map(k=>`<path class="dc-link-grid" d="M${X(k)} 36V267"/><text x="${X(k)}" y="285" text-anchor="middle">${k}</text>`).join('')}
       ${[48,55,60].map(k=>`<path class="${k===55?'dc-link-ref':'dc-link-grid'}" d="M60 ${Yv(k)}H540"/><text x="52" y="${Yv(k)+4}" text-anchor="end">${k}</text>`).join('')}
       ${[-40,0,60].map(k=>`<path class="dc-link-grid" d="M60 ${Yp(k)}H540"/><text x="52" y="${Yp(k)+4}" text-anchor="end">${k}</text>`).join('')}
@@ -50,7 +50,7 @@
       <path class="dc-link-voltage" d="${voltage}"/>
       <path class="dc-link-in" d="${step([60,0])}"/><path class="dc-link-out" d="${step(p)}"/><path class="dc-link-net" d="${step([60-p[0],-p[1]])}"/>
       <path class="dc-link-cursor" d="M${X(t)} 36V267"/><circle class="dc-link-dot" cx="${X(t)}" cy="${Yv(s.V)}" r="4"/>
-      <text x="563" y="285">ms</text></svg>`;
+      <text x="300" y="311" text-anchor="middle">时间 / ms</text></svg>`;
   }
   let serial=0;
   function mount(el){

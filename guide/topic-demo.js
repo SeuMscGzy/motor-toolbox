@@ -6,7 +6,7 @@
   const withUnit = (value,unit) => reading(value)+' '+(unit==='0/1' ? (value?'· 是':'· 否') : unit);
   const shownNumber = value => Number(reading(value).replaceAll(',',''));
   const parameter = new Intl.NumberFormat('zh-CN', {maximumFractionDigits: 2, useGrouping: false});
-  const fmt = value => parameter.format(value);
+  const fmt = value => parameter.format(Math.abs(value)<.005 ? 0 : value);
   const attr = (element, attrs) => Object.entries(attrs).forEach(([key,value]) => element.setAttribute(key,value));
 
   function parkPicture(q, degrees) {
@@ -35,9 +35,12 @@
       attr(q('[data-park-phase="'+'abc'[i]+'"]'),{cx:x,cy:y});
       sumX+=2*x/3;sumY+=2*y/3;
       chain.push(sumX+','+sumY);
+      attr(q('[data-park-segment="'+i+'"]'),{d:'M'+chain[i]+'L'+chain[i+1]});
+      attr(q('[data-park-wave="'+i+'"]'),{cx:148+rotor,cy:324-2.2*phases[i]});
       if(i<2) attr(q('[data-park-part="'+'ab'[i]+'"]'),{cx:sumX,cy:sumY});
     }
     attr(q('[data-park-sum]'),{points:chain.join(' ')});
+    attr(q('[data-park-cursor]'),{x1:148+rotor,x2:148+rotor});
     q('[data-park-stationary]').textContent = 'α '+amps(alpha)+'　β '+amps(beta)+' A';
     q('[data-park-input]').textContent = phaseText(phases);
     q('[data-park-return]').textContent = phaseText(restored);
@@ -46,6 +49,9 @@
     const reach = Math.sin(a)*123;
     const x = 220 + reach*Math.cos(a), y = 244 - reach*Math.sin(a);
     const qx = 220 - 123*Math.cos(a)*Math.sin(a), qy = 244 - 123*Math.cos(a)**2;
+    attr(q('[data-park-offset]'),{d:degrees===0 ? '' :
+      'M220 244H340A120 120 0 0 '+(degrees>0?0:1)+' '+(220+120*Math.cos(a))+' '+(244-120*Math.sin(a))+'Z'});
+    q('[data-park-error]').textContent='Δθ = '+(degrees>0?'+':'')+fmt(degrees).replace('-','−')+'°';
     attr(q('[data-park-axes]'), {transform:'rotate('+(-degrees)+' 220 244)'});
     attr(q('[data-park-tag]'), {y:219-99*Math.sin(a)});
     attr(q('[data-park-proj]'),{x2:x,y2:y,opacity:degrees===0?0:1});
@@ -66,6 +72,10 @@
     const ud=r*id-speed*lq*iq, uq=r*iq+speed*psi;
     const voltage=Math.hypot(ud,uq), current=Math.hypot(id,iq);
     const excess=voltage>umax || current>imax;
+    const loss=1.5*r*(id*id+iq*iq), baseLoss=1.5*r*iq*iq;
+    layer.querySelector('[data-fw-loss]').textContent='三相铜耗 '+loss.toFixed(1)+' W';
+    layer.querySelector('[data-fw-factor]').textContent='初值的 '+(loss/baseLoss).toFixed(2)+' 倍';
+    attr(layer.querySelector('[data-fw-added]'),{width:432*id*id/(iq*iq+45*45)});
     const point=layer.querySelector('[data-fw-point]'), stem=layer.querySelector('[data-fw-stem]');
     const color=excess?'#ffc986':'#9be3ab';
     const dx=point.dataset.fwScale*(id-point.dataset.fwBase);
@@ -111,6 +121,19 @@
     let edge=0, index=0;
     while(index<6 && time+1e-9>=edge+bands[index]*50)edge+=50*bands[index++];
     const code=states[index];
+    // Cumulative volt-seconds divided by T, not a partial-period mean.
+    // Only active vectors move the dot. It arrives at the target after V1's last dwell.
+    let x=135, y=121, remaining=time/50;
+    const trace=['M135 121'];
+    for(let j=0;j<bands.length && remaining>0;j++){
+      const dt=Math.min(bands[j],remaining);
+      if(states[j]==='100')x+=96*dt;
+      if(states[j]==='110'){x+=48*dt;y-=48*Math.sqrt(3)*dt;}
+      trace.push('L'+x+' '+y);
+      remaining-=dt;
+    }
+    attr(q('[data-svm-integral]'),{d:trace.join(' ')});
+    attr(q('[data-svm-dot]'),{cx:x,cy:y});
     const width=bands[index]*326;
     const tone=code==='100'?'#82ddeb':code==='110'?'#ffc986':'#d2a9f3';
     const instant=code==='100'?[231,121]:code==='110'?[183,121-48*Math.sqrt(3)]:[135,121];
@@ -175,6 +198,11 @@
     attr(q('[data-delay-arc]'),{d:lag===0?'':'M '+(x+radius)+' '+y+' A '+radius+' '+radius+' 0 0 0 '+arcX+' '+arcY});
     attr(q('[data-delay-wedge]'),{d:lag===0?'':'M '+x+' '+y+' H '+(x+radius)+' A '+radius+' '+radius+' 0 0 0 '+arcX+' '+arcY+' Z'});
     q('[data-delay-label]').textContent = '相差 '+fmt(lag)+'°';
+    const d=-10*Math.sin(angle(lag)), quad=10*Math.cos(angle(lag));
+    attr(q('[data-lag-d]'),{x2:234+12*d});
+    attr(q('[data-lag-q]'),{x2:234+12*quad});
+    q('[data-lag-direct]').textContent=fmt(d).replace('-','−')+' A';
+    q('[data-lag-quad]').textContent=fmt(quad)+' A';
     const px = 270+160*rpm/6000, py = 154-94*lag/7.2;
     attr(q('[data-delay-guide]'),{x1:px,x2:px,y1:py});
     attr(q('[data-delay-level]'),{x2:px,y1:py,y2:py});
@@ -189,6 +217,7 @@
     attr(q('[data-timing-compute]'),{x2:x});
     attr(q('[data-timing-margin]'),{x1:x,stroke:color});
     attr(q('[data-timing-remainder]'),{transform:'translate('+(93+32*margin)+' 0)',fill:color});
+    attr(q('[data-timing-span]'),{x2:93+32*margin,stroke:color});
     const verdict=q('[data-timing-verdict]');
     attr(verdict,{fill:color});
     verdict.textContent=(margin>0?'+':'')+fmt(margin)+' µs · '+status;
@@ -222,6 +251,8 @@
         attr(q('[data-spectrum-stem="'+k+'"]'),{y2:y,stroke:color});
         attr(q('[data-spectrum-dot="'+k+'"]'),{cy:y,fill:color});
       });
+      q('[data-spectrum-bin]').textContent='最高谱线 '+bins[peak]+' Hz · '+amplitude[peak].toFixed(3);
+      attr(q('[data-spectrum-drop]'),{d:'M'+x(frequency)+' 173V'+(257-42*amplitude[peak])+'H'+x(bins[peak])});
       const note = Number.isInteger(frequency)
         ? '输入与一个频点重合，校正后该格读数接近真实幅值 2。'
         : '输入幅值仍为 2。峰附近能量分散，最高格仍落在整数 Hz，读数低于真实幅值。';
@@ -233,6 +264,13 @@
     const x = 84+334*value/max;
     attr(card.querySelector('[data-track-cursor]'),{x1:x,x2:x});
     attr(card.querySelector('[data-track-pointer]'),{transform:'translate('+x+' 245)'});
+    // Axis-specific derivative in screen units, without estimating a slope from sampled dots.
+    const current=max===2, y=(current?128:245)-70*(current?values[0]/10:values[3]/.2);
+    const slope=current ? 2*Math.PI*.4*values[1] : values[2];
+    const gradient=-slope*70*max/(334*(current?10:.2));
+    const half=46/Math.hypot(1,gradient);
+    attr(card.querySelector('[data-slope]'),{d:'M'+(x-half)+' '+(y-gradient*half)+'L'+(x+half)+' '+(y+gradient*half)});
+    card.querySelector('[data-slope-value]').textContent=current?'斜率 '+slope.toFixed(2)+' A/ms':'斜率 '+slope.toFixed(3);
     const accumulated = card.querySelector('[data-track-area]');
     if (accumulated) attr(accumulated,{width:x-84});
     for (const dot of card.querySelectorAll('[data-track-dot]')) {
@@ -246,6 +284,7 @@
   function sampledTrace(hz,readNote) {
     return (card,q,data)=>{
       const line=q('[data-replay-line]'), dots=Array.from(card.querySelectorAll('[data-replay-dot]'));
+      const gaps=Array.from(card.querySelectorAll('[data-replay-gap]'));
       const start=+line.dataset.start, end=+line.dataset.end;
       const origin=Math.round(data.frames[0].position*hz);
       let lastIndex=-1;
@@ -257,6 +296,11 @@
           attr(line,{x1:cx,x2:cx});
           for(const dot of dots){
             attr(dot,{cx,cy:+dot.dataset.shift-dot.dataset.scale*row[+dot.dataset.replayDot]});
+          }
+          for(const gap of gaps){
+            const i=Number(gap.dataset.replayGap);
+            const {shift,scale}=dots[i].dataset;
+            attr(gap,{x1:cx,x2:cx,y1:Number(shift)-scale*row[i],y2:Number(shift)-scale*row[i+1]});
           }
           lastIndex=index;
         }
@@ -333,7 +377,8 @@
         q('[data-regen-gain]').textContent='进入电容 '+e.toFixed(3)+' J';
         q('[data-regen-rest]').textContent='轴上剩余 '+(1-e).toFixed(3)+' J';
         q('[data-regen-volts]').textContent=u.toFixed(3)+' V';
-        const note=e<.75?'转速仍高于初始值的一半，剩余动能超过四分之一。':'转速降到初始值的一半以下，剩余动能已不足四分之一。';
+        const note=e<.75?'转速仍高于初始值的一半，剩余动能超过四分之一。':
+          e===.75?'转速正好减半，轴上动能只剩四分之一。':'转速降到初始值的一半以下，剩余动能已不足四分之一。';
         return {values:[speed,e,Number(u.toFixed(3))],note};
       }
     },
@@ -354,6 +399,14 @@
             attr(arrow,{transform:'translate('+u+' '+v+') rotate(-30)',visibility:reach>=12?'visible':'hidden'});
             attr(dot,{cx:u,cy:v,visibility:reach>=12?'hidden':'visible'});
           }
+          // Rotate to the true EMF direction. Both sides share a scale so the angle is exact.
+          const scale=76/Math.hypot(emf,.01);
+          const dx=emf*scale,dy=-.01*scale;
+          attr(q('[data-emf-parallel]'),{x2:293+dx});
+          attr(q('[data-emf-normal]'),{x1:293+dx,x2:293+dx,y2:343+dy});
+          attr(q('[data-emf-result]'),{x2:293+dx,y2:343+dy,opacity:emf?1:0});
+          attr(q('[data-emf-wedge]'),{d:emf?'M293 343h55A55 55 0 0 0 '+(293+dx*55/76)+' '+(343+dy*55/76)+'Z':''});
+          q('[data-emf-angle]').textContent=emf?'方向偏差 '+(Math.atan2(.01,emf)*180/Math.PI).toFixed(2)+'°':'零幅值，方向未定义';
           const status=q('[data-emf-valid]');
           status.textContent=valid?'幅值门槛通过':'幅值不足';
           attr(status,{fill:valid?'#9be3ab':'#ffda9f'});
@@ -364,6 +417,7 @@
       }
     },
     'fixed-point': {
+      pauses:[[-20,920],[15,720],[19.99,620],[20,1140]],
       min:-22,max:22,step:.01,start:-22,title:amps=>'输入 '+fmt(amps)+' A',
       draw:(_,q) => amps => {
         const scaled=amps*32768/20;
@@ -375,12 +429,18 @@
           q('[data-q15-code="'+j+'"]').textContent=String(code);
           attr(q('[data-q15-dot="'+j+'"]'),{cx:240+7.9*values[j]});
         });
+        const coord=value=>(240+7.9*value).toFixed(3);
+        const rawX=coord(amps), satX=coord(values[1]), wrapX=coord(values[2]);
+        attr(q('[data-q15-sat]'),{d:'M'+rawX+' 61L'+satX+' 119'});
+        attr(q('[data-q15-wrap]'),{d:wide===saturated ? 'M'+satX+' 131V189':
+          'M'+rawX+' 61V164H'+wrapX+'V189'});
         const note=wide===saturated ? '宽码仍在有符号 16 位范围内，两种结果重合。'
           : '宽码已经超出有符号 16 位范围。饱和运算停在最近的端码，直接截位则从另一端绕回。';
         return {values,note};
       }
     },
     mpc: {
+      pauses:[[.1,600],[.184,1080],[.5,570]],
       min:.01,max:1,step:.001,start:.01,title:rho=>'输入权重 ρ = '+rho.toFixed(3),
       draw:(_,q) => rho => {
         const cost=u=>10*(.04*u-.5)**2+rho*u*u;
@@ -392,6 +452,8 @@
         });
         attr(q('[data-mpc-cost]'),{points:curve.join(' ')});
         attr(q('[data-mpc-choice]'),{cx:x(u),cy:y(cost(u))});
+        attr(q('[data-mpc-floor]'),{x1:x(u),x2:x(u),y2:y(cost(u))});
+        q('[data-mpc-desired]').textContent='无限幅时 u = '+unconstrained.toFixed(3);
         const operatingX=73+344*(rho-.01)/.99;
         attr(q('[data-mpc-operating]'),{cx:operatingX,cy:281-66*u});
         attr(q('[data-mpc-guide]'),{x1:operatingX,x2:operatingX});
@@ -402,6 +464,7 @@
       }
     },
     'hw-dc-link': {
+      pauses:[[.721,1400]],
       min:0,max:1.296,step:.001,start:0,title:energy=>'净回馈 '+energy.toFixed(3)+' J',
       draw:(_,q) => energy => {
         const voltage=Math.sqrt(48*48+2*energy/.002);
@@ -409,6 +472,10 @@
         attr(q('[data-cap-cursor]'),{x1:x,x2:x});
         attr(q('[data-cap-voltage]'),{cx:x,cy:170-9*(voltage-48)});
         attr(q('[data-cap-returned]'),{width:98*energy});
+        attr(q('[data-cap-excess]'),{width:98*Math.max(0,energy-.721)});
+        const balance=q('[data-cap-reserve]');
+        balance.textContent=(energy>.721?'超出 ':'剩余 ')+Math.abs(.721-energy).toFixed(3)+' J';
+        attr(balance,{fill:energy>.721?'#ffafa0':'#82ddeb'});
         const note=Math.abs(margin)<1e-8 ? '净回馈量恰为 0.721 J，末压正好 55 V，电压余量为 0 V。'
           : margin>0 ? '新回馈的能量叠在初始储能上。青色条还没碰到紫线，金点也仍在 55 V 之下。'
           : '储能已经越过 55 V 所对应的界线。在相同电容上，末压随总储能的平方根上升。';
@@ -416,6 +483,7 @@
       }
     },
     'current-sensing': {
+      pauses:[[2048,730],[2053,850],[2058,1120]],
       min:1858,max:2258,step:1,start:1858,title:code=>'原码 '+code,
       draw:(_,q) => code => {
         const amperesPerCode=3.3/4096/.02;
@@ -432,12 +500,15 @@
           q('[data-reconstructed-value="'+phase+'"]').textContent=amps(a);
         });
         q('[data-reconstructed-dq]').textContent='d '+amps(corrected)+'　q '+amps((corrected+2*ib)/Math.sqrt(3));
+        q('[data-adc-zero]').textContent=code===2058?'实际零点':code===2048?'旧零点':
+          code>2048&&code<2058?'两者异号':code<2048?'两者均负':'两者均正';
         const note=code>=2048 && code<2058 ? '原码还没有到真实零点，金色读数却已到零或转为正值。两条线的过零位置相差 10 码。'
           : '原码每走一步，A 相变化约 0.0403 A。C 相取自固定的第二个样本，B 相须向相反方向变化，三相之和才仍为零。';
         return {values:[corrected,biased,corrected],note};
       }
     },
     thermal: {
+      pauses:[[199,670],[200,1210],[300,650]],
       min:0,max:400,step:1,start:0,title:t=>'经过 '+t+' s',
       draw:(_,q) => t => {
         const heating=t<200;
@@ -449,6 +520,10 @@
         attr(q('[data-heat-sink]'),{cx:x,cy:86-1.65*outgoing});
         attr(q('[data-heat-temp]'),{cx:x,cy:243-4.32*rise});
         q('[data-heat-flow]').textContent='散热 '+fmt(outgoing)+' W';
+        const speed=(loss-outgoing)/100;
+        attr(q('[data-heat-balance]'),{x1:x,x2:x,y1:86-1.65*loss,y2:86-1.65*outgoing,stroke:heating?'#ffc986':'#82ddeb'});
+        q('[data-heat-slope]').textContent='斜率 '+(speed>0?'+':'')+speed.toFixed(3).replace('-','−')+' K/s';
+        attr(q('[data-heat-slope]'),{fill:heating?'#ffc986':'#82ddeb'});
         const note=heating ? '金点高于青点，多出的热量留在节点内。温度升得越高，向环境散出的功率就越大。'
           : '金点已经降到零，青点仍高于零。节点正在放出先前存下的热量，散热功率也随温差缩小。';
         return {values:[t,loss,Number((25+rise).toFixed(2))],note};
@@ -475,6 +550,7 @@
       }
     },
     'angle-delay': {
+      pauses:[[1000,660],[3000,820]],
       min:0,max:6000,step:50,start:0,title:v=>fmt(v)+' rpm',
       draw:(_,q) => v => {
         const lag=360*4*(v/60)*50e-6;
@@ -483,6 +559,7 @@
       }
     },
     timing: {
+      pauses:[[45,540],[48,1020],[50,1140],[50.1,740]],
       min:40,max:51,step:.1,start:40,title:v=>'写入完成 t = '+fmt(v)+' μs',
       draw:(_,q) => v => {
         const margin=50-v;
@@ -495,6 +572,7 @@
       }
     },
     spectrum: {
+      pauses:[[27.5,1480]],
       min:27,max:28,step:.01,start:27,title:v=>'输入 '+fmt(v)+' Hz',
       draw:(_,q) => spectrumModel(q)
     },
@@ -511,6 +589,7 @@
       }
     },
     experiment: {
+      pauses:[[.2,810],[.4,610]],
       min:0,max:1,step:.01,start:0,title:v=>'阶跃后 '+fmt(v)+' s',
       draw:card => v => {
         const error=Math.exp(-v/.2);
@@ -531,6 +610,9 @@
     const samples=[0,120,240].map((axis,i)=>{
       const current=Math.cos(angle(electricalAngle-axis));
       const x2=x+39*current*Math.cos(angle(axis)), y2=y-39*current*Math.sin(angle(axis));
+      for(const sign of [-1,1]){
+        attr(q('[data-field-pole="'+i+'-'+sign+'"]'),{opacity:.12+.88*Math.max(0,current*sign)});
+      }
       attr(q('[data-field-part="'+i+'"]'),{x1:x,y1:y,x2,y2});
       attr(q('[data-field-end="'+i+'"]'),{cx:x2,cy:y2});
       x=x2;y=y2;
@@ -549,6 +631,8 @@
     attr(q('[data-slip-shaft]'),{transform:'rotate('+(-shaftAngle)+' 237 99)'});
     const wedge=fieldAngle>shaftAngle ? 'M237 99L'+tip(shaftAngle)+'A62 62 0 0 0 '+tip(fieldAngle)+'Z' : '';
     attr(q('[data-slip-sector]'),{d:wedge});
+    attr(q('[data-slip-advance]'),{d:wedge ? 'M'+tip(shaftAngle)+'A62 62 0 0 0 '+tip(fieldAngle) : ''});
+    attr(q('[data-slip-hub]'),{transform:'rotate('+(-shaftAngle)+' 237 99)'});
     attr(q('[data-slip-field-turns]'),{width:248*fieldTurns/6.25});
     attr(q('[data-slip-shaft-turns]'),{width:248*shaftTurns/6.25});
     q('[data-slip-field-count]').textContent=reading(fieldTurns)+' 圈';
@@ -578,6 +662,7 @@
     const scenes = Array.from(card.querySelectorAll('[data-scene-step]'));
     const model = live[card.dataset.lesson];
     const calculate = model?.draw(card,q,data);
+    const motion = window.createLessonMotion?.(card,data);
     const jumpButtons = new Map(Array.from(card.querySelectorAll('[data-demo-jump]'),
       button => [Number(button.dataset.demoJump),button]));
     let activeJump=null;
@@ -712,6 +797,7 @@
       if (!model) {
         if (bridge) {
           bridge.select(frame);
+          // Selecting a named case shows its explanation. Moving the probe then reads the instant.
           note.textContent=observation;
         }
         if (rotorLesson) {
@@ -728,6 +814,7 @@
           scene.setAttribute('aria-hidden',String(j!==position));
         });
       }
+      motion?.enter(position,frame);
       renderReadouts(frame.values);
       explain(frame);
     }
@@ -735,7 +822,7 @@
     function stop(keepStage=false) {
       if (timer!==null) {clearInterval(timer);timer=null;}
       if (autoFrame!==null) {cancelAnimationFrame(autoFrame);autoFrame=null;}
-      if(keepStage!==true)resumeStage=null;
+      if(keepStage!==true){resumeStage=null;motion?.paint(1);}
       play.textContent='播放';
       play.setAttribute('aria-pressed','false');
     }
@@ -807,7 +894,9 @@
         show(model.start);
         movingToMinimum=model.start>model.min;
       }
-      const startedAt=performance.now(), from=position;
+      let startedAt=performance.now();
+      const from=position;
+      const illustratePark=card.dataset.lesson==='foc' && movingToMinimum && from===0 && Number(rotor.value)===0;
       const fullRange=model.max-model.min;
       if (model.pauses) {
         // Keep the two sides of a sampled event legible even on a slow display.
@@ -822,14 +911,30 @@
       const distanceToTurn=movingToMinimum ? from-model.min : 0;
       const duration=5200;
       function draw(time) {
-        const distance=(time-startedAt)*fullRange/duration;
+        const elapsed=Math.max(0,time-startedAt);
+        let distance=elapsed*fullRange/duration;
+        if(illustratePark){
+          // Move the physical rotor first. Then hold it while changing the estimated angle.
+          const startOffset=820, halfLeg=duration/4;
+          const actual=Math.min(30,Math.round(30*elapsed/680));
+          if(Number(rotor.value)!==actual){rotor.value=actual;show(0);}
+          if(elapsed<startOffset){
+            note.textContent='三相读数随转子位置变化。真实坐标轴跟着转子一起转，电流始终沿 q 轴，交轴分量仍为 10 A。';
+          }
+          if(elapsed<halfLeg){
+            distance=.5*distanceToTurn*Math.max(0,elapsed-startOffset)/(halfLeg-startOffset);
+          }
+        }
         movingToMinimum=distance<distanceToTurn;
         const raw=movingToMinimum ? from-distance : from-distanceToTurn+(distance-distanceToTurn);
         const rounded=model.min+Math.round((raw-model.min)/model.step)*model.step;
         const next=Number(Math.min(model.max,rounded).toFixed(6));
         if (next!==position) show(next);
         if (position===model.max) stop();
-        else autoFrame=requestAnimationFrame(draw);
+        else {
+          resumeStage=()=>{startedAt=performance.now()-elapsed;autoFrame=requestAnimationFrame(draw);};
+          autoFrame=requestAnimationFrame(draw);
+        }
       }
       autoFrame=requestAnimationFrame(draw);
     }
@@ -845,6 +950,19 @@
         else autoFrame=requestAnimationFrame(draw);
       }
       draw(performance.now());
+    }
+
+    function playCases() {
+      // Read each case on its own time axis. Space between cases is only
+      // reading time, never an interpolated measurement or a command.
+      const order=position===data.frames.length-1 ? 0 : position;
+      if(order!==position)show(order);
+      const dwell=data.frames.slice(order).map((f,j)=>[order+j+1,Math.min(2400,Math.max(780,f.note.length*54-1550))]);
+      traverse(order,dwell,2810,(raw,atEnd)=>{
+        const index=atEnd?Math.round(raw)-1:Math.floor(raw);
+        if(index!==position)show(index);
+        motion.paint(atEnd?1:raw-index);
+      });
     }
 
     play.addEventListener('click',() => {
@@ -878,6 +996,7 @@
         return;
       }
       if (rotorLesson) {playRotor();return;}
+      if (motion) {playCases();return;}
       if (position===data.frames.length-1) show(0);
       const longestNote=Math.max(...data.frames.map(frame=>frame.note.length));
       const hold=Math.max(3500,Math.min(6500,longestNote*68));
@@ -967,6 +1086,7 @@
       bindDiagram(zone,input,(_,p)=>adjust(input,Math.min(cx===128?1:.12,Math.max(0,((cx-p.x)*.5+(135-p.y)*Math.sqrt(3)/2)/scale))));
     }
     const rotor=q('[data-park-position]');
+    if(rotor)bindDiagram(q('[data-park-time]'),rotor,f=>adjust(rotor,f*360));
     if(rotor)bindDiagram(q('[data-park-scrub]'),rotor,(_,p)=>{
       const dx=p.x-115, dy=115-p.y;
       if(Math.hypot(dx,dy)<7)return;

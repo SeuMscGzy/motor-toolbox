@@ -112,3 +112,17 @@ if(typeof window!=='undefined'){
  revealTaskPath(window.location.hash);
  window.addEventListener('hashchange',()=>revealTaskPath(window.location.hash));
 }
+
+// The chapter index can link straight to any comparison, including with file://.
+const evidenceList=document.querySelector('.evidence-grid');
+if (evidenceList && typeof window!=='undefined') {
+ const revealComparison=()=>{
+  const picked=Array.from(evidenceList.querySelectorAll('details.evidence-card'))
+     .find(el=>'#'+el.id===window.location.hash);
+  if (!picked || picked.open) return;
+  picked.open=true;
+  requestAnimationFrame(()=>picked.scrollIntoView({block:'start'}));
+ };
+ revealComparison();
+ window.addEventListener('hashchange',revealComparison);
+}

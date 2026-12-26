@@ -25,24 +25,69 @@ const pct=x=>(100*x).toFixed(2)+'%';
 function render(){
   const r=evaluate(+slider.value);
   host.querySelectorAll('[data-margin-angle]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.marginAngle)===r.angle)));
-  const trace=(s,row,col,label)=>{
-    const y=98+45*row;
-    return '<text x="161" y="'+(y-7)+'">'+label+' · '+s.mag.toFixed(2)+' V · '+(s.angle??r.angle).toFixed(2)+'°</text>'+
-    s.duties.map((d,j)=>{const x=163+77*j,y0=y+11;const atRail=Math.min(Math.abs(d-guard),Math.abs(d-(1-guard)))<1e-9;return (atRail?'<rect x="'+(x-3)+'" y="'+(y0-6)+'" width="71" height="12" rx="3" fill="#ffe7ac" stroke="#b67c22"/>':'')+'<path d="M'+x+' '+y0+'h65" stroke="#d1dedc" stroke-width="7"/><path d="M'+x+' '+y0+'h'+(65*d)+'" stroke="'+col+'" stroke-width="7"/><text x="'+x+'" y="'+(y0+17)+'">'+['A','B','C'][j]+' '+pct(d)+'</text>';}).join('');
-  };
-  const vpoint=(mag,angle=r.angle)=>{
+  const delta=r.clip.angle-r.angle;
+  const diff=Math.abs(delta)<0.00001?0:delta;
+  const showDelta=(diff>0?'+':'')+diff.toFixed(2)+'°';
+  // The sides of the reduced hexagon are set by the permitted pole-voltage span.
+  // Preserve equal scales on the stationary axes; the bottom ruler magnifies direction only.
+  const origin=[37,255], scale=8.2;
+  const point=(mag,angle=r.angle)=>{
     const rad=angle*Math.PI/180;
-    return [70+mag*1.7*Math.cos(rad),143-mag*1.7*Math.sin(rad)];
+    return [origin[0]+scale*mag*Math.cos(rad),origin[1]-scale*mag*Math.sin(rad)];
   };
-  const [rx,ry]=vpoint(r.request), [cx,cy]=vpoint(r.circle.mag), [dx,dy]=vpoint(r.directional.mag), [hx,hy]=vpoint(r.clip.mag,r.clip.angle);
-  svg.innerHTML='<title>电压请求、三种限幅结果和三相占空比</title>'+
-  '<path d="M18 143H137M70 169V91" stroke="#84939a"/><text x="127" y="157">α</text><text x="76" y="100">β</text>'+
-  '<path d="M70 143L'+rx+' '+ry+'" stroke="#495667" stroke-width="2" stroke-dasharray="4 2"/>'+
-  '<circle cx="'+rx+'" cy="'+ry+'" r="3" fill="#495667"/><circle cx="'+dx+'" cy="'+dy+'" r="5.5" stroke="#92531a" fill="none" stroke-width="2"/><circle cx="'+cx+'" cy="'+cy+'" r="3.5" fill="#17675e"/>'+
-  '<path d="M'+hx+' '+(hy-4)+'l4 4 -4 4 -4 -4Z" fill="#93295b" stroke="white" stroke-width=".8"/>' +
-  '<text x="20" y="182">灰点：请求</text><text x="20" y="200" fill="#17675e">青点：圆限幅</text><text x="20" y="218" fill="#92531a">橙圈：按相差缩放</text><text x="20" y="236" fill="#93295b">紫菱：逐相钳位</text>'+
-  '<text x="20" y="32">角度 '+r.angle+'° ｜ 请求相间跨度 '+r.span.toFixed(2)+' V ｜ 上限 '+r.spanMax.toFixed(2)+' V</text>'+
-  trace(r.circle,0,'#17675e','圆限幅')+trace(r.directional,1,'#92531a','按相差缩放')+trace(r.clip,2,'#93295b','逐相钳位');
+  const pxy=p=>p.map(x=>x.toFixed(3)).join(' ');
+  const path=(mag,to)=>Array.from({length:to+1},(_,a)=>pxy(point(mag,a))).join(' L');
+  const rr=spanMax*2/3,zero=pxy(origin),p0=pxy(point(rr,0)),p60=pxy(point(rr,60));
+  const [rx,ry]=point(r.request),[cx,cy]=point(r.circle.mag),[dx,dy]=point(r.directional.mag),[hx,hy]=point(r.clip.mag,r.clip.angle);
+  const trace=(s,row,col,label)=>{
+    const y=56+72*row;
+    return `<g data-rail-row="${row}" transform="translate(348,${y})">
+      <rect x="0" y="-17" width="4" height="53" rx="2" fill="${col}"/>
+      <text x="15" y="0" class="svm-row" style="fill:${col}">${label} · ${s.mag.toFixed(2)} V · ${(s.angle??r.angle).toFixed(2)}°</text>` +
+      s.duties.map((d,j)=>{
+        const x=16+184*j, w=162, edge=Math.min(Math.abs(d-guard),Math.abs(d-(1-guard)))<1e-9;
+        const a=w*guard,b=w*(1-guard);
+        return `<g transform="translate(${x},23)">
+          ${edge?'<rect x="-4" y="-4" width="170" height="18" rx="4" fill="#ffe7ac" stroke="#b67c22" stroke-width="1.4"/>':''}
+          <rect width="${w}" height="10" rx="2" fill="#d8e5e4"/>
+          <rect width="${w*d}" height="10" rx="2" fill="${col}"/>
+          <path d="M${a} -2v14 M${b} -2v14" stroke="#647e84" stroke-width="1.3"/>
+          <text x="161" y="-4" text-anchor="end" class="svm-duties">${'ABC'[j]} ${pct(d)}</text>
+        </g>`;
+      }).join('')+'</g>';
+  };
+  const ex=746+diff*136;
+  svg.innerHTML=`<title>第一扇区的可用电压范围、三种限幅结果和三相占空比</title>
+    <g aria-hidden="true">
+    <rect x="2" y="3" width="318" height="313" rx="10" fill="#f2f7f6"/>
+    <text x="19" y="28" class="svm-row">第一扇区　θ = ${r.angle}°</text>
+    <path d="M${zero}L${p60}L${p0}Z" stroke="#a9bcb8" stroke-width="1.2" fill="#e2eeeb"/>
+    <path d="M${p60}L${p0}" stroke="#92531a" stroke-width="2.2"/>
+    <path d="M${path(r.circle.mag,60)}" stroke="#17675e" stroke-width="2.4" fill="none"/>
+    <path d="M${path(r.request,60)}" stroke="#718391" stroke-width="1.4" fill="none" stroke-dasharray="3 4"/>
+    <path d="M20 255H306M37 269V45" stroke="#73868c" stroke-width="1.35"/>
+    <text x="46" y="58">β / V</text><text x="268" y="277">α / V</text>
+    <path d="M${zero}L${rx} ${ry}" stroke="#415563" stroke-width="2.2" stroke-dasharray="6 4"/>
+    <path d="M${zero}L${hx} ${hy}" stroke="#93295b" stroke-width="1.7" fill="none"/>
+    <circle cx="37" cy="255" r="3" fill="#314a56"/>
+    <circle cx="${rx}" cy="${ry}" r="4.5" fill="#415563" stroke="white"/>
+    <circle cx="${cx}" cy="${cy}" r="5" fill="#17675e" stroke="white"/>
+    <circle cx="${dx}" cy="${dy}" r="8.2" stroke="#92531a" stroke-width="2" fill="none"/>
+    <path d="M${hx} ${hy-5.1}l5.1 5.1 -5.1 5.1 -5.1 -5.1Z" fill="#93295b" stroke="white"/>
+    <text x="16" y="303" class="svm-duties" style="fill:#17675e">圆弧　圆限幅</text>
+    <text x="156" y="303" class="svm-duties" style="fill:#89521a">直线　相间电压上限</text>
+    <text x="348" y="23" class="svm-duties">请求跨度 ${r.span.toFixed(2)} V　   允许 ${spanMax.toFixed(2)} V</text>
+    <text x="905" y="23" text-anchor="end" class="svm-duties">占空比　4% – 96%</text>
+    ${trace(r.circle,0,'#17675e','圆限幅')}
+    ${trace(r.directional,1,'#92531a','按相差缩放')}
+    ${trace(r.clip,2,'#93295b','逐相钳位')}
+    <rect x="345" y="252" width="578" height="64" fill="#fbf3f6" rx="8"/>
+    <text x="362" y="290" class="svm-row" style="fill:#912a57">钳位角度误差　${showDelta}</text>
+    <path d="M610 276H882M610 272v8M746 270v12M882 272v8" stroke="#8d777f" stroke-width="1.4"/>
+    <path d="M746 276H${ex}" stroke="#93295b" stroke-width="3.5"/>
+    <path data-svm-error="${diff.toFixed(4)}" d="M${ex} 269l7 7 -7 7 -7 -7Z" fill="#93295b" stroke="#fff" stroke-width="1.3"/>
+    <g text-anchor="middle"><text x="610" y="302">−1°</text><text x="746" y="302">0°</text><text x="882" y="302">+1°</text></g>
+    </g>`;
   const plain=host.querySelector('.svm-readable');
   if(plain){
     const rows=[['圆限幅',r.circle],['按相差缩放',r.directional],['逐相钳位',r.clip]];
@@ -54,7 +99,7 @@ function render(){
     }));
     plain.hidden=false;
   }
-  output.textContent='请求 '+r.angle+'°；圆限幅后相间极值差 '+r.circle.span.toFixed(2)+' V，AB 线电压均值 '+r.circle.ab.toFixed(2)+' V；按相差缩放后相间极值差 '+r.directional.span.toFixed(2)+' V，AB 线电压均值 '+r.directional.ab.toFixed(2)+' V。逐相钳位重构：'+r.clip.mag.toFixed(2)+' V，'+r.clip.angle.toFixed(2)+'°。';
+  output.textContent='请求 '+r.angle+'° 时，圆限幅后的相间跨度为 '+r.circle.span.toFixed(2)+' V，AB 平均线电压为 '+r.circle.ab.toFixed(2)+' V。按相差缩放时，两项分别为 '+r.directional.span.toFixed(2)+' V 和 '+r.directional.ab.toFixed(2)+' V。逐相钳位得到 '+r.clip.mag.toFixed(2)+' V，'+r.clip.angle.toFixed(2)+'°。';
 }
 slider.addEventListener('input',render);
 host.querySelectorAll('button[data-margin-angle]').forEach(b=>b.addEventListener('click',()=>{slider.value=b.dataset.marginAngle;render();}));

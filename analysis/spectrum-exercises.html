@@ -16,7 +16,7 @@
 <a class="ask-top" href="../assistant.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 3v-3a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2z"/><path d="M8 9h8m-8 4h5"/></svg>问百宝箱</a>
 </div></div></header>
 <main id="main" class="wrap">
-<header class="record-header"><h1 id="fft-title">同一信号怎样得到不同的频谱</h1><p>频谱台处理的是已经采完的一段波形。它利用相邻样点的时间间隔确定频率刻度，再将所选通道的一段有效记录分解到各个频点。先在时域找到工况相对稳定的区间，确认单位和时间戳，再选窗读取单边峰值幅度。移动选区时也回看时域，这样才能知道新出现的峰对应哪段运行过程。</p></header>
+<header class="record-header"><h1 id="fft-title">采样区间与窗函数对频谱的影响</h1><p>从同一份记录里截取两段数据，得到的谱峰可能不同。先在时域图上确认起止时刻和运行状态，再比较单边幅值谱。固定采样区间，只改变窗函数，可以把加窗的影响和工况变化区分开来。</p></header>
 <section id="workbench" class="rs-console" aria-labelledby="bench-title">
 <header class="rs-console-head"><div><h2 id="bench-title">记录、通道与分析窗</h2></div><span id="rs-source" class="rs-tag">离线 · 合成样例</span></header>
 <div class="rs-source-tools"><details class="record-examples"><summary>合成样例与原始 CSV</summary><div><button id="rs-coherent" type="button">50 Hz · 落在频点</button><button id="rs-leak" type="button">53 Hz · 介于两点之间</button><a href="./spectrum-sample.csv" download>格式样例 CSV</a></div><p>保持 512 点窗和 1600 Hz 采样率，比较 50 Hz 与 53 Hz 的主峰及相邻谱线。</p></details></div>

@@ -248,13 +248,32 @@
 .module-learn .route-chapters li a small{display:block;line-height:1.65;margin-top:.28rem}
 .module-learn .route-chapters li a i{grid-column:2;grid-row:1;align-self:center}
 
-.module-learn .route-projection{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,30%);gap:22px;align-items:center;margin-top:10px}
-.module-learn .route-current-chart{display:block;width:100%;align-self:center;border-radius:10px;background:#f4f8f6;font-family:var(--mt-font);font-weight:500;font-variant-numeric:tabular-nums}
+.module-learn .route-projection{display:grid;grid-template-columns:minmax(195px,.89fr) repeat(2,minmax(180px,1fr));gap:18px;align-items:center;margin:6px 0 13px}
+.module-learn :is(.route-current-chart,.route-axis-view){display:block;width:100%;align-self:center;border-radius:10px;background:#f4f8f6;font-family:var(--mt-font);font-weight:500;font-variant-numeric:tabular-nums}
 .module-learn .route-ready .route-current-chart{cursor:ew-resize;touch-action:none;user-select:none}
 .module-learn .route-current-chart:hover{background:#edf5f2}
-.module-learn .route-compute{min-width:0}
-.module-learn .route-compute .route-speed{margin:2px 0 12px}
-.module-learn .route-compute .route-readings>div:not(:first-child){padding-left:clamp(12px,1.25vw,21px)}
-.module-learn .route-compute .route-readings output{font-size:clamp(18px,1.46vw,22px);white-space:nowrap}
-.module-learn .route-compute #route-explain{min-height:3.5em;margin:0;text-wrap:pretty;font-variant-numeric:tabular-nums}
-@media(max-width:1130px){.module-learn .route-projection{grid-template-columns:1fr}.module-learn .route-current-chart{max-width:350px;margin:auto}}
+.module-learn .route-example .route-speed{margin:14px 0 8px}
+.module-learn .route-speed output{min-width:7.6rem}
+.module-learn .route-projection .route-readings{display:flex;flex-direction:column;border:0;margin:0;padding:0}
+.module-learn .route-projection .route-readings>div{display:flex;justify-content:space-between;align-items:baseline;border:0;border-bottom:1px solid var(--route-line);padding:.58rem 0;gap:8px;white-space:nowrap;font-size:clamp(13px,.94vw,14px)}
+.module-learn .route-projection .route-readings>div:last-child{border:0}
+.module-learn .route-projection .route-readings output{font-size:clamp(17px,1.4vw,20px);white-space:nowrap;font-weight:630;line-height:1.6}
+.module-learn .route-example #route-explain{min-height:3.5em;margin:0;text-wrap:pretty;font-variant-numeric:tabular-nums}
+.module-learn .route-example-links{padding-top:10px}
+.module-learn .route-signal a:focus-visible{outline:2px solid #ffd6a4;outline-offset:3px}
+@media(max-width:1180px){
+ .module-learn .route-projection{grid-template-columns:1fr 1fr;gap:8px 16px}
+ .module-learn .route-projection .route-readings{grid-column:1/-1;flex-direction:row;justify-content:space-between}
+ .module-learn .route-projection .route-readings>div{border-bottom:none}
+ .module-learn :is(.route-current-chart,.route-axis-view){max-width:260px;margin:auto}
+}
+
+/* The optional resources are listed once, under a single disclosure. */
+.module-learn .route-resource-links { display:flex; flex-wrap:wrap; gap:.65rem 2rem; list-style:none; margin:1.25rem 0; padding:0; }
+.module-learn .route-resource-links a { font-size:1rem; font-weight:650; text-decoration-thickness:1px; }
+.module-learn .route-resources .main-module-group { padding:1.1rem 0 0; margin:.9rem 0; border-top:1px solid var(--route-line); }
+.module-learn .route-resources .main-module-group>h2 { margin:0 0 .7rem; font-size:1.12rem; }
+.module-learn .route-resources .workbench-list { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.85rem 1.6rem; }
+.module-learn .route-resources .workbench-list article { display:block; margin:0; padding:.4rem 0; border:0; background:none; box-shadow:none; }
+.module-learn .route-resources .workbench-list h3 { font-size:1rem; line-height:1.52; margin:.22rem 0; }
+.module-learn .route-resources .workbench-list p { margin:.35rem 0; font-size:.93rem; line-height:1.67; color:#45616a; }

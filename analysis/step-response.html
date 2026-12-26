@@ -12,7 +12,7 @@
 <a class="ask-top" href="../assistant.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 3v-3a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2z"/><path d="M8 9h8m-8 4h5"/></svg>问百宝箱</a>
 </div></div></header>
 <main id="main" class="wrap measurement-content">
-<header class="measurement-head"><a href="../guide/diagnose.html">← 分析工具</a><h1>阶跃响应</h1><p>比较转速、电流或转矩从旧给定到新给定的响应。一次计算只取一个阶跃，两列必须使用相同单位。</p></header>
+<header class="measurement-head"><a href="../guide/diagnose.html">← 分析工具</a><h1>阶跃响应</h1><p>选择一次给定变化，查看反馈的上升时间、超调量和调节时间。给定与反馈须使用同一单位。</p></header>
 <form id="measure-form" class="measurement-form" novalidate>
 <div class="measurement-source csv-source"><label class="csv-open">打开本机 CSV<input id="measure-file" type="file" accept=".csv,text/csv"></label>
 <button type="button" id="measure-sample">载入合成样例</button><button type="button" id="measure-sample-export">下载样例 CSV</button>
@@ -25,6 +25,6 @@
 <div class="measurement-detail"><figure class="measurement-chart"><figcaption>给定、反馈与目标允许带</figcaption><svg id="measure-plot" viewBox="0 0 820 300" role="img" aria-label="给定、反馈与目标允许带"></svg><p id="measure-legend"></p></figure>
 <div id="measure-table"></div></div></section>
 <details class="measurement-help"><summary>CSV 格式与读数口径</summary>
-<p>首列 time_s，后接给定和反馈，例如 reference[rpm]、feedback[rpm]。选取给定跳变的第一拍，区间结束须早于下一次给定变化。 文件最多 2 MiB、20,000 点。</p><p>以新给定与阶跃前一拍反馈的距离作为幅值基准，下降阶跃按下降方向读。10% 与 90% 的穿越时刻在相邻样点间线性估计，超调按记录到的峰值计算。带内时间从最后一次入带的样点算起，至记录末点的样本都要在带内，且至少有两个。绝对误差按实际时间间隔作梯形积分。</p>
-<p><a href="../guide/test-metrics.html#steps">原理学习 · 阶跃指标怎样定义 →</a></p></details>
+<p>首列 time_s，后接给定和反馈，例如 reference[rpm]、feedback[rpm]。用给定开始变化的样本作阶跃起点，在下一次给定变化之前结束分析。 文件最多 2 MiB、20,000 点。</p><p>以新给定与阶跃前一拍反馈的距离作为幅值基准，下降阶跃按下降方向读。10% 与 90% 的穿越时刻在相邻样点间线性估计，超调按记录到的峰值计算。带内时间从最后一次入带的样点算起，至记录末点的样本都要在带内，且至少有两个。绝对误差按实际时间间隔作梯形积分。</p>
+<p><a href="../guide/experiment.html#step-metrics">原理学习 · 阶跃指标怎样定义 →</a></p></details>
 <noscript><p>需要在浏览器中启用 JavaScript 才能计算 CSV。</p></noscript></main></body></html>

@@ -240,3 +240,48 @@
  .catalog-layout:has(.desk-intro) table.analysis-tool-matrix thead th{padding-block:8px}
  .catalog-layout:has(.desk-intro) table.analysis-tool-matrix tbody th[scope=rowgroup]{padding-block:7px}
 }
+
+/* Keep the two source languages in the same columns, independent of manifest order. */
+@media screen and (min-width:960px){
+ .manual-layout.catalog-layout .module-implement .code-case-group>h3,
+ .manual-layout.catalog-layout .module-implement .code-case>summary{
+   display:grid;grid-template-columns:minmax(15rem,1.2fr) minmax(11rem,.84fr) minmax(16rem,1.16fr) 1rem;
+   align-items:center;gap:1rem;padding-inline:20px;
+ }
+ .manual-layout.catalog-layout .module-implement .code-case-group>h3{margin:0 0 9px}
+ .manual-layout.catalog-layout .module-implement .code-case-group>h3::after{display:none}
+ .manual-layout.catalog-layout .module-implement .code-case-group>h3 span{margin-left:-20px;font-size:1.16rem}
+ .manual-layout.catalog-layout .module-implement .code-case-group>h3 small{
+   color:#53706f;font:600 .86rem/1.55 var(--mt-font);letter-spacing:.015em
+ }
+ .manual-layout.catalog-layout .module-implement .code-case>summary small{
+   margin:0;color:#385b63;word-break:normal;overflow-wrap:anywhere;font-size:.91rem
+ }
+ .manual-layout.catalog-layout .module-implement .code-case>summary small+small{color:#5c5664}
+ .manual-layout.catalog-layout .module-implement .code-case>summary:hover small{color:#016d60}
+}
+@media screen and (max-width:959px){
+ .code-case-group>h3 small{display:none}
+ .module-implement .code-case>summary small{font-size:.8rem}
+}
+.module-diagnose .analysis-inset{width:clamp(280px,27vw,347px);margin-right:7px;height:auto;display:block;overflow:visible;background:transparent;font-family:var(--mt-font);font-variant-numeric:tabular-nums}
+.catalog-layout .module-body .faq-item>div{max-width:965px;padding:5px clamp(24px,3vw,44px) 26px;font-size:16.5px;line-height:1.88}
+.module-diagnose .faq-item>div>p:first-child{margin:1rem 0 .8rem;font-size:1.03em;color:#1c363f}
+.module-diagnose .faq-item>div h4{font-size:1.04rem;border:0;margin:1.35rem 0 .56rem;letter-spacing:.01em}
+.module-diagnose .faq-item>div dl{padding:0;margin:.45rem 0 1rem;display:grid;grid-template-columns:12.2rem minmax(0,1fr);gap:0 1.25rem;border-bottom:1px solid var(--mt-border)}
+.module-diagnose .faq-item>div dl :is(dd,dt){padding:.9rem 0;border-top:1px solid var(--mt-border);margin:0;line-height:1.84;text-wrap:pretty}
+.module-diagnose .faq-item>div dl dt{font-size:1rem;font-weight:620;color:#23444a}
+.module-diagnose .faq-item>div dl dd{font-size:.985rem}
+.module-diagnose .faq-item>div ul{padding-left:1.27rem;margin:0}
+.module-diagnose .faq-item>div li{padding-left:.2rem;margin-top:.46rem;text-wrap:pretty}
+.module-diagnose .faq-item>div li::marker{color:#49837b}
+.module-diagnose .faq-item .faq-actions{display:flex;gap:1.3rem;padding-top:1rem;margin:1.45rem 0 0;border-top:1px solid var(--mt-border);font-size:.94rem}
+.module-diagnose .faq-item .faq-actions a{margin:0;text-underline-offset:4px}
+.module-diagnose table.analysis-tool-matrix thead th:nth-child(1){width:41%}
+.module-diagnose table.analysis-tool-matrix thead th:nth-child(2){width:28%}
+.module-diagnose :is(.faq-item,.topic-verification) .lesson-symbol{white-space:nowrap;font-variant-numeric:tabular-nums}
+.module-diagnose :is(.faq-item,.topic-verification)[open]>summary,.module-implement .code-case[open]>summary{box-shadow:inset 3px 0 0 #007767}
+@media(max-width:1250px){
+ .manual-layout.catalog-layout .module-diagnose .analysis-inset{width:270px}
+ .module-diagnose table.analysis-tool-matrix .analysis-group :is(th,td){padding-right:13px}
+}

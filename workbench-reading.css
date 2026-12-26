@@ -279,3 +279,63 @@
   :root[data-workbench="analysis-fourier"] body.instrument-page main>.intro .intro-note p{font-size:14px}
   :root[data-workbench] .instrument-page .instrument-start[role=note]{border-inline-start-color:#7be3ce}
 }
+
+#pulse-zoom[data-selectable=true]{cursor:ew-resize;touch-action:pan-y;user-select:none}
+#pulse-zoom[data-selectable=true]:hover [data-lock]{stroke:#fff5cf;stroke-width:1.8}
+#pulse-zoom [data-lock],#timeline [data-lock]{pointer-events:none}
+
+/* Keep the active comparison beside its controls and the first graph in view. */
+@media screen and (min-width:960px){
+  :root[data-workbench] .walk-ready{
+    --walk-bg:#12343e;--walk-sub:#d2e4e6;--walk-accent:#95efda;--walk-border:#40616b;
+    grid-template-columns:minmax(0,1fr) max-content;column-gap:22px;row-gap:0;
+    padding:16px 22px 14px;
+  }
+  :root[data-workbench] .walk-ready > h3{
+    margin:0;line-height:1.55;letter-spacing:0;font-size:18px;align-self:center
+  }
+  :root[data-workbench] .walk-ready > .walk-catalog{margin:0}
+  :root[data-workbench] .walk-ready > [data-walk-out]:empty{margin:0;height:0}
+  :root[data-workbench] .walk-ready > .walk-intro,
+  :root[data-workbench] .walk-ready > [data-walk-out]:not(:empty){
+    grid-column:1;grid-row:2;margin:0;align-self:center;font-size:15px;line-height:1.75;max-width:54em
+  }
+  :root[data-workbench] .walk-ready > [data-walk-out]:not(:empty){color:var(--walk-accent)}
+  :root[data-workbench] .walk-ready:has([data-walk-out]:not(:empty)) > .walk-intro{display:none}
+  :root[data-workbench] .walk-ready > [data-walk-target]:not([hidden]){
+    grid-column:2;grid-row:2;justify-self:start;font-size:14px;width:fit-content;margin:0;
+    text-underline-offset:4px;align-self:center
+  }
+  :root[data-workbench] .walk-ready > .walk-catalog:not([open]){grid-column:2;grid-row:2;align-self:center;margin:0}
+  :root[data-workbench] .walk-ready > .walk-catalog[open]{grid-row:3}
+  :root[data-workbench] .walk-ready > .walk-library{grid-row:4}
+  :root[data-workbench] .walk-ready > .walk-library .walk-frame{
+    border:0;border-top:1px solid #87bbb955;border-radius:0;color:var(--walk-sub);background:none;
+    margin:4px 0 0;padding:10px 0 0;line-height:1.62
+  }
+  :root[data-workbench] .walk-ready > .walk-library .walk-frame summary{
+    font-size:15px;color:var(--walk-accent);min-height:26px;width:fit-content
+  }
+  :root[data-workbench] .walk-ready > .walk-library .walk-frame p{
+    max-width:58em;margin:.35em 0;font-size:15px;line-height:1.78;text-wrap:pretty
+  }
+  :root[data-workbench] .walk-ready .walk-frame .walk-observation{color:#d8f4ed;border-left-color:var(--walk-accent)}
+  :root[data-workbench] .walk-ready .walk-nav button:not([disabled]){background:#cbf5ea;color:#073a38}
+  :root[data-workbench] .walk-ready .walk-nav button:hover:not(:disabled){background:#fff}
+  :root[data-workbench] .walk-ready .walk-nav button:disabled{background:transparent;border-color:#496d75;color:#9ab4bd}
+  :root[data-workbench]:not(.experiment-embed) body.instrument-page:not(:has(.csv-source)) .instrument-start[role=note]{
+    border:0;border-top:1px solid #bddfdb33;border-radius:0;display:grid;
+    background:transparent;padding:13px 0;grid-template-columns:max-content minmax(180px,auto) 1fr;
+    gap:6px 17px;align-items:baseline;margin:0 0 8px;box-shadow:none
+  }
+  :root[data-workbench] .instrument-start[role=note] > :is(strong,span,p){
+    grid-column:auto;grid-row:auto;margin:0;line-height:1.65;font-size:14px;font-weight:450
+  }
+  :root[data-workbench] .instrument-start[role=note] > span{color:#95efda;letter-spacing:.05em;font-weight:650}
+  :root[data-workbench] .instrument-start[role=note] > strong{font-weight:650;color:#e9f5f2;max-width:18em}
+  :root[data-workbench]:not(.experiment-embed) body > main :is(.hero,.instrument-heading,.intro,.scope-hero,.or-hero,.ps-intro,.record-header) > :is(p.lede,p.lead,p.intro,p:not([class])){
+    text-wrap:pretty;line-height:1.8;font-size:16px;max-width:50em;
+  }
+  :root[data-workbench] :is(.or-kicker,.ps-kicker,.instrument-heading .kicker){letter-spacing:.08em}
+  :root[data-workbench] .walk-ready :is(.walk-frame,.walk-catalog) summary:focus-visible{outline:2px solid #ffc176;outline-offset:3px}
+}

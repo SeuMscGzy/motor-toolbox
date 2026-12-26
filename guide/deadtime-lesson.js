@@ -4,8 +4,8 @@ const DeadtimeLesson = (() => {
   const pathNames = {QH:'上管 QH 沟道', QL:'下管 QL 沟道', DH:'上管二极管 DH 续流', DL:'下管二极管 DL 续流'};
   const printed = value => Number(value.toFixed(2)).toString().replace('-', '−');
 
-  function wave(intervals, base) {
-    const y = on => base - (on ? 24 : 0);
+  function wave(intervals, base, height=24) {
+    const y = on => base - (on ? height : 0);
     const edges = [...new Set(intervals.flat())].sort((a,b)=>a-b);
     let d = 'M286 '+y(DeadtimeModel.state(intervals,0));
     for (const t of edges) if (t>0 && t<DeadtimeModel.T) {
@@ -18,6 +18,12 @@ const DeadtimeLesson = (() => {
     const get = key => card.querySelector('[data-leg-'+key+']');
     const set = (key,attribute,value) => get(key).setAttribute(attribute,value);
     const time = get('time'), direction = get('direction');
+    const comparisons = [['pos',1,327],['neg',-1,359]];
+    const voltageIntervals = phase=>phase.rows.filter(r=>r.actual).map(r=>[r.a,r.b]);
+    const errorArea = (phase,y,h)=>phase.rows.filter(row=>row.actual!==row.ideal).map(row=>{
+      const added=row.actual>row.ideal;
+      return '<rect data-effect="'+(added?'added':'lost')+'" x="'+X(row.a)+'" y="'+y+'" width="'+(X(row.b)-X(row.a))+'" height="'+h+'" fill="'+(added?'#ffc986':'#ffab99')+'"/>';
+    }).join('');
     let model;
     function seek(requested) {
       time.value = requested;
@@ -33,7 +39,18 @@ const DeadtimeLesson = (() => {
       set('upper','d',upper ? 'M75 92V66' : 'M75 92l12 -25');
       set('lower','d',lower ? 'M75 168V141' : 'M75 168l12 -25');
       for (const id of ['dh','dl']) set(id,'stroke',device.toLowerCase()===id ? '#9be3ab' : '#94a9bf');
+      // The arrow stays on the conductor, away from the switch/diode symbols.
+      const towardTop = (sign>0)===(rail===192), y = rail===192 ? 180 : 55;
+      set('chevron','d','M'+(branch-5)+' '+(y+(towardTop?3:-3))+' l5 '+(towardTop?-6:6)+' l5 '+(towardTop?6:-6));
+      set('halo','cx',branch);
       const path=sign>0 ? 'M'+branch+' '+rail+' V117 H190' : 'M190 117 H'+branch+' V'+rail;
+      for(const [key,s,base] of comparisons){
+        const alt=DeadtimeModel.conduction(model,t,s);
+        get('route-'+key).textContent=alt.device;
+        get('level-'+key).textContent=(alt.poleHigh ? '48' : '0')+' V';
+        set('point-'+key,'cx',X(t));
+        set('point-'+key,'cy',base-(alt.poleHigh?16:0));
+      }
       set('wire','d',path);
       set('flow','d',path);
       set('device','x',branch-16);
@@ -60,12 +77,20 @@ const DeadtimeLesson = (() => {
       if(info.textContent!==next)info.textContent=next;
     }
     function refresh() {
-      const phase=DeadtimeModel.phaseModel(model,Number(direction.value),48);
-      set('trace-v','d',wave(phase.rows.filter(r=>r.actual).map(r=>[r.a,r.b]),159));
-      get('area').innerHTML=phase.rows.filter(row=>row.actual!==row.ideal).map(row=>{
-        const added=row.actual>row.ideal;
-        return '<rect data-effect="'+(added?'added':'lost')+'" x="'+X(row.a)+'" y="135" width="'+(X(row.b)-X(row.a))+'" height="24" fill="'+(added?'#ffc986':'#ffab99')+'"/>';
-      }).join('');
+      const directionSign=Number(direction.value);
+      const phase=DeadtimeModel.phaseModel(model,directionSign,48);
+      set('trace-v','d',wave(voltageIntervals(phase),159));
+      get('area').innerHTML=errorArea(phase,135,24);
+      for(const [key,s,base] of comparisons){
+        const alt=s===directionSign ? phase : DeadtimeModel.phaseModel(model,s,48);
+        const color=alt.integral>0?'#ffc986':alt.integral<0?'#ffb1a2':'#dce9f8';
+        set('highlight-'+key,'opacity',s===directionSign?1:0);
+        set('wave-'+key,'d',wave(voltageIntervals(alt),base,16));
+        set('ref-'+key,'d',wave(model.commandHigh,base,16));
+        get('fill-'+key).innerHTML=errorArea(alt,base-16,16);
+        get('voltsec-'+key).textContent=(alt.integral>0?'+':'')+printed(alt.integral)+' V·µs';
+        set('voltsec-'+key,'fill',color);
+      }
       get('mean').textContent='周期均值 '+printed(model.duty*48+phase.delta)+' V';
       get('error').textContent='相对命令 '+(phase.delta>0?'+':'')+printed(phase.delta)+' V';
       seek(time.value);

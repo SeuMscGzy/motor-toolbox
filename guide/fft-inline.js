@@ -53,12 +53,12 @@
     }
     for(const f of [46,48,50,52,54,55]){
       const x=X(f);
-      s+=`<path class="fft-inline-grid" d="M${x}32V210"/><text x="${x}" y="229" text-anchor="middle">${f}</text>`;
+      s+=`<path class="fft-inline-grid" d="M${x} 32V210"/><text x="${x}" y="229" text-anchor="middle">${f}</text>`;
     }
     const fX=X(f0);
-    s+=`<path class="fft-inline-truth" d="M${fX}29V210"/><text class="fft-inline-target" x="${fX}" y="21" text-anchor="middle">输入 50.5 Hz</text>`;
+    s+=`<path class="fft-inline-truth" d="M${fX} 29V210"/><text class="fft-inline-target" x="${fX}" y="21" text-anchor="middle">输入 50.5 Hz</text>`;
     if(show)s+=`<path class="fft-inline-envelope" d="${r.curve.map(({hz,amp},i)=>`${i?'L':'M'}${fmt(X(hz),2)} ${fmt(Y(amp),2)}`).join(' ')}"/>`;
-    s+=r.bins.map(({hz,amp})=>`<path class="fft-inline-stem" d="M${X(hz)}210V${Y(amp)}"/><circle class="fft-inline-dot" cx="${X(hz)}" cy="${Y(amp)}" r="3"><title>${fmt(hz,1)} Hz / ${fmt(amp,3)} V peak</title></circle>`).join('');
+    s+=r.bins.map(({hz,amp})=>`<path class="fft-inline-stem" d="M${X(hz)} 210V${Y(amp)}"/><circle class="fft-inline-dot" cx="${X(hz)}" cy="${Y(amp)}" r="3"><title>${fmt(hz,1)} Hz / ${fmt(amp,3)} V peak</title></circle>`).join('');
     return s+'<text x="67" y="20">幅值 / V peak</text><text x="550" y="248" text-anchor="end">频率 / Hz</text></svg>';
   };
   let instances=0;
