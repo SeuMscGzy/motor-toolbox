@@ -337,3 +337,21 @@ html:has(:is(.lesson-studio,.lab-studio)[open]){overflow:hidden;scrollbar-gutter
  .lesson-layout .lab-studio #cs-board #cs-graph{max-height:max(434px,calc(100dvh - 288px))}
  .lesson-layout .lab-studio #hx-board #hx-bins button{height:5.4rem}
 }
+
+/* Preserve graph scale and tick labels. Reclaim space from the controls so
+   the inline graph and its readings can be used together on a short display. */
+@media screen and (min-width:1000px) and (max-height:820px){
+ .lesson-layout #sensor-lab>#cs-board .cs-top,
+ .lesson-layout #sampling-map>#pwm-board .pwm-choices{padding-block:8px 3px}
+ .lesson-layout #sensor-lab>#cs-board .cs-controls,
+ .lesson-layout #sampling-map>#pwm-board :is(.pwm-inspect,.pwm-adjust){padding-block:5px 6px}
+ .lesson-layout #sensor-lab>#cs-board #cs-result,
+ .lesson-layout #sampling-map>#pwm-board #pwm-outcome{padding-top:7px}
+ .lesson-layout #sensor-lab>#cs-board .cs-numbers>div{display:flex;align-items:baseline;gap:.65em;flex-wrap:wrap}
+ .lesson-layout #sampling-map>#pwm-board .pwm-out-head{padding-bottom:4px}
+ .lesson-layout #harmonic-lab>#hx-board .hx-toolbar{padding-block:7px 3px}
+ .lesson-layout #harmonic-lab>#hx-board :is(.hx-params,.hx-controls){padding-block:2px 3px}
+ .lesson-layout #harmonic-lab>#hx-board .hx-spectrum-caption{padding-block:4px 0}
+ .lesson-layout #harmonic-lab>#hx-board #hx-bins{margin-block:2px 6px}
+ .lesson-layout #harmonic-lab>#hx-board #hx-bins button{height:6.4rem}
+}

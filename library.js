@@ -305,6 +305,21 @@
         start=(!frame&&candidates.find(el=>el&&bottom-el.getBoundingClientRect().top<=innerHeight-margin-(el===target?22:8)))||card;
       }
     }
+    // The three extended experiments each expose a different last reading.
+    // Keep the ADC values, the timing margin or the spectrum in the same view.
+    const board=q(':scope > :is(#cs-board,#pwm-board,#hx-board)',target);
+    if(board&&board.offsetHeight&&matchMedia('(min-width:1000px)').matches){
+      const margin=(q('.site-shell')?.offsetHeight||68)+10;
+      const last=q('.cs-numbers,.pwm-out-head,#hx-bins',board);
+      const lead=q('.cs-prose,.pwm-intro,.hx-lede',target);
+      const bottom=(last||board).getBoundingClientRect().bottom;
+      const fits=el=>el&&bottom-el.getBoundingClientRect().top<=innerHeight-margin-(el===target?22:8);
+      if(!fits(target)){
+        const top=(fits(lead)?lead:board).getBoundingClientRect().top;
+        window.scrollBy({top:top-margin,behavior:'instant'});
+        return;
+      }
+    }
     start.scrollIntoView({block:'start',behavior:'instant'});
   }
   let sectionCount=0;
@@ -399,7 +414,7 @@
         jump.click();
         requestAnimationFrame(()=>positionLesson(q('#lesson-demo'),true));
       }
-    }else if(hash==='#lesson-demo'&&q('#lesson-demo')){
+    }else if(['#lesson-demo','#sensor-lab','#sampling-map','#harmonic-lab'].includes(hash)&&q(hash)){
       requestAnimationFrame(()=>{if(location.hash===hash)positionLesson(q(hash))});
     }else if((!hash||hash==='#formulas')&&/^\d+$/.test(eq)){
       const figures=qa('figure.principle-equation',main);
