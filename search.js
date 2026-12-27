@@ -271,19 +271,41 @@
       sectionTerms.set(id,{title,terms});
     }
     const fullTitles=new Map(ids.map(id=>[compact(docs[id].title),docs[id].slug]));
+    const motionTitles=new Map(),motionTerms=new Map();
+    for(const id of byType('section')){
+      docs[id].motionTerms?.forEach((text,i)=>(i?motionTerms:motionTitles).set(compact(text),id));
+    }
+    function motionFor(text){
+      const name=text.replace(/^(?:请问|请|给我|帮我|我想|能否|可以|找一下|看一下|看看|查看|打开|播放|看)+/,'')
+        .replace(/(?:可以吗|哪里看|在哪里|在哪|呢|吗|吧)$/,'');
+      if(motionTitles.has(name))return motionTitles.get(name);
+      const key=name.replace(/(?:的)?(?:动画演示|互动演示|交互动画|动态演示|动画|演示|动图|仿真)$/,'');
+      if(key!==name)return motionTitles.get(key)||motionTerms.get(key);
+    }
     const drawings=new Map();
     for(const id of byType('section').filter(key=>key.includes(':drawing-'))){
       for(const word of docs[id].keys)drawings.set(compact(word).replaceAll('的',''),id);
     }
     function drawingFor(text,previousSlug){
       const suffix=/(?:示意图|原理图|结构图|电路图|接线图|时序图|流程图|框图|插图|配图|图示|图解|图)$/;
-      const request=text.replace(/^(?:那|这个|这篇|请问|请|能不能|能否|可以|我想|想|帮我|给我|有没有|有|打开|查看|找一下|看一下|看看|看下|看|来|一张|个|张|对应的|相关的|它的|的)+|(?:吗|呢|在哪|在哪里|在哪儿|看看|吧)$/g,'');
+      let request=text.replace(/(?:吗|呢|在哪|在哪里|在哪儿|看看|吧|是什么样的)$/,'');
       if(!suffix.test(request))return;
-      const short=request.replace(/图$/,'').replaceAll('的','');
-      if(drawings.has(short))return drawings.get(short);
-      const subject=request.replace(suffix,'').replaceAll('的','');
-      const id=subject?drawings.get(subject):sectionId(previousSlug,'drawing-'+previousSlug);
-      if(id&&docs[id])return id;
+      // Query the full title first. A leading 有 or 一个 can be part of the noun.
+      const prefix=/^(?:那|这个|这篇|这张|请问|请|能不能|能否|可以|我想|想|帮我|给我|有没有|有|打开|调出|查看|找一下|找找|看一下|看看|看下|看|画出|画个|绘制|显示一下|画一下|画|展示|显示|来|一张|一幅|一个|个|张|幅|对应的|相关的|它的|的)/;
+      while(request){
+        const short=request.replace(/图$/,'').replaceAll('的','');
+        if(drawings.has(short))return drawings.get(short);
+        const subject=request.replace(suffix,'').replaceAll('的','');
+        if(!subject){
+          const id=sectionId(previousSlug,'drawing-'+previousSlug);
+          if(docs[id])return id;
+          return;
+        }
+        if(drawings.has(subject))return drawings.get(subject);
+        const next=request.replace(prefix,'');
+        if(next===request)return;
+        request=next;
+      }
     }
     const caseTitles=new Map(faults.map(id=>[compact(docs[id].title),id]));
     const publishedTopics=new Map(additions.filter(a=>docs[a.id].kind==='topic').map(a=>[topicSlug(a.id),a.id]));
@@ -436,6 +458,11 @@
       if(drawing){
         const {slug,summary}=docs[drawing];
         return make(slug,summary,[[drawing,'原理图解'],[sectionId(slug,'lesson-demo'),'动画演示']]);
+      }
+      const motion=motionFor(terse);
+      if(motion){
+        const {slug,watch,summary}=docs[motion];
+        return make(slug,watch||summary,[[motion,'动画演示'],[sectionId(slug,'steps'),'原理讲解']]);
       }
       const exactCase=caseTitles.get(terse)||caseTitles.get(cleaned);
       if(exactCase){
@@ -693,7 +720,7 @@
       const follow=short.length<=36&&fieldFollow.test(short);
       const bench=benchWords.test(short)||follow&&/调试|操作/.test(short);
       const named=compact(q);
-      const targeted=!!drawingFor(named,previousSlug)||/^请解释(?:这段话|这个公式的物理意义)/.test(q)||[named,cleanQuery(q)].some(key=>
+      const targeted=!!drawingFor(named,previousSlug)||!!motionFor(named)||/^请解释(?:这段话|这个公式的物理意义)/.test(q)||[named,cleanQuery(q)].some(key=>
         fullTitles.has(key)||methods.has(key)||headingIndex.has(key)||equationIndex.has(key));
       const checking=follow||(!targeted&&checkWords.test(short));
       const prev=bySlug(previousSlug);

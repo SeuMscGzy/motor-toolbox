@@ -37,7 +37,7 @@
 <figure><figcaption>时域窗口 <small>阴影从窗首起标出所选频率的一个周期，最长显示到窗末</small></figcaption><canvas id="rs-time" role="img" aria-label="所选通道的原始时间窗"></canvas></figure>
 <figure><figcaption>FFT 单边幅值谱 <small>拖动金色游标，或用方向键逐点读取幅值</small></figcaption><canvas id="rs-fft" role="img" aria-label="频率沿横轴增加，谱线高度表示原通道的峰值幅度。可使用图下的频点游标读取每一格。"></canvas></figure>
 </div>
-<div class="spectrum-inspect"><div class="spectrum-bin"><label for="rs-bin">频点游标</label><input type="range" min="0" max="256" step="1" id="rs-bin" aria-describedby="rs-bin-read"><output id="rs-bin-read" for="rs-bin"></output></div><div class="rs-spectrum-tools"><label>频率范围 <select id="rs-view"><option value="half">0 → 奈奎斯特频率</option><option value="quarter">0 → fₛ/8（低频段）</option></select></label></div></div>
+<div class="spectrum-inspect"><div class="spectrum-bin"><label for="rs-bin">频点游标</label><input type="range" min="0" max="256" step="1" id="rs-bin" aria-describedby="rs-bin-read"><output id="rs-bin-read" for="rs-bin"></output></div><div class="rs-spectrum-tools"><label>频率范围 <select id="rs-view"><option value="half">0 → 奈奎斯特频率</option><option value="quarter">0 → fₛ/8（低频段）</option><option value="near">局部放大 · 13 点</option></select></label></div></div>
 <div class="rs-peaks"><div><h3>主要局部峰值</h3><p>点击读数即可定位频点。按幅值列出至多五个局部峰，略去直流和幅度不超过时域峰值 10⁻⁹ 倍的谱线。勾选去均值时，阈值按去均值后的信号计算。</p></div><div id="rs-peaks" aria-label="最强频谱峰值"></div></div>
 </div>
 <div class="record-actions"><div><button type="button" id="rs-to-scope">回到波形台核对此窗 ↗</button><span>在波形台打开同一份原始记录，游标落在窗起点。已打开的配套工作台会继续使用。</span></div><button id="rs-export" type="button">导出完整频谱 CSV</button></div>

@@ -105,14 +105,14 @@
       const script = document.createElement('script');
       script.src = url('finder-data.js');
       script.onload = () => {
-        const sections={passage:'小节',frame:'工况',equation:'公式',method:'测算',timing:'原理',diagram:'动画',drawing:'图解'};
+        const sections={passage:'小节',frame:'工况',equation:'公式',method:'测算',timing:'原理',diagram:'动画',drawing:'图解',motion:'动画'};
         const topics=new Map(window.motorFinder.filter(row=>row[0]==='topic'&&!row[6]).map(row=>[row[3],row[1]]));
         index = window.motorFinder.map(([type,title,path,slug,aliases,formula,section,clues]) => {
           if(Object.hasOwn(sections,section)){
-            const [key,...terms]=['method','timing','diagram','drawing'].includes(section)?aliases.split(' '):[aliases];
+            const [key,...terms]=['method','timing','diagram','drawing','motion'].includes(section)?aliases.split(' '):[aliases];
             const parent=topics.get(key)||key;
             return {inline:true,title:normalize(title),parent:normalize(parent+key),section,path,
-              terms:terms.map(normalize),
+              terms:terms.map(t=>section==='drawing'?normalize(t).replace(/[《》「」、,，！!?？:“”"']/g,''):normalize(t)),
               badge:path.endsWith('#field-case')?'工况分析':sections[section],display:title+' · '+parent};
           }
           const key = normalize(slug);
@@ -151,15 +151,36 @@
     const literal=normalize(raw).replace(/[?？。！]/g,'');
     const brief=literal.replace(/^(?:请问|我想看|打开|查找|请解释一下|请解释)/,'');
     const analysisDesk=!intent&&analysisRoute(brief);
-    const picture=brief.replace(/[《》「」,，！“”]/g,'').replace(/^(?:那|这个|这篇|请问|请|能不能|能否|可以|我想|想|帮我|给我|有没有|有|打开|查看|找一下|看一下|看看|看下|看|来|一张|个|张|对应的|相关的|它的|的)+|(?:吗|呢|在哪|在哪里|在哪儿|看看|吧)$/g,'');
-    const subject=picture.replace(/(?:示意图|原理图|结构图|电路图|接线图|时序图|流程图|框图|插图|配图|图示|图解|图)$/,'');
-    const drawing=picture!==subject?[subject,picture.replace(/图$/,'')].map(s=>s.replaceAll('的','')):[];
+    const animation=brief.replace(/[《》「」、,，！!?？:“”"']/g,'')
+      .replace(/^(?:请问|请|给我|帮我|我想|能否|可以|找一下|看一下|看看|查看|打开|播放|演示一下|演示|看)+/,'')
+      .replace(/(?:可以吗|哪里看|在哪里|在哪|呢|吗|吧)$/,'');
+    const subject=animation.replace(/(?:的)?(?:动画演示|互动演示|交互动画|动态演示|动画|演示|动图|仿真)$/,'');
+    const drawing=[];
+    let picture=brief.replace(/[《》「」、,，！!?？:“”"']/g,'').replace(/(?:吗|呢|在哪|在哪里|在哪儿|看看|吧|是什么样的)$/,'');
+    const suffix=/(?:示意图|原理图|结构图|电路图|接线图|时序图|流程图|框图|插图|配图|图示|图解|图)$/;
+    if(suffix.test(picture)){
+      // Keep longer matches such as 有效值 and 一个编码器计数 before dropping polite words.
+      const prefix=/^(?:那|这个|这篇|这张|请问|请|能不能|能否|可以|我想|想|帮我|给我|有没有|有|打开|调出|查看|找一下|找找|看一下|看看|看下|看|画出|画个|绘制|显示一下|画一下|画|展示|显示|来|一张|一幅|一个|个|张|幅|对应的|相关的|它的|的)/;
+      while(picture){
+        drawing.push(picture.replace(suffix,'').replaceAll('的',''),picture.replace(/图$/,'').replaceAll('的',''));
+        const next=picture.replace(prefix,'');
+        if(next===picture)break;
+        picture=next;
+      }
+    }
     for(const item of index) {
       if(analysisDesk&&item.path===analysisDesk){
         matches.push({row:[label[item.type],item.display,item.path],score:1e6});
         continue;
       }
       if(item.inline){
+        if(item.section==='motion'){
+          const name=item.title.replace(/[《》「」、,，！!?？:“”"']/g,'');
+          if(animation===name||subject!==animation&&(subject===name||item.terms.includes(subject))){
+            matches.push({row:[item.badge,item.display,item.path],score:6e5});
+          }
+          continue;
+        }
         if(item.section==='drawing'){
           if(item.title===literal || drawing.some(s=>item.terms.includes(s)))
             matches.push({row:[item.badge,item.display,item.path],score:5e5});
@@ -222,7 +243,11 @@
         intent==='公式' ? item.path+'#formulas' : intent==='调试' ? item.path+'#bench-check' : item.path;
       matches.push({row:[intent||label[item.type],item.display,path],score:exact?2e5:score+(item.type==='topic'?3:0)});
     }
-    return matches.sort((a,b)=>b.score-a.score).slice(0,10).map(it=>it.row);
+    const seen=new Set();
+    return matches.sort((a,b)=>b.score-a.score).filter(({row})=>{
+      if(seen.has(row[2]))return false;
+      seen.add(row[2]);return true;
+    }).slice(0,10).map(it=>it.row);
   }
   function choose(n,scroll) {
     const links=list.children;

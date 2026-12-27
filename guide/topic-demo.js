@@ -60,7 +60,8 @@
     const vx=-Math.sign(reach)*side*Math.cos(a),vy=Math.sign(reach)*side*Math.sin(a);
     attr(q('[data-park-normal]'),{d:'M'+(x+ux)+' '+(y+uy)+'l'+vx+' '+vy+'l'+(-ux)+' '+(-uy),opacity:side>2?1:0});
     attr(q('[data-park-axes]'), {transform:'rotate('+(-degrees)+' 220 244)'});
-    attr(q('[data-park-tag]'), {y:219-99*Math.sin(a)});
+    attr(q('[data-park-tag]'), {y:213-151*Math.sin(a)});
+    attr(q('[data-park-qtag]'), {x:194-147*Math.sin(a)});
     attr(q('[data-park-proj]'),{x2:x,y2:y,opacity:degrees===0?0:1});
     attr(q('[data-park-guide]'),{x1:x,y1:y});
     attr(q('[data-park-q]'),{x2:qx,y2:qy,opacity:degrees===0?.58:1});
@@ -167,7 +168,12 @@
       attr(q('[data-svm-level="'+j+'"]'),{cy:298+j*27-13*Number(code[j])});
     }
     const detail=code==='000'||code==='111'?'零矢量':code==='100'?'矢量 1':'矢量 2';
-    const span=reading(edge)+'–'+reading(edge+bands[index]*50)+' µs';
+    const span=fmt(edge)+'–'+fmt(edge+bands[index]*50)+' µs';
+    const lineVoltages=['AB','BC','CA'].map((name,j)=>{
+      const difference=48*(Number(code[j])-Number(code[(j+1)%3]));
+      return name+' '+(difference<0?'−48':difference)+' V';
+    });
+    q('[data-svm-lines]').textContent='线电压　'+lineVoltages.join('　');
     q('[data-svm-status]').textContent=code+' · '+detail+'    '+span;
     q('[data-svm-read]').textContent=reading(time)+' µs';
     control.setAttribute('aria-valuetext',reading(time)+' 微秒，状态 '+code.split('').join(' ')+'，'+detail);
@@ -206,7 +212,7 @@
     bands.forEach((share,j)=>{
       const width=span*share;
       attr(q('[data-svm-band="'+j+'"]'),{x:boundary,width});
-      attr(q('[data-svm-state="'+j+'"]'),{x:boundary+width/2,opacity:width>=19?1:0});
+      attr(q('[data-svm-state="'+j+'"]'),{x:boundary+width/2,opacity:width>=25?1:0});
       boundary+=width;
     });
     [z,z+a/2,z+(a+b)/2].forEach((start,j)=>{
@@ -217,20 +223,20 @@
   }
 
   function delayPicture(q, rpm, lag) {
-    const x=43, y=148, radius=95, a=angle(4*lag);
-    const vx = x+170*Math.cos(a), vy = y-170*Math.sin(a);
+    const x=28, y=154, radius=95, a=angle(4*lag), arcFlags=lag<0?' 0 0 1 ':' 0 0 0 ';
+    const vx = x+159*Math.cos(a), vy = y-159*Math.sin(a);
     const arcX = x+radius*Math.cos(a), arcY = y-radius*Math.sin(a);
     attr(q('[data-delay-vector]'),{x2:vx,y2:vy,opacity:lag===0?0:1});
     attr(q('[data-delay-tip]'),{cx:vx,cy:vy});
-    attr(q('[data-delay-arc]'),{d:lag===0?'':'M '+(x+radius)+' '+y+' A '+radius+' '+radius+' 0 0 0 '+arcX+' '+arcY});
-    attr(q('[data-delay-wedge]'),{d:lag===0?'':'M '+x+' '+y+' H '+(x+radius)+' A '+radius+' '+radius+' 0 0 0 '+arcX+' '+arcY+' Z'});
-    q('[data-delay-label]').textContent = '相差 '+fmt(lag)+'°';
+    attr(q('[data-delay-arc]'),{d:lag===0?'':'M '+(x+radius)+' '+y+' A '+radius+' '+radius+arcFlags+arcX+' '+arcY});
+    attr(q('[data-delay-wedge]'),{d:lag===0?'':'M '+x+' '+y+' H '+(x+radius)+' A '+radius+' '+radius+arcFlags+arcX+' '+arcY+' Z'});
+    q('[data-delay-label]').textContent = '相差 '+fmt(lag).replace('-','−')+'°';
     const d=-10*Math.sin(angle(lag)), quad=10*Math.cos(angle(lag));
-    attr(q('[data-lag-d]'),{x2:234+12*d});
-    attr(q('[data-lag-q]'),{x2:234+12*quad});
+    attr(q('[data-lag-d]'),{x2:238+12*d});
+    attr(q('[data-lag-q]'),{x2:238+12*quad});
     q('[data-lag-direct]').textContent=fmt(d).replace('-','−')+' A';
     q('[data-lag-quad]').textContent=fmt(quad)+' A';
-    const px = 270+160*rpm/6000, py = 154-94*lag/7.2;
+    const px = 350+100*rpm/6000, py = 154-94*lag/7.2;
     attr(q('[data-delay-guide]'),{x1:px,x2:px,y1:py});
     attr(q('[data-delay-level]'),{x2:px,y1:py,y2:py});
     attr(q('[data-delay-point]'),{cx:px,cy:py});
@@ -515,7 +521,11 @@
       draw:(_,q) => code => {
         const amperesPerCode=3.3/4096/.02;
         const corrected=(code-2058)*amperesPerCode, biased=(code-2048)*amperesPerCode;
-        const x=69+.855*(code-1858);
+        const x=52+.47*(code-1858);
+        const nearZero=code>=2046&&code<=2060;
+        attr(q('[data-adc-magnifier]'),{opacity:nearZero?1:0,transform:'translate('+(292+11*(Math.min(2060,Math.max(2046,code))-2046))+' 0)'});
+        attr(q('[data-zoom-true]'),{cy:101-106*corrected});
+        attr(q('[data-zoom-biased]'),{cy:101-106*biased});
         attr(q('[data-adc-guide]'),{x1:x,x2:x});
         attr(q('[data-adc-correct]'),{cx:x,cy:101-6.2*corrected});
         attr(q('[data-adc-biased]'),{cx:x,cy:101-6.2*biased});
@@ -576,13 +586,49 @@
         return {values,note};
       }
     },
+    'encoder-resolver': {
+      min:0,max:1023,step:1,start:0,title:k=>'计数 '+k,
+      draw:(_,q)=>{
+        let previous=null;
+        return k=>{
+          const mech=360*k/1024,elec=(3*mech+15)%360,x=62+380*k/1023;
+          attr(q('[data-enc-guide]'),{x1:x,x2:x});
+          for(const [key,cx,degrees] of [['mech',126,mech],['elec',354,elec]]){
+            const a=angle(degrees);
+            attr(q('[data-enc-needle="'+key+'"]'),{transform:'rotate('+(-degrees)+' '+cx+' 106)'});
+            attr(q('[data-enc-sector="'+key+'"]'),{d:degrees===0?'M'+cx+' 106':
+              'M'+cx+' 106h54A54 54 0 '+(degrees>180?1:0)+' 0 '+(cx+54*Math.cos(a))+' '+(106-54*Math.sin(a))+'Z'});
+            q('[data-enc-reading="'+key+'"]').textContent=reading(degrees)+'°';
+            attr(q('[data-enc-point="'+key+'"]'),{cx:x,cy:297-76*degrees/360});
+          }
+          const raw=k-previous;
+          const step=previous!==null && (Math.abs(raw)===1||Math.abs(raw)===1023);
+          const delta=raw===-1023?1:raw===1023?-1:raw;
+          // A scrub across distant codes has no measured trajectory. Only show a
+          // signed displacement at adjacent codes, including either wrap direction.
+          const normal='从零码起算　机械角 +'+reading(mech)+'°　电角度 +'+reading(3*mech)+'°';
+          const edge= k===0?'正转过零　1023 → 0　原始差 −1023，折回后为 +1 码':
+                      k===1023?'下一步正转过零　1023 → 0　角位移 +0.3516°':normal;
+          const signed=n=>(n>0?'+':'−')+(Number.isInteger(n)?Math.abs(n):reading(Math.abs(n)));
+          q('[data-enc-difference]').textContent=!step?edge:
+            (delta>0?'正转':'反转')+(Math.abs(raw)>1?'过零':'一步')+'　'+previous+' → '+k+
+            (Math.abs(raw)>1?'　原始差 '+signed(raw)+'，折回后为 '+signed(delta)+' 码':
+              '　机械角 '+signed(delta*360/1024)+'°，电角度 '+signed(delta*1080/1024)+'°');
+          previous=k;
+          const note='转轴每前进 1 码，机械角增加约 0.3516°，电角度增加约 1.0547°。表盘上的角度回到零点时，实际转向没有改变。';
+          return {values:[k,mech,elec],note};
+        };
+      }
+    },
     'angle-delay': {
-      pauses:[[1000,660],[3000,820]],
-      min:0,max:6000,step:50,start:0,title:v=>fmt(v)+' rpm',
+      pauses:[[-3000,750],[0,690],[1000,480],[3000,750]],
+      min:-6000,max:6000,step:50,start:0,title:v=>fmt(v).replace('-','−')+' rpm',
       draw:(_,q) => v => {
         const lag=360*4*(v/60)*50e-6;
         delayPicture(q,v,lag);
-        return {values:[v,lag,lag],note:'在固定的 50 µs 内，机械转速越高，电角变化越大。图中的补角取恒速模型的预测量。'};
+        const note = v<0 ? '反转时目标角沿负方向移动。旧角相对目标角超前，10 A 的正交轴电流在计算 d 轴上投下正分量。' :
+          '正转时目标角沿正方向移动。旧角相对目标角滞后，计算 d 轴上出现负分量。转速越高，这一分量的绝对值越大。';
+        return {values:[v,lag,lag],note};
       }
     },
     timing: {
@@ -604,7 +650,7 @@
       draw:(_,q) => spectrumModel(q)
     },
     'current-loop': {
-      min:0,max:2,step:.01,start:0,title:v=>fmt(v)+' ms',
+      min:0,max:2,step:.01,start:0,title:v=>'阶跃后 '+fmt(v)+' ms',
       draw:card => v => {
         const rate=2*Math.PI*400;
         const error=10*Math.exp(-rate*v/1000);
@@ -612,6 +658,10 @@
         const voltage=.0012*rate*error+.12*feedback;
         const values=[feedback,error,voltage];
         trackPicture(card,v,2,values);
+        const resistive=.12*feedback;
+        card.querySelector('[data-rl-ri]').textContent='电阻 '+resistive.toFixed(2)+' V';
+        card.querySelector('[data-rl-ldi]').textContent='电感 '+(voltage-resistive).toFixed(2)+' V';
+        attr(card.querySelector('[data-rl-share]'),{width:424*resistive/voltage});
         return {values,note:'随着电流接近 10 A，用来改变电流的电压逐步减小，所需电压趋向 1.2 V 的电阻压降。'};
       }
     },
@@ -668,13 +718,18 @@
     }
     attr(q('[data-field-trail]'),{d:trail(71.5,fieldAngle,fieldRpm)});
     attr(q('[data-shaft-trail]'),{d:trail(43,shaftAngle,shaftRpm)});
-    attr(q('[data-slip-field-turns]'),{width:248*fieldTurns/6.25});
-    attr(q('[data-slip-shaft-turns]'),{width:248*shaftTurns/6.25});
+    attr(q('[data-slip-field-turns]'),{width:216*fieldTurns/6.25});
+    attr(q('[data-slip-shaft-turns]'),{width:216*shaftTurns/6.25});
     q('[data-slip-field-count]').textContent=reading(fieldTurns)+' 圈';
     q('[data-slip-shaft-count]').textContent=reading(shaftTurns)+' 圈';
     q('[data-slip-speed]').textContent='转轴 '+shaftRpm+' rpm';
     q('[data-slip-time]').textContent=fmt(ms)+' ms';
     q('[data-slip-gap]').textContent='机械角差 '+fmt(fieldAngle-shaftAngle)+'°';
+    const slipAngle=2*(fieldAngle-shaftAngle);
+    const sx=405+32*Math.cos(angle(slipAngle)), sy=306-32*Math.sin(angle(slipAngle));
+    attr(q('[data-slip-electric-arc]'),{d:slipAngle>0?'M405 306H437A32 32 0 0 0 '+sx+' '+sy+'Z':''});
+    attr(q('[data-slip-electric-needle]'),{transform:'rotate('+(-slipAngle)+' 405 306)'});
+    q('[data-slip-electric]').textContent=fmt(slipAngle)+'°';
   }
 
   // Move the active board instead of recreating it. This preserves live controls,
@@ -982,6 +1037,20 @@
       });
     }
 
+    function showFieldRange(index){
+      const segment=scenes[index].querySelector('[data-fw-min]');
+      const min=Number(fw.min),max=Number(fw.max),step=Number(fw.step);
+      const range=q('[data-fw-interval]');
+      // Round IN towards feasible command values on the real 0.1 A slider.
+      // A nearest-value rounding can recommend a point outside the ellipse.
+      const lo=segment?Math.max(min,step*Math.ceil(+segment.dataset.fwMin/step-1e-8)):max+step;
+      const hi=segment?Math.min(max,step*Math.floor(+segment.dataset.fwMax/step+1e-8)):max;
+      const pct=x=>100*(x-min)/(max-min)+'%';
+      const show=x=>x.toFixed(1).replace('-','−');
+      fw.style.setProperty('--valid-min',pct(lo>hi?max:lo));
+      fw.style.setProperty('--valid-max',pct(hi));
+      range.textContent=lo>hi?'无可行值':show(lo)+' 至 '+show(hi)+' A';
+    }
     function changeField(value) {
       const index=data.frames.findIndex(f=>f.point.speed===data.frames[position].point.speed && f.point.id===value);
       if(index>=0){show(index);return;}
@@ -1044,6 +1113,7 @@
         if(fw) {
           fw.value=frame.point.id;
           fwRead.textContent=fmt(frame.point.id)+' A';
+          showFieldRange(position);
           drawWeakening(scenes[position],frame,data.motor,frame.point.id);
         }
         counter.textContent = (position+1)+' / '+data.frames.length;
@@ -1129,6 +1199,16 @@
     }
 
     function playSweep() {
+      if (card.dataset.lesson==='encoder-resolver') {
+        const stops=[256,512,768,1023].filter(k=>k>position).map(k=>[k,k===1023?1060:660]);
+        // 1024 is the unwrapped endpoint of one turn. The physical encoder
+        // reports zero there. Hold both neighbours so the final step is visible.
+        traverse(position,[...stops,[1024,950]],7,k=>{
+          const count=Math.round(k)%1024;
+          if(count!==position)show(count);
+        });
+        return;
+      }
       if (svm) { playModulation();return; }
       if (position===model.max) {
         show(model.start);
@@ -1140,7 +1220,10 @@
       const fullRange=model.max-model.min;
       if (model.pauses) {
         // Keep the two sides of a sampled event legible even on a slow display.
-        const stops=model.pauses.filter(([x])=>x>from).concat([[model.max,0]]);
+        // Start signed sweeps at rest and show both directions with a pause at zero.
+        const turn=movingToMinimum && from>model.min;
+        const reverse=turn ? [...model.pauses.filter(([x])=>x<from).reverse(),[model.min,650]] : [];
+        const stops=reverse.concat(model.pauses.filter(([x])=>x>(turn?model.min:from)),[[model.max,0]]);
         traverse(from,stops,5500/fullRange,raw=>{
           const step=Math.round((raw-model.min)/model.step);
           const next=Number((model.min+step*model.step).toFixed(6));
@@ -1252,6 +1335,16 @@
       show(value);
     }
     input.addEventListener(namedCases?'change':'input',()=>selectPosition(Number(input.value)));
+    if(card.dataset.lesson==='encoder-resolver'){
+      const step=d=>selectPosition((position+d+1024)%1024);
+      q('[data-enc-back]').addEventListener('click',()=>step(-1));
+      q('[data-enc-next]').addEventListener('click',()=>step(1));
+      input.addEventListener('keydown',event=>{
+        if(event.altKey||event.ctrlKey||event.metaKey)return;
+        const d=/^Arrow(Left|Down)$/.test(event.key)?-1:/^Arrow(Right|Up)$/.test(event.key)?1:0;
+        if(d){event.preventDefault();step(d);}
+      });
+    }
     if (card.dataset.lesson==='foc') {
       q('[data-park-position-control]').hidden=false;
       q('[data-park-position]').addEventListener('input',()=>selectPosition(position));
@@ -1304,6 +1397,9 @@
       element.dispatchEvent(new Event('input',{bubbles:true}));
     };
     if(model)bindDiagram(q('[data-demo-scrub]'),input,f=>adjust(input,model.min+f*(model.max-model.min)));
+    if(card.dataset.lesson==='current-sensing'){
+      bindDiagram(q('[data-adc-scrub]'),input,f=>adjust(input,2046+Math.round(14*f)));
+    }
     if(cycleTime){
       cycleTime.addEventListener('input',()=>{stop();calculate(position);});
       bindDiagram(q('[data-cycle-select]'),input,f=>adjust(input,Math.min(10,Math.floor(10*f)+1)));

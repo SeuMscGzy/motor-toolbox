@@ -72,7 +72,7 @@ window.createLessonMotion = (card,data) => {
   function flow(a,b,col,cycles=4) {
     const [x,y]=a,[u,v]=b;
     for(let j=0;j<3;j++) {
-      const tail=line(x,y,x,y,col,2.2);
+      const tail=add('line',{x1:x,y1:y,x2:x,y2:y,stroke:col,'stroke-width':2.2});
       const ball=dot(0,0,ink,2.8,col,1);
       painters.push(p=>{
         const t=(p*cycles+j/3)%1;
@@ -188,21 +188,31 @@ window.createLessonMotion = (card,data) => {
       label(151,y+69,rpm===0?'保持转矩 2 N·m，做功 0 J':'轴上做功 '+num(tq*rpm*2*PI/1500)+' J',gold,'start');
     },
     literature(v,i){
-      const y=row(62);
-      if(i<2){
-        // Read the two terminal definitions before drawing phasors.
-        for(const [n,yy] of [111,164].entries()){
-          const p=run([[47,yy],[157,yy],[275,yy]],n?gold:blue,.38*n,.5+.38*n);
-          if(p)p.setAttribute('stroke-width','1.55');
+      const y=row(45);
+      if(i===0){
+        for(const [j,cx] of [122,358].entries()){
+          const glow=rect(cx-94,101,188,73,j?gold:blue,.07,8);
+          run([[cx-50,202],[cx+50,202]],j?gold:blue,j*.45,j*.45+.45,1.7);
+          painters.push(t=>glow.setAttribute('opacity',.18*Math.sin(PI*clamp((t-j*.45)/.45))));
+        }
+      }else if(i===1){
+        // Show the two probes together. Do not imply a current path between them.
+        for(const [j,ends] of [[[184,136],[86.5,136+32.5*Math.sqrt(3)]],[[420,136],[355,136]]].entries()){
+          for(const [cx,cy] of ends){
+            const ring=dot(cx,cy,'none',10,j?gold:blue,2.2);
+            painters.push(t=>{
+              const phase=clamp(2*t-j),pulse=Math.sin(PI*phase);
+              settings(ring,{r:8+5*pulse,opacity:pulse});
+            });
+          }
         }
       }else{
-        const n=[155,127],a=[237,127],b=[114,127+41*Math.sqrt(3)];
-        run([n,a],blue,.05,.36,3);
-        run([n,b],gold,.31,.62,3);
-        if(i===3)run([b,a],violet,.60,1,3.2);
-        else trace(arc(...n,29,-120,0,green,2),.34,.6);
+        const n=[127,146],a=[217,146],b=[82,146+45*Math.sqrt(3)];
+        run([n,a],blue,.03,.33,2.8);run([n,b],gold,.3,.59,2.8);
+        if(i===3)run([b,a],violet,.57,.99,3.1);
+        else trace(arc(...n,24,-120,0,green,2),.35,.6);
       }
-      label(240,y+37,['400 V 和 230 V 各量在哪两点之间？','相电压接 A、N，线电压接 A、B','同一起点，两相电压相差 120°','从 B 指向 A，长度为相电压的 √3 倍'][i],green);
+      label(240,y+30,['能否把这两个数直接相减？','电压表的两支表笔各接在哪里？','以星点 N 为参考，画出两支相电压相量','线电压有效值为 398.37 V，与标称值相差约 1.63 V'][i],green);
     },
     'hw-current-chain'(v){
       const [amps,volts,code]=v;
@@ -236,32 +246,6 @@ window.createLessonMotion = (card,data) => {
       }
       painters.push(t=>read.setAttribute('opacity',String(clamp((t-.72)/.18))));
       dot(357,111,ink,2.4);
-    },
-    'encoder-resolver'(v,i) {
-      // Angle changes relative to the preceding count, not the physical speed.
-      const m=v[1],prev=i ? data.frames[i-1].values[1] : -360/1024;
-      if(!i)for(const [cx,c] of [[129,gold],[351,violet]])run([[cx-35,244],[cx+35,244]],c,.07,.96,2.2);
-      for(const [cx,col] of [[129,gold],[351,violet]]){
-        const angle=theta=>cx===129?theta:3*theta+15;
-        // Mechanical travel and electrical travel share one time variable.
-        // Use unwrapped angles to preserve the +270° direction across 360°.
-        const start=angle(prev),end=angle(m);
-        const needle=svg.querySelector('[data-scene-step="'+i+'"] [data-dial-needle="'+cx+'"]');
-        const halo=dot(0,0,col,7,'none',0);
-        const tip=dot(0,0,col,3.1,ink,1);
-        if(i>0){
-          trace(arc(cx,108,59,start,end,col,2.2),1);
-          dot(...point(cx,108,59,start),slate,2.7,col,1.4);
-        }
-        dot(cx,108,ink,3.8,col,1.6);
-        painters.push(t=>{
-          const a=start+(end-start)*t;
-          if(needle)needle.setAttribute('transform','rotate('+(end-a)+' '+cx+' 108)');
-          const pt=point(cx,108,62,a);
-          move(halo,...pt);move(tip,...pt);
-          halo.setAttribute('opacity',String(.26*Math.sin(t*PI)));
-        });
-      }
     },
     'sample-pair'(v) {
       const y=a=>162-(a-4.4)*108;
@@ -441,19 +425,24 @@ window.createLessonMotion = (card,data) => {
       }
     },
     'hil-verdict'(v,i) {
-      const seq=['000111','000011','001101','0011?1','??0011'][i],y=row(101);
-      line(73,y+64,408,y+64,faint,1);
-      line(274,y+17,274,y+78,gold,1.2,'3 4');
-      label(73,y+24,'禁止反馈',ink,'start',14);
-      for(let j=0;j<6;j++) {
-        const s=seq[j],x=73+67*j;
-        if(s==='?'){label(x,y+56,'?',violet);continue;}
-        let yy=y+64-28*Number(s);
-        line(x-21,yy,x+21,yy,s==='1'?green:gold,2.5);
-      }
-      const mark=line(0,y+29,0,y+79,ink,1.5);
-      follow(mark,t=>[73+67*Math.min(5,Math.floor(t*6)),0]);
-      label(240,y+93,'各点只表示一次采样，问号不补零',ink,'middle',13.4);
+      const active=svg.querySelector('[data-scene-step="'+i+'"]');
+      const trials=[...active.querySelectorAll('[data-hil-variant]')];
+      const probe=dot(0,57,ink,4.8,green,2.1);
+      const stem=line(0,63,0,78,green,1.8);
+      const focus=add('rect',{x:0,y:82,width:38,height:41,rx:6,stroke:green,'stroke-width':1.6,fill:'none'});
+      const mark=trials.length?null:line(0,205,0,290,ink,1.5);
+      painters.push(t=>{
+        const at=Math.min(5,Math.floor(t*6/(trials.length ? .52:1)));
+        const x=46+61*at;
+        move(probe,x,0);move(stem,x,0);move(focus,x-19,0);
+        const opacity=t<(trials.length ? .52:.97)?1:0;
+        for(const e of [probe,stem,focus])e.setAttribute('opacity',opacity);
+        if(mark){move(mark,x,0);mark.setAttribute('opacity',opacity);}
+        for(let j=0;j<trials.length;j++){
+          const phase=(t-.48)*trials.length/.46;
+          trials[j].setAttribute('opacity',.23+.77*clamp((phase-j)*3.8));
+        }
+      });
     },
     'emc-debug'(v,i) {
       for(const [j,pts] of [[0,[0,2]],[1,[1,3]]]){

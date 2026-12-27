@@ -19,7 +19,7 @@
 <header class="record-header"><h1 id="fft-title">采样区间与窗函数对频谱的影响</h1><p>从同一份记录里截取两段数据，得到的谱峰可能不同。先在时域图上确认起止时刻和运行状态，再比较单边幅值谱。固定采样区间，只改变窗函数，可以把加窗的影响和工况变化区分开来。</p></header>
 <section id="workbench" class="rs-console" aria-labelledby="bench-title">
 <header class="rs-console-head"><div><h2 id="bench-title">记录、通道与分析窗</h2></div><span id="rs-source" class="rs-tag">离线 · 合成样例</span></header>
-<div class="rs-source-tools"><details class="record-examples"><summary>合成样例与原始 CSV</summary><div><button id="rs-coherent" type="button">50 Hz · 落在频点</button><button id="rs-leak" type="button">53 Hz · 介于两点之间</button><a href="./spectrum-sample.csv" download>格式样例 CSV</a></div><p>保持 512 点窗和 1600 Hz 采样率，比较 50 Hz 与 53 Hz 的主峰及相邻谱线。</p></details></div>
+<div class="rs-source-tools"><details class="record-examples"><summary>合成样例与原始 CSV</summary><div><button id="rs-coherent" type="button">50 Hz · 落在频点</button><button id="rs-leak" type="button">53 Hz · 介于两点之间</button><a href="./spectrum-sample.csv" download>格式样例 CSV</a></div><p>在“频率范围”里选“局部放大”，用 512 点窗比较 50 Hz 和 53 Hz。再把窗长改为 256 点，切换两组样例，观察相邻谱线的高度。</p></details></div>
 <p id="rs-status" role="status" aria-live="polite">从 50 Hz 合成记录开始。</p>
 <div class="rs-controls">
 <label>通道<select id="rs-channel"></select></label>
@@ -34,7 +34,7 @@
 <figure><figcaption>时域窗口 <small>横轴为相对窗首的秒数，原记录首末时刻见「起始样本」</small></figcaption><canvas id="rs-time" role="img" aria-label="所选通道的原始时间窗"></canvas></figure>
 <figure><figcaption>FFT 单边幅值谱 <small>金色游标标出所选频点，初次显示最高局部峰</small></figcaption><canvas id="rs-fft" role="img" aria-label="频率沿横轴增加，谱线高度表示原通道的峰值幅度。可使用图下的频点游标读取每一格。"></canvas></figure>
 </div>
-<div class="spectrum-inspect"><div class="spectrum-bin"><label for="rs-bin">频点游标</label><input type="range" min="0" max="256" step="1" id="rs-bin" aria-describedby="rs-bin-read"><output id="rs-bin-read" for="rs-bin"></output></div><div class="rs-spectrum-tools"><label>频率范围 <select id="rs-view"><option value="half">0 → 奈奎斯特频率</option><option value="quarter">0 → fₛ/8（低频段）</option></select></label></div></div>
+<div class="spectrum-inspect"><div class="spectrum-bin"><label for="rs-bin">频点游标</label><input type="range" min="0" max="256" step="1" id="rs-bin" aria-describedby="rs-bin-read"><output id="rs-bin-read" for="rs-bin"></output></div><div class="rs-spectrum-tools"><label>频率范围 <select id="rs-view"><option value="half">0 → 奈奎斯特频率</option><option value="quarter">0 → fₛ/8（低频段）</option><option value="near">局部放大 · 13 点</option></select></label></div></div>
 <div class="rs-peaks"><div><h3>主要局部峰值</h3><p>峰的位置取 FFT 频点，不做插值；列表排除直流，忽略低于预处理后信号峰值 10⁻⁹ 的数值残差。这不是检测灵敏度或噪声门限。直流、近邻泄漏和噪声需结合工况解释。</p></div><div id="rs-peaks" aria-label="最强频谱峰值"></div></div>
 </div>
 <div class="record-actions"><a href="./record-spectrum.html#workbench">分析工具 · 导入自己的记录 →</a><button id="rs-export" type="button">导出当前频谱 CSV</button></div>

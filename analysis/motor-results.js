@@ -268,9 +268,9 @@
     svg('circle',{cx:peakX,cy:peakY,r:5.7,fill:palette[0],stroke:'#113440','stroke-width':2});
     // Keep labels to the unobstructed side of the curve on rising and falling records.
     const shift=peakX>635?-12:12;
-    label(peakX+shift,result.target>result.initial?Math.max(19,peakY-11):Math.min(237,peakY+19),'#def7ea','峰值',shift<0?'end':'start');
+    label(peakX+shift,result.target>result.initial?Math.max(19,peakY-11):Math.min(237,peakY+19),'#def7ea',result.target>result.initial?'最高点':'最低点',shift<0?'end':'start');
     $('legend').textContent = '橙线为给定，青线为反馈，细色带为允许范围。拖动游标或按方向键查看采样值。';
-    makeTable('阶跃与峰值', ['初始反馈','新给定','峰值反馈','达峰时间'], [
+    makeTable('阶跃与峰值', ['初始反馈','新给定',result.target>result.initial?'最高反馈':'最低反馈','对应时刻'], [
       [result.initial,result.target,result.peakValue].map(value => valueWithUnit(value, unitName)).concat(fmt(result.peakAt)+' s'),
     ]);
     pointCursor(rows.length,i=>{
@@ -323,9 +323,9 @@
     if (valid) svg('circle',{cx:x,cy:y,r:4,fill:'#edf4eb'});
     else label(x,y-11,'#f8d198','缺少可靠的 A 相参考','middle');
     $('legend').textContent= valid
-      ? '以 A 相为 0°，逆时针为正。外圈对应 '+valueWithUnit(largest,unitName)+'，各相采用同一比例。'
+      ? '以 A 相为 0°，逆时针为正。外圈对应 '+valueWithUnit(largest,unitName)+'。将指针移至右表或用 Tab 键逐相查看。'
       : 'A 相基波太小，无法确定相对角。仍可读取各相的基波有效值。';
-    makeTable('逐相读数', ['通道','有效值','均值','基波有效值','相对角'], result.phases.map((phase, i) => [
+    makeTable('逐相读数', ['通道','总有效值','均值','基波有效值','相对角'], result.phases.map((phase, i) => [
       'ABC'[i]+' · '+data.names[Number($(channels[i]).value)],
       valueWithUnit(phase.rms,unitName),
       valueWithUnit(Math.abs(phase.dc) < phase.rms * 1e-12 ? 0 : phase.dc,unitName),
@@ -376,6 +376,56 @@
     }
   }
 
+  function summarize(result, unitName) {
+    // Keep the reported value tied to the same selected rows and units as
+    // the chart. No cause or acceptance threshold is inferred from the trace.
+    const heading=$('summary'), description=document.createElement('span');
+    const show=(title, message)=>{
+      description.className='measure-reading';
+      description.textContent=message;
+      heading.replaceChildren(title,description);
+    };
+    const value=n=>valueWithUnit(n,unitName);
+    if(tool==='step'){
+      const rising=result.target>result.initial;
+      const peak=(rising?'最高':'最低')+'反馈为 '+value(result.peakValue);
+      const at=result.peakAt===0?'阶跃当拍':'阶跃后 '+fmt(result.peakAt)+' s';
+      show('阶跃结果','新给定为 '+value(result.target)+'。'+at+'，'+peak+'。'+
+        (result.settling===null?'本段记录尚不能确认稳定时间。':'从 '+fmt(result.settling)+' s 起保持在允许范围内。'));
+      return;
+    }
+    if(tool==='order'){
+      if(!result.peaks.length){
+        show('阶次谱','本段记录在可读范围内没有非零局部峰。');
+        return;
+      }
+      const [order,amp]=result.peaks[0];
+      const lo=fmt(order*result.rpmMin/60),hi=fmt(order*result.rpmMax/60);
+      const range=lo===hi?lo:lo+' 至 '+hi;
+      show('最强局部峰',fmt(order)+' 阶，幅值 '+value(amp)+'。按本段转速折算，这一阶对应 '+range+' Hz。');
+      return;
+    }
+    const rms=result.phases.map(p=>p.rms);
+    const mean=rms.reduce((sum,x)=>sum+x,0)/3;
+    if(!mean){
+      show('三相总有效值','三相均为零，无法以平均值为基准计算偏差率。');
+      return;
+    }
+    const deviation=rms.map(x=>Math.abs(x-mean));
+    const max=Math.max(...deviation);
+    if(max<=mean*1e-12){
+      show('三相总有效值','三相均为 '+value(mean)+'，在显示精度内一致。');
+      return;
+    }
+    const far=rms.map((_,i)=>i).filter(i=>max-deviation[i]<=mean*1e-12);
+    const rows=$('table').querySelectorAll('tbody tr');
+    for(const i of far)rows[i].classList.add('rms-extreme');
+    const k=far[0];
+    const lead=far.length===1?'ABC'[k]+' 相为 '+value(rms[k])+'，比平均值'+(rms[k]<mean?'低':'高')
+      :far.map(i=>'ABC'[i]+' 相').join('和')+'与平均值的偏差率均为';
+    show('三相总有效值','三相平均为 '+value(mean)+'。'+lead+' '+fmt(result.imbalance)+'%，偏差最大。');
+  }
+
   function render(result, options, unitName) {
     plot.replaceChildren();
     let metrics;
@@ -393,7 +443,7 @@
     } else if (tool === 'phase') {
       metrics = [
         ['sum_rms','A+B+C 残差有效值',result.sumRms,unitName],
-        ['rms_imbalance_pct','有效值最大偏差率',result.imbalance,'%'],
+        ['rms_imbalance_pct','总有效值最大偏差率',result.imbalance,'%'],
         ['positive_rms','基波正序有效值',result.positive,unitName],
         ['negative_rms','基波负序有效值',result.negative,unitName],
         ['negative_positive_pct','负序 / 正序',result.negativeRatio,'%'],
@@ -420,6 +470,7 @@
       row.append(mark,reading);
       return row;
     }));
+    summarize(result,unitName);
     $('results').hidden = false;
     $('export').disabled = false;
     exported = tool === 'order'

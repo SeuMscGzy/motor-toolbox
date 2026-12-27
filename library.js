@@ -172,29 +172,47 @@
   function showSaved(){
     const slot=q('#study-shelf');
     if(!slot)return;
-    const state=get(),all=new Map();
-    for(const a of qa('a[href$=".html"]',route)) {
+    const state=get(),all=new Map(),chapters=new Map(),start=q('.route-hero .module-start',route);
+    for(const a of qa('.route-stages .route-chapters a',route)) {
       const id=a.pathname.split('/').pop().replace(/\.html$/,'');
-      if(Object.hasOwn(state,id))all.set(id,a);
+      chapters.set(id,a);
+      if(Object.hasOwn(state,id)&&state[id]&&typeof state[id]==='object')all.set(id,a);
+      a.toggleAttribute('data-done',!!state[id]?.done);
+      a.removeAttribute('data-resume');
     }
-    const saved=[...all.keys()].filter(k=>state[k]?.saved),done=[...all.keys()].filter(k=>state[k]?.done);
+    const saved=[...all.keys()].filter(k=>state[k].saved),done=[...all.keys()].filter(k=>state[k].done);
     const last=[...all.keys()].sort((a,b)=>state[b].time-state[a].time)[0];
     slot.replaceChildren();
+    slot.hidden=!last;
     slot.append(el('summary','我的学习记录　·　收藏 '+saved.length+'　已掌握 '+done.length));
     const open=(id,text,anchor='')=>{
       const a=el('a',text);
       a.href='./'+id+'.html'+(/^[\w-]+$/.test(anchor)?'#'+anchor:'');return a;
     };
-    if(last){
-      const l=el('div','','shelf-row');
-      const next=state[last].next;
-      const destination=state[last].done&&next&&/^[a-z0-9-]+$/.test(next)&&qa('a[href]',route).some(a=>a.pathname.endsWith('/'+next+'.html'))?next:'';
-      l.append(destination?open(destination,'继续学习下一篇 →'):open(last,'继续阅读《'+state[last].title+'》',state[last].at));slot.append(l);
+    if(start && chapters.size){
+      const following=last&&state[last].done&&chapters.has(state[last].next)?state[last].next:'';
+      const id=following||last||chapters.keys().next().value;
+      const a=chapters.get(id);
+      const at=following?'':state[id]?.at;
+      const destination=a.getAttribute('href');
+      start.setAttribute('href',at&&/^[\w-]+$/.test(at)?destination.split('#')[0]+'#'+at:destination);
+      q('span',start).textContent=following?'继续学习下一篇':last?'接着上次读':'从第一篇开始';
+      q('strong',start).textContent=q('strong',a).textContent;
+      if(last)a.toggleAttribute('data-resume',true);
+    }
+    for(const stage of qa('.route-stages details[name="study-route"]',route)){
+      const summary=q('summary',stage), count=qa('a[data-done]',stage).length;
+      q('small',summary)?.remove();
+      if(!count)continue;
+      const total=qa('.route-chapters a',stage).length;
+      const score=el('small',count+'/'+total);
+      score.setAttribute('aria-label','已掌握 '+count+' 篇，共 '+total+' 篇');
+      summary.append(score);
     }
     for(const [items,label] of [[saved,'我的收藏'],[done,'已掌握']]){
       if(!items.length)continue;
       const row=el('div','','shelf-row');row.append(el('strong',label));
-      for(const id of items) row.append(open(id,state[id].title,state[id].at));
+      for(const id of items) row.append(open(id,q("strong",all.get(id)).textContent,state[id].at));
       slot.append(row);
     }
     slot.append(el('p','在文章上方打开「本篇目录」，可收藏文章或标记已掌握。记录只保存在当前浏览器。'));
@@ -210,7 +228,7 @@
     showSaved();window.addEventListener('pageshow',showSaved);window.addEventListener('storage',showSaved);return;
   }
   const slug=location.pathname.split('/').filter(Boolean).pop().replace(/\.html$/,'');
-  if(!/^[a-z0-9-]+$/.test(slug))return;
+  if(!/^[a-z0-9_-]+$/.test(slug))return;
   const title=q('h1',main)?.textContent.trim()||document.title;
   const next=q('[rel=next]',main)?.pathname.split('/').pop()?.replace(/\.html$/,'');
   const remember=patch=>{
@@ -228,11 +246,21 @@
     const label=node.id==='sensor-lab'?'传感器与锁存时刻动画':node.id==='harmonic-lab'?'谐波成因与阶次动画':node.id==='sampling-map'?'PWM 采样时序图':node.id==='contrast'?'工况对照':node.id==='lesson-demo'?(q('#harmonic-lab',main)?'频谱泄漏动画':q('#sensor-lab',main)?'零点与量程动画':'动画验证'):node.id==='bench-check'?'调试方法 · '+q('h2',node).textContent.trim():(q('h3,h2,summary',node)||node).textContent.trim();
     if(label)headings.push({node,label});
   }
+  // Add figures after numbering headings. Published read-N deep links must not move.
+  for(const node of qa('.lesson-prose .engineering-figure[id]',main)){
+    const label=q('figcaption strong',node)?.textContent;
+    if(!label)continue;
+    const next=headings.findIndex(row=>node.compareDocumentPosition(row.node)&Node.DOCUMENT_POSITION_FOLLOWING);
+    headings.splice(next<0?headings.length:next,0,{node,label});
+  }
   if(!headings.length)headings.push({node:main,label:title});
   const menu=el('dialog','','read-menu');
   menu.setAttribute('aria-label','本篇目录与学习记录');
-  const head=el('div','','read-row');
-  head.append(el('strong','本篇目录'),button('关闭',()=>menu.close()));
+  const head=el('div','','read-row read-top');
+  const name=el('div','','read-name');
+  name.append(el('span','本篇目录'),el('strong',title));
+  const closeMenu=button('关闭',()=>menu.close());
+  closeMenu.setAttribute('aria-label','关闭目录');
   const records=el('div','','read-row read-choices'),feedback=el('span','','read-feedback');
   feedback.setAttribute('role','status');
   function display(){
@@ -249,11 +277,36 @@
     }
   }
   display();
-  menu.append(head,records,feedback);
-  menu.append(el('p','选中正文或点击公式，即可向小箱提问。','read-hint'));
+  records.append(closeMenu);head.append(name,records);
+  menu.append(head);
   const body=el('nav');body.setAttribute('aria-label','跳到本篇小节');
-  menu.append(body);
+  const outline=el('div','','read-column read-outline'),practice=el('div','','read-column read-practice');
+  outline.setAttribute('role','group');outline.setAttribute('aria-label','原理与测算');
+  practice.setAttribute('role','group');practice.setAttribute('aria-label','动画、排查与延伸阅读');
+  outline.append(el('div','原理与测算','read-group'));
+  practice.append(el('div','工况与动画','read-group'));
+  body.append(outline,practice);
+  const foot=el('div','','read-row read-foot');
+  foot.append(el('p','选中正文或点击公式，可以就地向小箱提问。','read-hint'),feedback);
+  menu.append(body,foot);
   const chapterAnchor=node=>node?.matches(':is(#measurement,#pwm-sampling,#sensor-principles,#sensor-response,#harmonic-origins) > h3:first-child')?node.parentElement.id:(node?.id||'');
+  // Preserve the full instructions in normal reading order. On a direct link
+  // start at the earliest complete paragraph that still leaves room for the plot
+  // and controls. Do not move the page when the user subsequently drags a slider.
+  function positionLesson(target,frame=false){
+    let start=target;
+    if(target.id==='lesson-demo' && matchMedia('(min-width:1000px)').matches){
+      const desk=q('.demo-desk',target);
+      const card=q('.topic-demo',target);
+      const margin=(q('.site-shell')?.offsetHeight||68)+10;
+      if(card&&desk&&!card.closest('dialog')){
+        const bottom=desk.getBoundingClientRect().bottom;
+        const candidates=[target,q('#demo-setup',target),q('#weave-title',target)];
+        start=(!frame&&candidates.find(el=>el&&bottom-el.getBoundingClientRect().top<=innerHeight-margin-(el===target?22:8)))||card;
+      }
+    }
+    start.scrollIntoView({block:'start',behavior:'instant'});
+  }
   let sectionCount=0;
   for(const {node,label} of headings){
     const a=el('a',label), sectionURL=new URL(location.href);
@@ -262,21 +315,33 @@
     const anchor=chapterAnchor(node);
     sectionURL.hash=anchor;
     a.href=sectionURL.search===location.search?'#'+anchor:sectionURL.href;
+    const inProse=node.matches('.lesson-prose h3,.lesson-prose .engineering-figure');
+    const column=inProse?outline:practice;
     if(node.matches('.lesson-prose h3'))a.dataset.order=String(++sectionCount).padStart(2,'0');
-    if(node.matches('#sampling-map,#sensor-lab')||(node.id==='contrast'&&!q('#sampling-map,#sensor-lab',main)))body.append(el('div','算例与动画','read-group'));
-    if(node.id==='diagnosis')body.append(el('div','现场问题','read-group'));
-    if(node.id==='technical-detail')body.append(el('div','推导与资料','read-group'));
+    if(node.matches('.engineering-figure')){a.className='read-figure';a.dataset.order='图';}
+    if(node.id==='lesson-demo'){
+      a.textContent=q('h2',node)?.textContent.trim().replace(/^动画验证/,'')||label;
+      a.className='read-motion';
+    }
+    if(node.id==='contrast'&&q('h2',node))a.textContent='工况对照 · '+q('h2',node).textContent.trim();
+    if(node.id==='diagnosis'){
+      column.append(el('div','现场问题','read-group'));
+      a.textContent=q('h3',node)?.textContent.trim()||label;
+    }
+    if(node.id==='technical-detail')column.append(el('div','进阶分析','read-group'));
+    if(node.id==='io')column.append(el('div','数据与资料','read-group'));
     if(node.classList.contains('weave-step')||node.id==='field-case')a.className='read-sub';
+    if(node.id==='harmonic-lab'||node.id==='sensor-lab'||node.id==='sampling-map')a.className='read-motion';
     a.onclick=ev=>{
       if(ev.button!==0||ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.altKey)return;
       menu.close();
       if(location.protocol==='file:'&&a.search!==location.search)return;
       ev.preventDefault();
       for(let p=node.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;
-      history.replaceState(history.state,'',a.href);node.scrollIntoView({block:'start'});
+      history.replaceState(history.state,'',a.href);positionLesson(node);
       node.setAttribute('tabindex','-1');node.focus({preventScroll:true});
     };
-    body.append(a);
+    column.append(a);
   }
   // Alternate destinations belong to the directory. All explanatory text stays in the article.
   const destinations=q('[data-lesson-destinations]',main);
@@ -286,17 +351,22 @@
       if(seen.has(a.href))return false;
       seen.add(a.href);return true;
     });
-    if(links.length)body.append(el('div','站内关联','read-group'),...links);
+    if(links.length)practice.append(el('div','站内关联','read-group'),...links);
     destinations.remove();
   }
+  if(!q('a',outline))outline.remove();
+  if(!q('#lesson-demo',main))practice.firstElementChild.textContent='本篇内容';
   const panel=button('本篇目录',()=>{
     const active=memoryPoint();
     for(const a of qa('a',body)){
       if(a.hash==='#'+active)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
     }
     menu.showModal();
-    const current=q('[aria-current]',body);
-    if(current)current.scrollIntoView({block:'nearest'});else body.scrollTop=0;
+    for(const column of [outline,practice]){
+      const current=q('[aria-current]',column);
+      const y=current?current.offsetTop-column.offsetTop:0;
+      column.scrollTop=y&&y+current.offsetHeight>column.clientHeight-30?Math.max(0,y-column.clientHeight*.34):0;
+    }
   });
   panel.setAttribute('aria-haspopup','dialog');panel.className='read-open';
   q('.site-actions')?.prepend(panel);
@@ -327,8 +397,10 @@
       const jump=qa('#visual-demo [data-demo-jump]')[Number(frame)];
       if(jump){
         jump.click();
-        requestAnimationFrame(()=>q('#lesson-demo')?.scrollIntoView({block:'start'}));
+        requestAnimationFrame(()=>positionLesson(q('#lesson-demo'),true));
       }
+    }else if(hash==='#lesson-demo'&&q('#lesson-demo')){
+      requestAnimationFrame(()=>{if(location.hash===hash)positionLesson(q(hash))});
     }else if((!hash||hash==='#formulas')&&/^\d+$/.test(eq)){
       const figures=qa('figure.principle-equation',main);
       const target=figures.find((el,i)=>Number(el.dataset.equationIndex??i)===Number(eq));

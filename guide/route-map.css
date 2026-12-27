@@ -21,12 +21,25 @@
 }
 .module-learn .route-hero h1 { color:var(--route-ink); letter-spacing:0; margin:0 0 6px; font-size:2rem; }
 .module-learn .route-hero p:not(.eyebrow) { color:var(--route-muted); font-size:1rem; margin:0; }
+.module-learn .route-hero {display:flex;flex-wrap:wrap;gap:1.1rem 1.8rem;justify-content:space-between;margin-bottom:23px}
 .module-learn .route-hero .module-start {
-  display:inline;min-height:auto;margin:0 0 0 .55em;padding:0;
-  border:0;background:none;color:var(--route-green);font-size:inherit;font-weight:600;
-  text-underline-offset:.27em;text-decoration:underline;text-decoration-color:#97bdb2;white-space:nowrap
+  display:grid;grid-template-columns:1fr 1.4rem;gap:2px .9rem;align-items:center;
+  text-decoration:none;text-align:left;margin:0;min-height:0;border:none;
+  background:none;border-left:2px solid #95c2b6;border-radius:0;
+  padding:1px 0 1px 18px;color:var(--route-green);max-width:31rem;
 }
-.module-learn .route-hero .module-start:hover { background:none;color:#005447;text-decoration-color:currentColor; }
+.module-learn .route-hero .module-start span {font:520 .84rem/1.55 var(--mt-font);color:var(--route-muted)}
+.module-learn .route-hero .module-start strong {grid-row:2;font:650 1.05rem/1.5 var(--mt-font);text-wrap:balance}
+.module-learn .route-hero .module-start::after {content:"→";grid-area:1/2/3/3;font-size:1.36rem}
+.module-learn .route-hero .module-start:hover strong {text-decoration:underline;text-underline-offset:.27em}
+.module-learn .route-stages a[data-done] strong::after {content:"已掌握";display:inline-block;font-size:.78rem;font-weight:500;margin-left:1em;color:var(--route-muted)}
+.module-learn .route-stages a[data-resume] {box-shadow:inset 3px 0 var(--route-green);background:#e9f5f0}
+.module-learn .route-stages summary span {min-width:0}
+.module-learn .route-stages summary small {font:500 .76rem/1.3 var(--mt-font);color:var(--route-muted);margin-left:auto;white-space:nowrap}
+.module-learn .study-shelf {margin:-8px 0 20px;padding:2px 0 10px}
+.module-learn .study-shelf[hidden] {display:none}
+.module-learn .route-chapters a[data-kind] span {color:#255754}
+.module-learn .route-chapters a span[data-label]::before {content:attr(data-label);font-weight:600;color:var(--route-green);margin-right:.85rem}
 .module-learn .module-outline { position:relative; margin-block:0 1.5rem; }
 .module-learn .route-heading { display:flex; justify-content:space-between; align-items:baseline; margin:0 0 12px; }
 .module-learn .route-heading h2 { font-size:1.19rem; font-weight:700; color:var(--route-ink); }

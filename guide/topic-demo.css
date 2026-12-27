@@ -93,6 +93,15 @@
 .fw-control input{margin:0;width:100%;accent-color:#9be3ab;cursor:ew-resize}
 .fw-control output{color:#aeefcf;text-align:right;font-variant-numeric:tabular-nums}
 .fw-control input:focus-visible{outline:2px solid #fcc58a;outline-offset:4px}
+.lesson-layout .topic-demo .fw-limits{padding-top:.22rem;row-gap:.3rem}
+.fw-limits #fw-interval{display:flex;justify-content:space-between;align-items:baseline;gap:5px;grid-column:1/-1;font-size:13px;line-height:1.6;color:#c2d8db;flex-wrap:wrap}
+.fw-limits #fw-interval b{color:#a3edc2;font-size:14px;font-weight:620;font-variant-numeric:tabular-nums}
+.fw-limits input[data-fw-id]{
+  appearance:none;height:28px;border:0;min-width:0;
+  background:linear-gradient(to right,#b18160 0 var(--valid-min),#9be3ab var(--valid-min) var(--valid-max),#b18160 var(--valid-max) 100%) center/calc(100% - 14px) 5px no-repeat
+}
+.fw-limits [data-fw-id]::-webkit-slider-thumb{appearance:none;width:14px;height:14px;border-radius:50%;background:white;border:2px solid #1a484c;box-shadow:0 0 0 1px #91c4c3}
+.fw-limits [data-fw-id]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:white;border:2px solid #1a484c;box-shadow:0 0 0 1px #91c4c3}
 
 /* Desktop lens. Returning to the article keeps the same instrument, cursor and reference. */
 .lesson-layout :is(#lesson-demo,#sampling-map,#harmonic-lab,#sensor-lab){position:relative}
@@ -284,4 +293,47 @@ html:has(:is(.lesson-studio,.lab-studio)[open]){overflow:hidden;scrollbar-gutter
 @media(max-height:780px){
  .lesson-layout .lab-studio #hx-board #hx-bins button{height:5.6rem}
  .lesson-layout .lab-studio #pwm-board .pwm-choices{padding-top:8px}
+}
+
+/* The timing chart and sampling budget share the same time source.
+   On desktop keep the evidence, time cursor and duty input in one view. */
+@media screen and (min-width:1140px) {
+ .lesson-layout dialog.lab-studio[open] #pwm-board{
+   display:grid;grid-template-columns:minmax(0,.91fr) minmax(0,1fr);align-items:center
+ }
+ .lesson-layout .lab-studio #pwm-board :is(.pwm-choices,#pwm-probe,#pwm-outcome){grid-column:1/-1}
+ .lesson-layout .lab-studio #pwm-board .pwm-inspect,.lesson-layout .lab-studio #pwm-board .pwm-adjust{
+   margin:0;padding:4px 14px;align-self:stretch;gap:11px;min-height:48px
+ }
+ .lesson-layout .lab-studio #pwm-board .pwm-inspect{padding-left:22px}
+ .lesson-layout .lab-studio #pwm-board .pwm-adjust{padding-right:22px}
+ .lesson-layout .lab-studio #pwm-board .pwm-adjust :is(button,label){white-space:nowrap}
+ .lesson-layout .lab-studio #pwm-board #pwm-duty{min-width:92px;flex:1}
+ .lesson-layout .lab-studio #pwm-board #pwm-other{min-width:max-content}
+ .lesson-layout .lab-studio #pwm-board #pwm-readback{font-size:14px;line-height:1.4;font-variant-numeric:tabular-nums}
+ .lesson-layout .lab-studio #pwm-board #pwm-chart{max-height:clamp(379px,calc(76dvh - 168px),620px)}
+ .lesson-layout .lab-studio #pwm-board #pwm-budget{max-height:clamp(98px,calc(22dvh - 60px),150px);margin-block:0}
+ .lesson-layout .lab-studio #pwm-board #pwm-outcome{padding-block:7px 8px}
+ .lesson-layout .lab-studio #pwm-board #pwm-outcome p{line-height:1.5;margin-top:2px}
+ .lesson-layout .lab-studio #pwm-board #pwm-outcome .pwm-out-head{padding:0}
+ .lesson-layout .lab-studio #pwm-board #pwm-stamps{gap:1px 1rem;padding-top:2px}
+ .lesson-layout .lab-studio #pwm-board #pwm-outcome strong{font-size:1.03rem}
+}
+@media screen and (min-width:1140px) and (max-height:1023px) {
+ .lesson-layout dialog.lab-studio{max-height:calc(100dvh - 12px)}
+ .lesson-layout dialog.lab-studio .studio-bar{padding-block:5px}
+ .lesson-layout .lab-studio #pwm-board .pwm-choices{padding-block:5px 3px}
+ .lesson-layout .lab-studio #pwm-board :is(.pwm-inspect,.pwm-adjust){min-height:46px;padding-block:2px}
+ .lesson-layout .lab-studio #pwm-board #pwm-outcome{padding-block:4px 5px}
+ .lesson-layout .lab-studio #pwm-board #pwm-outcome p{font-size:14px;line-height:1.42}
+ .lesson-layout .lab-studio #hx-board .hx-explanation{padding-block:6px;font-size:.92rem;line-height:1.6}
+ .lesson-layout .lab-studio #hx-board #hx-scene{max-height:max(338px,calc(100dvh - 391px))}
+ .lesson-layout .lab-studio #hx-board .hx-toolbar{padding-block:6px 2px}
+ .lesson-layout .lab-studio #hx-board :is(.hx-params,.hx-controls){padding-block:3px}
+ .lesson-layout .lab-studio #hx-board .hx-spectrum-caption{padding-block:3px 0}
+ .lesson-layout .lab-studio #hx-board #hx-bins{margin-top:2px;margin-bottom:4px}
+ .lesson-layout .lab-studio #cs-board .cs-controls{padding-block:6px}
+ .lesson-layout .lab-studio #cs-board .cs-top{padding-block:10px 4px}
+ .lesson-layout .lab-studio #cs-board #cs-graph{max-height:max(434px,calc(100dvh - 288px))}
+ .lesson-layout .lab-studio #hx-board #hx-bins button{height:5.4rem}
 }

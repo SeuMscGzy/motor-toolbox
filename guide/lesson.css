@@ -553,6 +553,9 @@
  .lesson-layout .topic-demo .demo-insight{min-height:2.6em;text-wrap:pretty}
  .lesson-layout .topic-demo :is(.leg-controls,.park-rotor-control,.fw-control) input[type=range]{accent-color:#9de7ce;cursor:ew-resize}
  .lesson-layout .topic-demo .park-rotor-control input[type=range]{accent-color:#ffd184}
+ .lesson-layout .topic-demo .encoder-nudge{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
+ .lesson-layout .topic-demo .encoder-nudge button{min-height:35px;border:1px solid #537778;color:#d8f8f0;background:#1b414b;font:550 .88rem/1.55 var(--mt-font);border-radius:7px}
+ .lesson-layout .topic-demo .encoder-nudge button:hover{background:#285b62}
  .lesson-layout .topic-demo .svm-control{grid-template-columns:auto 1fr 6em}
  .lesson-layout .topic-demo .diagram-handle{cursor:ew-resize;touch-action:none;pointer-events:visiblePainted}
  .lesson-layout .topic-demo [data-park-scrub]{cursor:grab}
@@ -572,12 +575,22 @@
 @media screen and (min-width:1000px) {
  .lesson-layout .lesson-prose h3::before{content:counter(chapter-heading,decimal-leading-zero);position:absolute;right:calc(100% + 16px);top:.25em;color:#438278;font:500 .9rem/1.65 var(--mt-mono);letter-spacing:.04em}
  .lesson-layout .demo-desk{grid-template-columns:minmax(0,1.64fr) minmax(21rem,1fr);gap:clamp(21px,2.1vw,31px)}
- .lesson-layout .demo-desk>figure svg{max-height:min(48vh,28rem)}
+ /* Size the illustration from its most detailed viewBox. A low monitor height
+    must not shrink a nested set of axes below the surrounding label size. */
+ .lesson-layout .demo-desk>figure svg{max-height:clamp(412px,59vh,476px)}
+ .lesson-layout .topic-demo .demo-desk figcaption{font-size:14.5px;line-height:1.65}
 }
 @media screen and (max-height:775px){
- .lesson-layout .demo-desk>figure svg{max-height:45vh}
- .lesson-layout .topic-demo .demo-desk figcaption{font-size:13.5px;line-height:1.6}
+ .lesson-layout .topic-demo .demo-desk figcaption{font-size:14px;line-height:1.62}
+ .lesson-layout #lesson-demo #visual-demo #weave-title{margin-bottom:13px!important;line-height:1.68}
+ .lesson-layout #lesson-demo #visual-demo :is(#demo-setup,#weave-title){max-width:min(52rem,100%);font-size:1rem}
+ .lesson-layout #lesson-demo #visual-demo .topic-demo{padding-block:16px;scroll-margin-top:calc(var(--mt-height) + 13px)}
  .lesson-layout .topic-demo .demo-inspector{padding-block:0}
+ .lesson-layout #visual-demo [data-lesson="deadtime"] .demo-toolbar{margin-bottom:0}
+ .lesson-layout #visual-demo [data-lesson="deadtime"] .leg-controls{margin-top:.22rem}
+ .lesson-layout #visual-demo [data-lesson="deadtime"] .leg-controls label:last-child{grid-template-columns:auto minmax(0,1fr) 4.7rem}
+ .lesson-layout #visual-demo [data-lesson="deadtime"] .leg-controls input[type=range]{grid-area:1/2/2/3}
+ .lesson-layout #visual-demo [data-lesson="deadtime"] .leg-controls output{grid-area:1/3/2/4}
  .lesson-layout .topic-demo .demo-meter-top{min-height:2rem}
  .lesson-layout .topic-demo p.demo-insight{margin-top:.65rem;padding-top:.62rem}
 }
@@ -644,8 +657,10 @@
  .lesson-layout .lesson-comparison tbody tr:hover{background:#eff6f4}
  .lesson-layout .lesson-trouble .example-kind,.lesson-layout .lesson-demonstrate .example-kind{color:#006e61;font-size:.85rem;letter-spacing:.055em;font-weight:650}
  .lesson-layout #visual-demo .weave-setup,.lesson-layout #visual-demo #weave-title{
+  scroll-margin-top:calc(var(--mt-height) + 10px);
   line-height:1.82;color:#304e55;text-wrap:pretty;font-size:1.02rem;margin-top:.62rem
  }
+ .lesson-layout #visual-demo .weave-setup{margin-bottom:.82rem}
  .lesson-layout #visual-demo #weave-title{border-left:2px solid #b67545;padding-left:.95rem;margin-top:.75rem;margin-bottom:1.3rem;color:#173f42}
  .lesson-layout #references .reading-guides{list-style:none;margin:0;padding:0}
  .lesson-layout #references .reading-guides li{padding-left:1.15rem;border-left:2px solid #7cb4a5;margin:1.3rem 0}
@@ -760,11 +775,27 @@
 .lesson-layout #limits ul{padding-inline-start:1.18rem}
 .lesson-layout #limits li{margin:.55rem 0}
 .lesson-layout #limits li::marker{color:var(--read-copper)}
-.lesson-layout #knowledge-links .topic-boundaries{margin:.36rem 0;padding:0;list-style:none}
-.lesson-layout #knowledge-links .topic-boundaries li{line-height:2;font-size:1.025rem;margin:.35rem 0;color:#173536}
-.lesson-layout #knowledge-links>p{margin:0;font-size:.95rem}
-.lesson-layout #knowledge-links :is(p,li) a{font-weight:500}
-.lesson-layout #knowledge-links li span{color:#72908a}
+.lesson-layout #knowledge-links>p{margin:.62rem 0 0;font-size:.95rem;color:#465e62}
+.lesson-layout #knowledge-links .task-sequence h3{margin:1.4em 0 .5em;color:#244951;font:620 1.05rem/1.64 var(--mt-font);letter-spacing:.015em}
+.lesson-layout #knowledge-links .task-sequence ol{margin:0 0 1.15rem;padding:0;list-style:none;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.lesson-layout #knowledge-links .task-sequence li{position:relative;margin:0;padding:0 1.2rem 0 0;font:500 .98rem/1.62 var(--mt-font);text-wrap:balance}
+.lesson-layout #knowledge-links .task-sequence li::before{content:"";position:absolute;top:12px;left:5px;right:-5px;border-top:1.5px solid #8cb2ad}
+.lesson-layout #knowledge-links .task-sequence li::after{content:"";position:absolute;top:9px;right:11px;width:6px;height:6px;border:solid #508d85;border-width:1.5px 1.5px 0 0;transform:rotate(45deg)}
+.lesson-layout #knowledge-links .task-sequence li:last-child::before,.lesson-layout #knowledge-links .task-sequence li:last-child::after{display:none}
+.lesson-layout #knowledge-links .task-sequence :is(a,strong){display:block;position:relative;padding-top:1.83rem}
+.lesson-layout #knowledge-links .task-sequence :is(a,strong)::before{content:"";width:8px;height:8px;border:2px solid #368478;border-radius:50%;background:#fff;position:absolute;top:7px;left:0;box-sizing:content-box}
+.lesson-layout #knowledge-links .task-sequence a{font-weight:500;color:#19655d;text-decoration:none}
+.lesson-layout #knowledge-links .task-sequence a:hover{text-decoration:underline;text-underline-offset:4px}
+.lesson-layout #knowledge-links .task-sequence a:hover::before{background:#368478}
+.lesson-layout #knowledge-links .task-sequence strong{font-weight:660;color:#163536}
+.lesson-layout #knowledge-links .task-sequence strong::before{background:#b45119;border-color:#b45119;box-shadow:0 0 0 4px #fae8d9}
+.lesson-layout #knowledge-links .task-sequence strong::after{content:"本篇";position:absolute;left:19px;top:0;font:650 .78rem/24px var(--mt-font);color:#984006;background:#fcfcfa;padding-inline:4px}
+@media(max-width:740px){
+ .lesson-layout #knowledge-links .task-sequence ol{grid-auto-flow:row;row-gap:.65rem}
+ .lesson-layout #knowledge-links .task-sequence li::before,.lesson-layout #knowledge-links .task-sequence li::after{display:none}
+ .lesson-layout #knowledge-links .task-sequence :is(a,strong){padding:0 0 0 26px}
+ .lesson-layout #knowledge-links .task-sequence strong{padding-left:64px}
+}
 .lesson-layout .extension-bridge{padding:1rem 0 0}
 .lesson-layout .extension-bridge h3{font-size:1.11rem}
 .lesson-layout .extension-bridge p{font-size:1rem}

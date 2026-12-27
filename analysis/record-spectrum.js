@@ -3,7 +3,7 @@
 const $=id=>document.getElementById('rs-'+id), core=globalThis.RecordSpectrum;
 const presets=[64,128,256,512,1024,2048,4096];
 const fmt=(x,d=4)=>x===0?'0':Math.abs(x)<.001||Math.abs(x)>=1e5?x.toExponential(2):Number(x.toPrecision(d)).toString();
-let data,result,ticket=0,orderRecord=null,selectedHz=null;
+let data,result,ticket=0,orderRecord=null,selectedHz=null,focusHz=null,toneHz=null;
 // A channel label can carry an explicit unit. Unlabelled sample values keep their original scale.
 function unitOf(name) {
   const bracket=/[\[［]([^\]］]+)[\]］]$/.exec(name);
@@ -12,8 +12,11 @@ function unitOf(name) {
   return suffix?' '+suffix[1]:'';
 }
 function option(value,label){const el=document.createElement('option');el.value=value;el.textContent=label;return el;}
-function load(d,source,channel=0,start=0){
-  selectedHz=null;
+function load(d,source,channel=0,start=0,tone=null){
+  const comparing=tone!==null&&toneHz!==null;
+  const previousSize=comparing?Number($('size').value):null;
+  if(comparing){channel=Number($('channel').value);start=Number($('start').value);}
+  selectedHz=null;focusHz=null;toneHz=tone;
   data=d;orderRecord=d.rpm?d:null;
   if ($('order-export')) $('order-export').disabled=!orderRecord;
   $('source').textContent=source;
@@ -21,7 +24,7 @@ function load(d,source,channel=0,start=0){
   $('leak').setAttribute?.('aria-pressed',String(source==='合成样例 · 53 Hz'));
   $('channel').replaceChildren(...d.names.map((s,i)=>option(i,s)));
   $('size').replaceChildren(...presets.filter(n=>n<=d.rows.length).map(n=>option(n,n+' 点')));
-  $('size').value=String([...presets].reverse().find(n=>n<=Math.min(512,d.rows.length)));
+  $('size').value=String(previousSize||[...presets].reverse().find(n=>n<=Math.min(512,d.rows.length)));
   $('channel').value=String(channel);
   $('start').max=d.rows.length-Number($('size').value);
   $('start').value=String(Math.min(start,Number($('start').max)));update();
@@ -35,6 +38,13 @@ function update(){
     result=core.calculate(data.rows,channel,start,n,$('window').value,$('dc').checked);
     const r=result;
     $('status').textContent='已分析 '+data.rows.length+' 点记录中的第 '+start+'–'+(start+n-1)+' 点，选用 '+data.names[channel]+'。';
+    if(toneHz!==null){
+      const pos=toneHz/r.df,nearest=Math.round(pos);
+      const base='合成基波 '+toneHz+' Hz ';
+      $('status').textContent+=Math.abs(pos-nearest)<1e-9
+        ?base+'正好落在 k = '+nearest+' 的频点上。'
+        :base+'介于 '+fmt(Math.floor(pos)*r.df,7)+' Hz 与 '+fmt(Math.ceil(pos)*r.df,7)+' Hz 之间。';
+    }
     $('status').classList.remove('error');
     $('badges').replaceChildren(...[
       ['窗内估算采样率',fmt(r.fs)+' Hz'],['频点间隔 Δf',fmt(r.df,6)+' Hz'],['FFT 窗长 N/fₛ',fmt(r.n/r.fs,6)+' s'],['最大间隔偏差',(100*r.jitter).toFixed(4)+'%'],['窗内均值',fmt(r.mean)+unit]
@@ -49,7 +59,8 @@ function update(){
       div.dataset.bin=i;
       const jump=()=>{
         selectedHz=frequency;
-        if(frequency>r.fs/8*(1+1e-14))$('view').value='half';
+        if($('view').value==='near')focusHz=frequency;
+        else if(frequency>r.fs/8*(1+1e-14))$('view').value='half';
         draw();
       };
       div.addEventListener('click',jump);
@@ -73,7 +84,7 @@ function canvas(el){
   const ctx=el.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
   return {ctx,l:58,r:width-17,t:28,b:height-43};
 }
-function axes(p,low,high,xmax,xunit){
+function axes(p,low,high,xmax,xunit,xmin=0,ticks=null){
   const {ctx:c,l,r,t,b}=p;
   const values=(a,z,n)=>{
     const target=(z-a)/n, base=10**Math.floor(Math.log10(target));
@@ -91,10 +102,10 @@ function axes(p,low,high,xmax,xunit){
     c.beginPath();c.moveTo(l,y);c.lineTo(r,y);c.stroke();
     c.fillText(fmt(value,5),l-6,y+4,l-9);
   }
-  for(const value of values(0,xmax,6)){
-    const x=l+(r-l)*value/xmax;
+  for(const value of (ticks||values(xmin,xmax,6))){
+    const x=l+(r-l)*(value-xmin)/(xmax-xmin);
     c.beginPath();c.moveTo(x,t);c.lineTo(x,b);c.stroke();
-    c.textAlign=x>r-27?'right':'center';c.fillText(fmt(value,4),x>r-27?x+6:x,b+18,(r-l)/6.5);
+    c.textAlign=x>r-27?'right':'center';c.fillText(fmt(value,ticks?7:4),x>r-27?x+6:x,b+18,(r-l)/6.5);
   }
   c.textAlign='center';c.fillText(xunit,(l+r)/2,b+36);
   if (offset) {
@@ -117,17 +128,43 @@ function draw(){
   }
   tx.strokeStyle='#79e4dc';tx.lineWidth=1.8;tx.lineJoin='round';tx.beginPath();
   values.forEach((v,i)=>{const x=tr.l+(tr.r-tr.l)*times[i]/end, y=tr.b-(tr.b-tr.t)*(v-low)/(high-low);i?tx.lineTo(x,y):tx.moveTo(x,y);});tx.stroke();
-  const xid=$('view').value==='half'?fs/2:fs/8, visible=bins.filter(v=>v.frequency<=xid*(1+1e-14));
+  // Magnify existing FFT bins only. Scrolling the cursor must not pan the
+  // view or interpolate new data between the measured frequencies.
+  const detail=$('view').value==='near';
+  const center=Math.round((focusHz??result.peaks[0]?.frequency??0)/result.df);
+  const first=detail?Math.min(bins.length-13,Math.max(0,center-6)):0;
+  const last=detail?first+12:$('view').value==='half'?bins.length-1:result.n/8;
+  const visible=bins.slice(first,last+1),xmin=bins[first].frequency,xmax=bins[last].frequency;
   const ymax=Math.max(...visible.map(v=>v.amplitude))*1.07||1;
-  axes(fr,0,ymax,xid,'频率 / Hz');
-  const cx=fr.ctx;cx.strokeStyle='#ffb28b';cx.lineWidth=Math.min(2.2,Math.max(1,(fr.r-fr.l)/visible.length*.7));
+  const fx=f=>fr.l+(fr.r-fr.l)*(f-xmin)/(xmax-xmin);
+  axes(fr,0,ymax,xmax,'频率 / Hz',xmin,detail?visible.filter((_,i)=>i%3===0).map(b=>b.frequency):null);
+  const cx=fr.ctx;
+  if(detail&&toneHz!==null&&toneHz>=xmin&&toneHz<=xmax){
+    // The reference comes from the generator only, never from an uploaded recording.
+    cx.strokeStyle='#88eed9';cx.lineWidth=1.8;cx.setLineDash([5,4]);cx.beginPath();
+    cx.moveTo(fx(toneHz),fr.t);cx.lineTo(fx(toneHz),fr.b);cx.stroke();cx.setLineDash([]);
+  }
+  cx.strokeStyle='#ffb28b';cx.lineWidth=detail?3:Math.min(2.2,Math.max(1,(fr.r-fr.l)/visible.length*.7));
   cx.beginPath();
-  for(const b of visible){const x=fr.l+(fr.r-fr.l)*b.frequency/xid;cx.moveTo(x,fr.b);cx.lineTo(x,fr.b-(fr.b-fr.t)*b.amplitude/ymax);}
+  for(const b of visible){const pos=fx(b.frequency);cx.moveTo(pos,fr.b);cx.lineTo(pos,fr.b-(fr.b-fr.t)*b.amplitude/ymax);}
   cx.stroke();
-  const last=visible.length-1;
-  const peak=result.peaks.find(entry=>entry.frequency<=xid*(1+1e-14));
-  const k=selectedHz===null?(peak?.i||0):Math.min(last,Math.max(0,Math.round(selectedHz/result.df)));
-  const chosen=bins[k], x=fr.l+(fr.r-fr.l)*chosen.frequency/xid;
+  if(detail){
+    cx.fillStyle='#ffba89';
+    for(const b of visible){
+      cx.beginPath();cx.arc(fx(b.frequency),fr.b-(fr.b-fr.t)*b.amplitude/ymax,3.2,0,2*Math.PI);cx.fill();
+    }
+  }
+  const peak=result.peaks.find(entry=>entry.i>=first&&entry.i<=last);
+  const k=selectedHz===null?(peak?.i??first):Math.min(last,Math.max(first,Math.round(selectedHz/result.df)));
+  const chosen=bins[k], x=fx(chosen.frequency);
+  const reference=detail&&toneHz!==null&&toneHz>=xmin&&toneHz<=xmax;
+  const note=$('fft').previousElementSibling?.querySelector('small');
+  if(note){
+    if(!note.dataset.normal)note.dataset.normal=note.textContent;
+    note.textContent=reference?'青线为合成基波，金色游标对准 FFT 频点':detail?'局部放大，仅显示原频谱中的 13 个频点':note.dataset.normal;
+  }
+  $('fft').setAttribute('aria-label','频率范围 '+fmt(xmin,7)+' 至 '+fmt(xmax,7)+' Hz。谱线高度表示单边峰值。'+
+    (reference?'合成基波为 '+toneHz+' Hz。':'')+'用下方游标逐点读取。');
   const y=fr.b-(fr.b-fr.t)*chosen.amplitude/ymax;
   cx.strokeStyle='#f9d493';cx.lineWidth=1;cx.setLineDash([3,3]);cx.beginPath();cx.moveTo(x,fr.t-4);cx.lineTo(x,fr.b);cx.stroke();cx.setLineDash([]);
   cx.fillStyle='#f9d493';cx.beginPath();cx.arc(x,y,3.7,0,2*Math.PI);cx.fill();
@@ -162,7 +199,7 @@ function draw(){
   cx.textAlign=x<(fr.l+fr.r)/2?'right':'left';
   cx.fillText(unit?'峰值 / '+unit:'峰值',x<(fr.l+fr.r)/2?fr.r:fr.l,fr.t-9,(fr.r-fr.l)*.32);
   const read='k='+k+' · '+fmt(chosen.frequency,7)+' Hz · 峰值 '+fmt(chosen.amplitude,6)+(unitOf(data.names[Number($('channel').value)])||'（通道原单位）');
-  $('bin').max=String(last);$('bin').value=String(k);$('bin').ariaValueText=read;$('bin-read').value=read;
+  $('bin').min=String(first);$('bin').max=String(last);$('bin').value=String(k);$('bin').ariaValueText=read;$('bin-read').value=read;
 }
 function moveBin(event,insideOnly){
   if(!result)return false;
@@ -170,7 +207,8 @@ function moveBin(event,insideOnly){
   const left=58,right=canvas.clientWidth-17;
   if(insideOnly&&(x<left||x>right||y<22||y>canvas.clientHeight-37))return false;
   const fraction=Math.max(0,Math.min(1,(x-left)/(right-left)));
-  selectedHz=Math.round(fraction*Number($('bin').max))*result.df;draw();return true;
+  const min=Number($('bin').min)||0;
+  selectedHz=(min+Math.round(fraction*(Number($('bin').max)-min)))*result.df;draw();return true;
 }
 let drag=null;
 $('fft').addEventListener('pointerdown',event=>{
@@ -181,15 +219,20 @@ $('fft').addEventListener('pointermove',event=>{if(event.pointerId===drag)moveBi
 $('fft').addEventListener('lostpointercapture',()=>{drag=null;});
 $('bin').addEventListener('input',()=>{if(result){selectedHz=Number($('bin').value)*result.df;draw();}});
 for(const id of ['channel','size','window','dc','start'])$(id).addEventListener('input',update);
-$('view').addEventListener('input',draw);
+$('view').addEventListener('input',()=>{
+  // Center once on the cursor the user can actually see, including after a lower-band view.
+  focusHz=$('view').value==='near'&&result?Number($('bin').value)*result.df:null;
+  if(focusHz!==null)selectedHz=focusHz;
+  draw();
+});
 window.addEventListener('resize',draw);
 const recordingFile=$('file');
 function resetSource(){
   ticket++;
   if(recordingFile)recordingFile.value='';
 }
-$('coherent').addEventListener('click',()=>{resetSource();load(core.sample(),'合成样例 · 50 Hz');});
-$('leak').addEventListener('click',()=>{resetSource();load(core.sample(false),'合成样例 · 53 Hz');});
+$('coherent').addEventListener('click',()=>{resetSource();load(core.sample(),'合成样例 · 50 Hz',0,0,50);});
+$('leak').addEventListener('click',()=>{resetSource();load(core.sample(false),'合成样例 · 53 Hz',0,0,53);});
 async function importCsv(f){
   const choice=++ticket;
   try{
@@ -238,7 +281,7 @@ function openExercise(){
   return false;
 }
 core.startCsv(recordingFile,()=>{
-  if(!openExercise())load(core.sample(),'合成样例 · 50 Hz');
+  if(!openExercise())load(core.sample(),'合成样例 · 50 Hz',0,0,50);
 },importCsv);
 if($('alias-low') || $('order-low'))window.addEventListener('hashchange',openExercise);
 if ($('to-scope')) core.connectTransfer({

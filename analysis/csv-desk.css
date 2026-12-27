@@ -76,6 +76,11 @@ body:is(.measurement-page,.scope-page,.spectrum-record) {
 #main .rs-range input {width:100%;height:32px;margin:0}
 #main .rs-range output {font:inherit;font-size:13px;color:var(--green)}
 #main .measurement-results {margin-top:20px;padding:0;border:none}
+#main #measure-summary{display:flex;align-items:baseline;gap:8px 16px;flex-wrap:wrap}
+#main .measure-reading{border-left:1px solid #9cbeb5;padding-left:16px;font:500 15px/1.58 var(--mt-font);color:#285759;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#main #measure-table tbody tr.rms-extreme td:nth-child(2){color:#8c4314;font-weight:690;background:#fff2e4}
+#main #measure-table tbody tr.rms-extreme td:first-child{box-shadow:inset 3px 0 0 #ba6027}
+#main #measure-table tbody tr:focus-visible{outline:2px solid #137663;outline-offset:-2px}
 #main :is(.measurement-results h2,.record-inspector h3,.rs-peaks h3){font-size:18px;line-height:1.5;margin:0 0 8px;color:var(--ink)}
 #main :is(#rs-badges,#measure-metrics,#rs-peaks) {
   display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-columns:none;
