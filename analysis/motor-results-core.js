@@ -100,6 +100,13 @@
     const t0 = rows[0][0];
     const t10 = firstCrossing(rows, progress, .1);
     const t90 = firstCrossing(rows, progress, .9);
+    // Keep the coordinates used in the reported rise time. A first sample
+    // beyond a threshold gives an endpoint, not a bracket for interpolation.
+    const crossings=[t10,t90].map((t,j)=>{
+      const fraction=j ? .9 : .1;
+      return {fraction,level:initial+delta*fraction,at:t===null?null:t-t0,
+        alreadyPast:progress[0]>fraction+1e-12};
+    });
     const span = rows.at(-1)[0] - t0;
     const bound = Math.abs(delta) * band / 100;
     const lastOutside = error.findLastIndex(value => Math.abs(value) > bound * (1 + 1e-12));
@@ -114,7 +121,7 @@
     const maximum = Math.max(...progress);
     const peak = rows[progress.indexOf(maximum)];
     return {
-      t0, end: rows.at(-1)[0], initial, target, rise: t90 === null || t10 === null ? null : t90 - t10,
+      t0, end: rows.at(-1)[0], initial, target, crossings, rise: t90 === null || t10 === null ? null : t90 - t10,
       overshoot: Math.max(0, (maximum - 1) * 100), peakAt: peak[0] - t0, peakValue: peak[measured],
       bound, settling, hold, iae, tailError: error.at(-1), rows: [previous, ...rows],
     };

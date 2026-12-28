@@ -170,7 +170,23 @@ body :is(.scope-footer,.rs-footer) * {color:inherit}
 #main #measure-table tbody tr.reading-here td:first-child{box-shadow:inset 3px 0 0 #ba6027}
 #main .measurement-chart:has(.record-phasor.prominent) .record-phasor:not(.prominent){opacity:.24}
 #main .measurement-chart .record-phasor.prominent path:first-child{stroke-width:5px}
-#main .record-context{border-top:1px solid var(--rule);padding:16px 14px 18px;font:15px/1.8 var(--mt-font);color:#34565b}
+#main .measurement-chart #measure-legend:has(.chart-window){
+  display:flex;align-items:center;justify-content:space-between;gap:.8rem;min-height:37px
+}
+#main .measurement-chart .chart-window{
+  flex:none;min-height:34px;padding:.36rem .75rem;cursor:pointer;font:580 13px/1.5 var(--mt-font);
+  border:1px solid #537b80;background:#1c4650;color:#d7f4ef;border-radius:.5rem
+}
+#main .measurement-chart button.chart-window[aria-pressed=true]{background:#234f56;color:#ebfffa;border-color:#72cabb}
+#main .measurement-chart button.chart-window:hover{background:#325f65;color:white;border-color:#8cdac9}
+#main .measurement-chart .chart-window:focus-visible{outline:2px solid #88e9d2;outline-offset:2px}
+#main .record-crossings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--rule)}
+#main .record-crossings div{display:grid;gap:3px;padding:9px 14px 11px;color:#193e4d;font:600 15px/1.5 var(--mt-font);font-variant-numeric:tabular-nums}
+#main .record-crossings div+div{border-left:1px solid var(--rule)}
+#main .record-crossings b{font-size:13px;font-weight:550;color:#435e6d;overflow-wrap:anywhere}
+#main .record-crossings b::before{display:inline-block;content:"";width:7px;height:7px;background:#755c99;transform:rotate(45deg);margin:0 .55rem .1rem .08rem}
+#main .crossing-note{margin:0;padding:.4rem .9rem .85rem;font:400 14px/1.65 var(--mt-font);color:#844410}
+#main .record-context{border-top:1px solid var(--rule);padding:12px 14px 14px;font:15px/1.75 var(--mt-font);color:#34565b}
 #main .record-context strong{font-size:14px;color:#006f61}
 #main .record-context p{font:inherit;margin:4px 0 0;text-wrap:pretty;font-variant-numeric:tabular-nums}
 #main .measurement-head h1{display:flex;align-items:center;gap:.64rem}

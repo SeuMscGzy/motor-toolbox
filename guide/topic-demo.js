@@ -3,11 +3,104 @@
   const angle = degrees => degrees * Math.PI / 180;
   const number = new Intl.NumberFormat('zh-CN', {maximumFractionDigits: 4});
   const reading = value => number.format(Math.abs(value) < 0.00005 ? 0 : value);
-  const withUnit = (value,unit) => reading(value)+' '+(unit==='0/1' ? (value?'· 是':'· 否') : unit);
+  // The table specifies normalization. The readout itself has no dimensional suffix.
+  const withUnit = (value,unit) => {
+    if(unit==='0/1')return reading(value)+(value?' · 是':' · 否');
+    return unit==='归一化'||unit==='枚举'?reading(value):reading(value)+' '+unit;
+  };
   const shownNumber = value => Number(reading(value).replaceAll(',',''));
   const parameter = new Intl.NumberFormat('zh-CN', {maximumFractionDigits: 2, useGrouping: false});
   const fmt = value => parameter.format(Math.abs(value)<.005 ? 0 : value);
   const attr = (element, attrs) => Object.entries(attrs).forEach(([key,value]) => element.setAttribute(key,value));
+
+  // Use the same half-open interval for the dial, the error trace and pinned readings.
+  const resolverArc = a => (a + 540) % 360 - 180;
+  function resolverPicture(q,scene,frame,control) {
+    const source=Number(control.value), phase=angle(source);
+    const [gs,gc]=frame.gains;
+    const s=gs*Math.sin(phase), c=gc*Math.cos(phase);
+    const heading=resolverArc(Math.atan2(s,c)*180/Math.PI);
+    const gap=resolverArc(heading-source), magnitude=Math.hypot(s,c);
+    const range=gs<0?180:8;
+    const el=k=>scene.querySelector('[data-rdc-'+k+']');
+    const x=123+62*c, y=101-62*s;
+    attr(el('c'),{x2:x});
+    attr(el('s'),{x1:x,x2:x,y2:y});
+    attr(el('radius'),{x2:x,y2:y});
+    attr(el('point'),{cx:x,cy:y});
+    attr(el('true'),{transform:'rotate('+(-source)+' 357 101)'});
+    attr(el('indicator'),{transform:'rotate('+(-heading)+' 357 101)'});
+    const arc=Array.from({length:33},(_,j)=>{
+      const a=angle(source+gap*j/32);
+      return [357+43*Math.cos(a),101-43*Math.sin(a)].join(',');
+    }).join(' ');
+    attr(el('arc'),{points:arc,visibility:Math.abs(gap)<.005?'hidden':'visible'});
+    const degrees=v=>fmt(v).replace('-','−')+'°';
+    el('reading').textContent='解算 '+degrees(heading);
+    el('gap').textContent='误差 '+(gap>.005?'+':'')+degrees(gap);
+    attr(el('cursor'),{x1:70+source,x2:70+source});
+    attr(el('dot'),{cx:70+source,cy:290-34*gap/range});
+    q('[data-rdc-angle]').textContent='真实角 '+source+'°';
+    q('[data-rdc-read]').textContent=source+'°';
+    control.setAttribute('aria-valuetext',source+'°，解算角 '+degrees(heading)+'，角度误差 '+degrees(gap));
+    let note=frame.note;
+    if(source!==30) {
+      if(gs<0) note=source%180===0?
+        '两支指针恰好在横轴上重合。继续转过这个位置，正弦通道的极性错误才会显现。':
+        '真实角沿逆时针方向增加，紫针却顺时针转。金线在 ±180° 处断开，表示同一个反向位置有两种角度写法。';
+      else if(gs===gc) note=gs===1?'每个位置的合成向量都落在 1 V 圆上。紫针始终沿白色虚线，角度误差为零。':
+        '两路同时减半，测量点沿 0.5 V 的圆运动。它和原点的连线仍指向真实方向，整圈都没有角度偏差。';
+      else note=source%90===0?
+        '在坐标轴上总有一路为零。只要另一路的极性正确，幅值再小一些也不改变理想解算角。':
+        '紫色椭圆在竖直方向变窄，紫针偏向横轴。'+(gap<0?'这时解算方向落后。':'这时解算方向超前。')+'真实角再转过半圈，同样的角差会重现。';
+    }
+    // Keep the table's 30° checkpoints exact, including precision of their four displayed readings.
+    const values=source===30?frame.values:[s,c,magnitude,Number(heading.toFixed(2))];
+    return {...frame,values,note,source,gap};
+  }
+
+  function triggerWindow(scene,frame,ratio,control,read) {
+    const rate=frame.values[0],n=frame.samples,before=n*ratio/100,after=n-before;
+    const pre=before/rate,post=after/rate,x=40+ratio*4;
+    attr(scene.querySelector('[data-store-before]'),{width:x-40});
+    attr(scene.querySelector('[data-store-after]'),{x,width:440-x});
+    attr(scene.querySelector('[data-store-head]'),{transform:'translate('+x+' 0)'});
+    scene.querySelector('[data-store-pre]').textContent=before+' 点 · '+pre+' ms';
+    scene.querySelector('[data-store-post]').textContent=after+' 点 · '+post+' ms';
+    read.textContent=ratio+'%';
+    control.setAttribute('aria-valuetext',ratio+'%，触发前 '+pre+' ms，触发后 '+post+' ms');
+    let note=frame.note;
+    if(ratio!==40){
+      const entry=pre>120?'触发前保留了变化开始前的 '+(pre-120)+' ms。':pre===120?'首点恰好在变化开始处，没有更早的基线。':'变化发生在记录开始前 '+(120-pre)+' ms。';
+      const exit=post>150?'记录延伸到恢复结束之后。':post===0?'触发后没有留存样本。':post===150?'末点比恢复结束早一个采样间隔。':'恢复结束时，记录已停止。';
+      note=entry+exit;
+    }
+    return {...frame,values:[rate,n/rate,pre,pre-120],note};
+  }
+
+  function windingPicture(q,frame,phase) {
+    // The phasor diagram uses RMS. The lower trace shows the projection of the peak phasor.
+    const star=frame.connection==='Y';
+    const peak=frame.values[0]*Math.SQRT2, single=peak/Math.sqrt(3);
+    const an=single*Math.sin(angle(phase)), bn=single*Math.sin(angle(phase-120));
+    const ab=an-bn, x=41+1.12*phase;
+    const volts=[star?an:ab,bn,ab], names=star?['A−N','B−N','A−B']:['绕组','','线电压'];
+    attr(q('[data-coil-cursor]'),{x1:x,x2:x});
+    q('[data-coil-read]').textContent=phase+'°';
+    const spoken=[];
+    volts.forEach((v,j)=>{
+      const dot=q('[data-coil-dot="'+j+'"]'), text=q('[data-coil-v="'+j+'"]');
+      const visibility=names[j]?'visible':'hidden';
+      const value=Math.abs(v)<.05?'0':v.toFixed(1).replace('-','−');
+      const line=names[j]+'  '+value+' V';
+      if(text.textContent!==line)text.textContent=line;
+      if(names[j])spoken.push(line);
+      attr(text,{visibility,x:(star?[82,239,393]:[125,239,355])[j]});
+      attr(dot,{visibility,cx:x,cy:271-48*v/(400*Math.SQRT2),r:star?4.5:j?3:6.5});
+    });
+    q('[data-coil-angle]').setAttribute('aria-valuetext',phase+'°，'+spoken.join('，'));
+    return {...frame,instant:{an,bn,ab,phase}};
+  }
 
   function parkPicture(q, degrees) {
     const rotor = Number(q('[data-park-position]').value) || 0;
@@ -103,7 +196,7 @@
     const labels=layer.querySelectorAll('[data-fw-detail] text');
     const stator=1000*ld*id;
     const flag=voltage>umax ? '电压已超限' : current>imax ? '电流已超限' : '两项均有余量';
-    [`电流磁链  ${fmt(stator)}`,`合成  ${fmt(1000*psi)}`,`所需  ${voltage.toFixed(2)} V`,
+    [`电流磁链  ${fmt(stator)}`,`直轴合计  ${fmt(1000*psi)}`,`所需  ${voltage.toFixed(2)} V`,
       `电流  ${current.toFixed(2)} A`,flag,`d 轴给定 ${fmt(id)} A`].forEach((v,i)=>{labels[i].textContent=v;});
     attr(labels[4],{fill:color});
     const end=280+163*psi/flux;
@@ -343,6 +436,39 @@
   }
 
   const live = {
+    filter:{
+      min:0,max:500,step:10,start:10,title:ms=>ms+' ms',
+      pauses:[[20,500],[50,840],[70,460],[80,1100],[100,700],[240,1040],[250,1320]],
+      landmarks:[0,10,20,30,40,50,70,80,100,240,250,500],
+      draw:(_,q)=>{
+        const path=q('[data-lp-steps]'), cursor=q('[data-lp-probe]');
+        const point=q('[data-lp-probe] circle'), gap=q('[data-lp-gap]');
+        const before=q('[data-lp-before]'), change=q('[data-lp-add]'), part=q('[data-lp-part]');
+        const x=k=>57+7.8*k, y=k=>45+158*(10/11)**k;
+        const steps=['57,203'];
+        for(let k=1;k<=50;k++)steps.push(steps[k-1]+' '+x(k)+','+y(k-1)+' '+x(k)+','+y(k));
+        return ms=>{
+          const k=ms/10, residual=(10/11)**k, old=k?(10/11)**(k-1):1;
+          attr(path,{points:steps[k]});
+          attr(cursor,{transform:'translate('+x(k)+' 0)'});
+          attr(point,{cy:y(k)});
+          attr(gap,{y2:y(k)});
+          attr(part,{fill:k?'#d2a9f3':'#9be3ab'});
+          before.textContent=(k?'更新前还差 ':'初始差值 ')+reading(old);
+          change.textContent=k?'本次补上 '+reading(old/11):'尚未更新';
+          const note=k===0?'输入刚跳到 1，输出还保持在 0。到 10 ms 才执行第一次更新。':
+            k<8?'七次更新后输出仍略低于一半。把游标再向右移一格，看紫色阶梯从哪里越过 50% 线。':
+            k===8?'第 8 次更新，输出由 0.4868 升至 0.5335，第一次超过一半。':
+            k===10?'已经过一个时间常数。这里每隔 10 ms 按后向欧拉法更新，输出约为 0.6145，略低于连续系统的 0.6321。':
+            k<24?'每次都消除剩余差值的 1/11。绿线越短，下一次输出上升的幅度就越小。':
+            k===24?'第 24 次更新，输出约为 0.8985，距离 90% 还差约 0.0015。下一次更新能越过这条线吗？':
+            k===25?'第 25 次更新，剩余误差首次小于 0.1。输出达到 0.9077，从阶跃开始共用了 250 ms。':
+            k===50?'经过五个时间常数，输出约为 0.9915。误差仍约为 0.0085，在这个纵轴比例下已经很难从图上分辨。':
+            '输出已越过 90%。阶梯看起来越来越平，因为每次只能补上更新前剩余差值的 1/11。';
+          return {values:[ms,1,1-residual,residual],note};
+        };
+      }
+    },
     'thermal-duty':{
       min:1,max:10,step:1,start:1,title:k=>'第 '+k+' 周期',
       draw:(card,q,data)=>{
@@ -460,13 +586,19 @@
         const values=[amps,20*saturated/32768,20*wrapped/32768];
         [wide,saturated,wrapped].forEach((code,j)=>{
           q('[data-q15-code="'+j+'"]').textContent=String(code);
-          attr(q('[data-q15-dot="'+j+'"]'),{cx:240+7.9*values[j]});
+          if(j>0){
+            const low=code&0xffff, bits=low.toString(2).padStart(16,'0');
+            q('[data-q15-sign="'+j+'"]').textContent=bits[0];
+            q('[data-q15-bits="'+j+'"]').textContent=bits.slice(1);
+            q('[data-q15-hex="'+j+'"]').textContent='0x'+low.toString(16).toUpperCase().padStart(4,'0');
+          }
+          attr(q('[data-q15-dot="'+j+'"]'),{cx:274+7.45*values[j]});
         });
-        const coord=value=>(240+7.9*value).toFixed(3);
+        const coord=value=>(274+7.45*value).toFixed(3);
         const rawX=coord(amps), satX=coord(values[1]), wrapX=coord(values[2]);
-        attr(q('[data-q15-sat]'),{d:'M'+rawX+' 61L'+satX+' 119'});
-        attr(q('[data-q15-wrap]'),{d:wide===saturated ? 'M'+satX+' 131V189':
-          'M'+rawX+' 61V164H'+wrapX+'V189'});
+        attr(q('[data-q15-sat]'),{d:'M'+rawX+' 37L'+satX+' 74'});
+        attr(q('[data-q15-wrap]'),{d:wide===saturated ? 'M'+satX+' 86V122':
+          'M'+rawX+' 37V104H'+wrapX+'V122'});
         const note=wide===saturated ? '宽码仍在有符号 16 位范围内，两种结果重合。'
           : '宽码已经超出有符号 16 位范围。饱和运算停在最近的端码，直接截位则从另一端绕回。';
         return {values,note};
@@ -666,14 +798,21 @@
       }
     },
     experiment: {
-      pauses:[[.2,810],[.4,610]],
+      pauses:[[.03,620],[.2,850],[.4,690],[.47,780]],
       min:0,max:1,step:.01,start:0,title:v=>'阶跃后 '+fmt(v)+' s',
       draw:card => v => {
         const error=Math.exp(-v/.2);
         const feedback=1-error;
         const values=[v,feedback,error,.2*feedback];
         trackPicture(card,v,1,values);
-        return {values,note:'上图从起点到游标的填色面积，对应下图绿点的高度。当前误差越小，游标每向右一步新增的面积就越小。'};
+        attr(card.querySelector('[data-iae-share]'),{width:424*feedback});
+        card.querySelector('[data-iae-now]').textContent='已累积 '+values[3].toFixed(4)+' s';
+        card.querySelector('[data-iae-tail]').textContent='预计剩余 '+(.2*error).toFixed(4)+' s';
+        for (const pct of [10,90]) {
+          attr(card.querySelector('[data-rise-'+pct+']'),{fill:feedback>=pct/100?'#ffc986':'#162a37'});
+        }
+        const threshold=feedback<.1?'尚未达到 10%。':feedback<.9?'已过 10%，还没有到 90%。':'已过 90%，可以量出完整的上升时间。';
+        return {values,note:threshold+'紫色误差曲线越接近零，同样长的一段时间里，新增的误差面积越小。'};
       }
     }
   };
@@ -935,6 +1074,9 @@
     let position=model?.start??data.startIndex??0, timer=null, autoFrame=null, resumeStage=null;
     const cycleTime=card.dataset.lesson==='thermal-duty' && q('[data-cycle-seconds]');
     let referenceValues=null, shownValues;
+    const coil=card.dataset.lesson==='hw-motor' && q('[data-coil-angle]');
+    const resolver=card.dataset.lesson==='hw-position' && q('[data-rdc-position]');
+    const storeRatio=card.dataset.lesson==='hw-bench' && q('[data-store-ratio]');
     const rotorLesson=card.dataset.lesson==='machine-comparison';
     const svm=card.dataset.lesson==='svpwm' && q('[data-svm-us]');
     const bridge=card.dataset.lesson==='deadtime' ? DeadtimeLesson.mount(card,stop) : null;
@@ -944,6 +1086,32 @@
     const fw=card.dataset.lesson==='weakening' && q('[data-fw-id]');
     const fwRead=fw && q('[data-fw-read]');
     const customOption=fw && new Option('自定直轴电流','adjusted');
+    // A comparison or a table row is an authored example. A change on the
+    // main selector, on the other hand, keeps the axes chosen by the reader.
+    const originalPosition=position;
+    const rotor=card.dataset.lesson==='foc' && q('[data-park-position]');
+    const extras=[rotor,rotorTime,svm,cycleTime,coil,resolver,storeRatio,bridge&&q('[data-leg-direction]')].filter(Boolean)
+      .map(el=>[el,el.defaultValue??el.value]);
+    const reset=q('[data-demo-reset]');
+    function syncReset(){
+      if(!reset)return;
+      const dirty=position!==originalPosition || Boolean(resumeStage || autoFrame!==null)
+        || (fw&&input.value==='adjusted') || (bridge&&bridge.time!==data.frames[position].probe)
+        || extras.some(([el,initial])=>Number(el.value)!==Number(initial));
+      const visible=!referenceValues&&Boolean(dirty);
+      if(reset.hidden===visible)reset.hidden=!visible;
+      if(referenceLabel.hidden!==visible)referenceLabel.hidden=visible;
+    }
+    function example(value) {
+      for(const [el,initial] of extras)el.value=initial;
+      if(rotorTime)rotorElapsed=Number(rotorTime.value);
+      selectPosition(value);
+    }
+    reset?.addEventListener('click',()=>{
+      example(originalPosition);
+      input.focus?.({preventScroll:true});
+    });
+    for(const type of ['input','change'])card.addEventListener?.(type,syncReset);
     if(fw) {
       customOption.disabled=true;
       fw.addEventListener('input',()=>{stop();changeField(Number(fw.value));});
@@ -963,17 +1131,22 @@
       if(bridge)label+=' · '+(Number(q('[data-leg-direction]').value)>0?'+2 A':'−2 A')+' · '+fmt(bridge.time)+' µs';
       if(svm)label+=' · '+Number(svm.value)+' µs';
       if(rotorTime)label+=' · '+fmt(rotorElapsed)+' ms';
+      if(coil)label+=' · '+coil.value+'°';
+      if(resolver)label+=' · '+resolver.value+'°';
+      if(storeRatio)label+=' · 触发前 '+storeRatio.value+'%';
       if(fw)label+=' · '+fwRead.textContent;
       if(rotor)label+=' · 转子 '+rotor.value+'°';
       if(cycleTime)label+=' · '+cycleTime.value+' s';
       return label;
     }
-    const studio=createStudio(card,{play,input,positions:[...jumpButtons.keys()].sort((a,b)=>a-b),
+    const landmarks=model?.landmarks??[...jumpButtons.keys()].sort((a,b)=>a-b);
+    const studio=createStudio(card,{play,input,positions:landmarks,
       position:()=>position,go:selectPosition,pause:()=>stop(true),context:viewLabel,rate:changeSpeed});
     if(studio)for(const type of ['input','change'])card.addEventListener(type,()=>studio.update());
     function repaint(callback){
       return requestAnimationFrame(ms=>{
         callback(clock(ms));
+        syncReset();
         if(studio?.opened())studio.update();
       });
     }
@@ -996,9 +1169,10 @@
         const printed=withUnit(value,unit);
         if (output.textContent!==printed) output.textContent=printed;
         if (!referenceValues) return;
-        const delta=shownNumber(value)-shownNumber(referenceValues[j]);
-        const changeUnit=unit==='%'?'个百分点':unit;
-        difference.textContent = !delta ? '同值' : unit==='0/1' ? '状态改变' : (delta>0?'+':'−')+reading(Math.abs(delta))+' '+changeUnit;
+        const rawChange=shownNumber(value)-shownNumber(referenceValues[j]);
+        const delta=resolver&&j===3?shownNumber(resolverArc(rawChange)):rawChange;
+        const changeUnit=unit==='%'?' 个百分点':unit==='归一化'?'':' '+unit;
+        difference.textContent = !delta ? '同值' : unit==='0/1'||unit==='枚举' ? '状态改变' : (delta>0?'+':'−')+reading(Math.abs(delta))+changeUnit;
         difference.dataset.changed=String(Boolean(delta));
       });
     }
@@ -1024,6 +1198,7 @@
         if (frame) mark.style.setProperty('left',100*(at-Number(input.min))/(Number(input.max)-Number(input.min))+'%');
       }
       renderReadouts(shownValues);
+      syncReset();
     }
 
     function sweepField(){
@@ -1088,14 +1263,17 @@
       position=next;
       input.value=position;
       if (!namedCases) input.style.setProperty('--played',(100*(position-Number(input.min))/(Number(input.max)-Number(input.min)))+'%');
-      const frame=model?calculate(position):data.frames[position];
+      const frame=model?calculate(position):storeRatio?
+        triggerWindow(scenes[position],data.frames[position],Number(storeRatio.value),storeRatio,q('[data-store-ratio-read]')):
+        resolver?resolverPicture(q,scenes[position],data.frames[position],resolver):data.frames[position];
       const checkpoint=checkpoints.get(position);
       const heading=checkpoint?.label ?? (model?model.title(position):frame.label);
       const observation=checkpoint?.note ?? frame.note;
       if (!namedCases) input.setAttribute('aria-valuetext',heading);
       if (caption.textContent!==heading) caption.textContent=heading;
       if (note.textContent!==observation) note.textContent=observation;
-      const selected=jumpButtons.get(position);
+      const customPoint=(storeRatio&&Number(storeRatio.value)!==40)||(resolver&&Number(resolver.value)!==30);
+      const selected=customPoint?null:jumpButtons.get(position);
       if (selected!==activeJump) {
         activeJump?.removeAttribute('aria-current');
         selected?.setAttribute('aria-current','true');
@@ -1124,7 +1302,8 @@
       }
       motion?.enter(position,frame);
       renderReadouts(frame.values);
-      explain(frame);
+      if(coil)moveCoil(Number(coil.value));else explain(frame);
+      syncReset();
       studio?.update();
     }
 
@@ -1262,6 +1441,20 @@
       autoFrame=repaint(draw);
     }
 
+    function moveCoil(value) {
+      const phase=Math.min(360,Math.max(0,Math.round(value)));
+      coil.value=phase;
+      explain(windingPicture(q,data.frames[position],phase));
+    }
+    function playCoil() {
+      const initial=Number(coil.value)===360?0:Number(coil.value);
+      moveCoil(initial);
+      const stops=[[60,1050],[90,980],[180,360],[240,650],[270,600],[360,0]];
+      traverse(initial,stops.filter(([t])=>t>initial),16,t=>{
+        if(Math.round(t)!==Number(coil.value))moveCoil(t);
+      });
+    }
+
     function playRotor() {
       if (rotorElapsed>=250) rotorElapsed=0;
       const startedAt=clock()-rotorElapsed*20;
@@ -1319,6 +1512,18 @@
         });
         return;
       }
+      if (resolver) {
+        const initial=Number(resolver.value)===360?0:Number(resolver.value);
+        const stops=[[30,430],[48,600],[90,610],[135,520],[180,470],[270,450],[360,0]];
+        const display=a=>{
+          if(Math.round(a)===Number(resolver.value))return;
+          resolver.value=Math.round(a);show(position);
+        };
+        display(initial);
+        traverse(initial,stops.filter(([a])=>a>initial),17,display);
+        return;
+      }
+      if (coil) {playCoil();return;}
       if (rotorLesson) {playRotor();return;}
       if (motion) {playCases();return;}
       if (position===data.frames.length-1) show(0);
@@ -1375,6 +1580,7 @@
           const fraction=Math.max(0,Math.min(1,(p.x-start.x-padding)/(start.width-2*padding)));
           action(fraction,p);
           // Chart drags and single clicks do not necessarily emit a range input.
+          syncReset();
           studio?.update();
         };
         const release=e=>{
@@ -1416,6 +1622,22 @@
       svm.addEventListener('input',()=>{stop();spaceVectorPicture(q,shownValues);});
       bindDiagram(q('[data-svm-scrub]'),svm,f=>adjust(svm,50*f));
     }
+    if(coil){
+      coil.addEventListener('input',()=>{stop();moveCoil(Number(coil.value));});
+      bindDiagram(q('[data-coil-scrub]'),coil,f=>adjust(coil,360*f));
+    }
+    if(resolver){
+      resolver.addEventListener('input',()=>selectPosition(position));
+      bindDiagram(q('[data-rdc-scrub]'),resolver,f=>adjust(resolver,360*f));
+      bindDiagram(q('[data-rdc-dial]'),resolver,(_,p)=>{
+        const dx=p.x-357, dy=101-p.y;
+        if(Math.hypot(dx,dy)>7)adjust(resolver,(Math.atan2(dy,dx)*180/Math.PI+360)%360);
+      });
+    }
+    if(storeRatio){
+      storeRatio.addEventListener('input',()=>selectPosition(position));
+      bindDiagram(q('[data-store-scrub]'),storeRatio,f=>adjust(storeRatio,100*f));
+    }
     if(rotorTime)bindDiagram(q('[data-rotor-scrub]'),rotorTime,f=>moveRotor(f*250));
     if(fw)for(const zone of card.querySelectorAll('[data-fw-scrub]')) {
       bindDiagram(zone,fw,f=>adjust(fw,-45+45*f));
@@ -1424,7 +1646,6 @@
       const cx=zone.cx.baseVal.value, scale=cx===128?73:640;
       bindDiagram(zone,input,(_,p)=>adjust(input,Math.min(cx===128?1:.12,Math.max(0,((cx-p.x)*.5+(135-p.y)*Math.sqrt(3)/2)/scale))));
     }
-    const rotor=q('[data-park-position]');
     if(rotor)bindDiagram(q('[data-park-time]'),rotor,f=>adjust(rotor,f*360));
     if(rotor)bindDiagram(q('[data-park-scrub]'),rotor,(_,p)=>{
       const dx=p.x-115, dy=115-p.y;
@@ -1435,14 +1656,14 @@
     input.addEventListener('keydown',event=>{
       if(!['PageUp','PageDown'].includes(event.key)||event.ctrlKey||event.metaKey||event.altKey)return;
       const direction=event.key==='PageUp'?1:-1;
-      const next=[...jumpButtons.keys()].sort((a,b)=>(a-b)*direction).find(n=>(n-position)*direction>0);
+      const next=(direction>0?landmarks:landmarks.slice().reverse()).find(n=>(n-position)*direction>0);
       event.preventDefault();
       if(next!==undefined)selectPosition(next);
     });
-    input.title='Page Up / Page Down 可依次切换到表中的工况';
+    input.title=model?.landmarks?'Page Up / Page Down 可逐个查看关键时刻':'Page Up / Page Down 可依次切换到表中的工况';
     for (const [value,button] of jumpButtons) {
       button.disabled=false;
-      button.addEventListener('click',()=>selectPosition(value));
+      button.addEventListener('click',()=>example(value));
     }
     reference.hidden=false;
     referenceToggle.addEventListener('click',()=>{
@@ -1458,10 +1679,11 @@
         button.disabled=false;
         button.addEventListener('click',()=>{
           // Render and freeze the other *actual* state before showing the requested one.
-          selectPosition(other);
+          example(other);
           setReference(model ? checkpoints.get(other) : data.frames[other],other);
-          selectPosition(value);
-          card.scrollIntoView({block:'start'});
+          example(value);
+          const focusChart=new CustomEvent('lesson:compare',{bubbles:true,cancelable:true});
+          if(card.dispatchEvent(focusChart))card.scrollIntoView({block:'start'});
           input.focus({preventScroll:true});
         });
       }

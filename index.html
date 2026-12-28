@@ -123,6 +123,10 @@
     <text id="ipm-e" y="77" fill="#9befdc" font-size="23" font-weight="650">0°</text>
   </g>
 </g>
+<g transform="translate(277 195)" aria-hidden="true">
+  <circle r="96" data-turn="rotor" fill="transparent"><title>沿圆周拖动转子，比较机械角与电角度</title></circle>
+  <path data-turn="arc" d="M180 0A180 180 0 0 0 0 -180" stroke="transparent" stroke-width="29" stroke-linecap="round" fill="none"><title>沿外圈拖动，转动 0° 到 90°</title></path>
+</g>
 </svg>
 
 <figcaption>
@@ -133,7 +137,7 @@
 </button>
 <label for="plate-angle">四对极转子</label>
 <input id="plate-angle" type="range" min="0" max="90" value="0" step="0.5" aria-label="转子转过的机械角">
-<span>90°</span>
+<span class="plate-eq" aria-hidden="true"><b id="plate-m">0°</b><span>× 4 =</span><b id="plate-e">0°</b></span>
 </div>
 </figcaption>
 </figure>
@@ -150,7 +154,7 @@
 </a></li>
 <li><a href="./guide/diagnose.html">
 <svg viewBox="0 0 48 40" aria-hidden="true"><path d="M5 4v31h39"/><path d="M6 21h38" stroke-dasharray="2 4" opacity=".5"/><path class="accent" d="M5 24h6l5-13 7 19 6-24 6 18h9"/></svg>
-<span class="entry-meta">5 个工作台 · 36 条问答</span><h2>分析工具</h2><p>导入运行记录，查看波形与频谱，<br>按故障现象查找原因和复测方法。</p><span class="entry-link">选择分析工具 <b>→</b></span>
+<span class="entry-meta">5 个工作台 · 38 条问答</span><h2>分析工具</h2><p>导入运行记录，查看波形与频谱，<br>按故障现象查找原因和复测方法。</p><span class="entry-link">选择分析工具 <b>→</b></span>
 </a></li>
 </ol></nav>
 <a id="motor-cover" data-former-hash="#motor-cover" href="./rotating-field.html#motor-cover" hidden></a>

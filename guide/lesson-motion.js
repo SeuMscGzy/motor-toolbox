@@ -85,56 +85,44 @@ window.createLessonMotion = (card,data) => {
     }
   }
   const fn={
-    'hw-motor'(v,i){
-      const delta=i===0||i===2, y=row(101), origin=y+49;
-      // A full electrical period. The phase of u_AB leads u_AN by 30 degrees.
-      const wave=(value,offset,c)=>{
-        const pts=Array.from({length:145},(_,j)=>[29+j*1.79,origin-30*value/400*Math.sin(j*PI/72+offset)]);
-        path(pts,c,2);
-        follow(dot(0,0,c,4),t=>[29+t*257.76,origin-30*value/400*Math.sin(t*2*PI+offset)]);
-      };
-      line(29,origin,288,origin,faint,1);
-      wave(v[0],PI/6,blue);
-      if(delta) {
-        path(Array.from({length:145},(_,j)=>[29+j*1.79,origin-30*v[0]/400*Math.sin(j*PI/72+PI/6)]),gold,2.2,'7 7');
-      } else wave(v[1],0,gold);
-      label(313,y+31,'线电压 A–B',blue,'start');
-      label(313,y+54,'绕组 '+(delta?'A–B':'A–N'),gold,'start');
-      label(313,y+79,delta?'两条波形重合':'相位差 30°',ink,'start');
-    },
     'hw-inverter'(v,i){
-      const n=Math.round(v[1]), y=row(96),left=72,w=336/n,edges=[];
-      // A 50 percent gate pattern illustrates the event count only.
+      const {window_us:duration}=data.model;
+      const n=Math.round(data.frames[i].freq_kHz*duration/1000);
+      const count=svg.querySelector('[data-scene-step="'+i+'"] [data-edge-count] text');
+      const marks=[];
       for(let j=0;j<n;j++){
-        const x=left+w*j;
-        path([[x,y+60],[x+w/4,y+60],[x+w/4,y+26],[x+3*w/4,y+26],[x+3*w/4,y+60],[x+w,y+60]],blue,2.3);
-        for(const q of [.25,.75]) edges.push(rect(x+w*q-2.5,y+16,5,54,gold,.68));
+        for(const q of [.25,.75]){
+          const x=60+(j+q)*360/n;
+          marks.push(rect(x-3.5,48,7,60,gold,.4,2));
+        }
       }
-      const mark=line(0,y+12,0,y+66,ink,1.6);
-      follow(mark,t=>[72+336*t,0]);
-      follow(dot(0,0,gold,4),t=>[72+336*t,y+((t*n%1)>=.25&&(t*n%1)<.75?26:60)]);
-      const count=label(240,y+86,'',ink);
-      let before=-1;
-      painters.push(t=>{
-        const passed=Math.floor(t*n*2+.5);
-        if(passed===before)return;
-        before=passed;
-        edges.forEach((bar,i)=>bar.setAttribute('opacity',i<passed ? .74 : .15));
-        count.textContent='门极示意 · 窗内已发生 '+passed+' / '+2*n+' 个开关沿';
+      const sweep=line(0,44,0,111,ink,1.7),probe=dot(0,0,ink,4.4);
+      let previous=-1;
+      painters.push(progress=>{
+        const passed=Math.floor(progress*n*2+.5);
+        const x=60+progress*360;
+        move(sweep,x,0);
+        move(probe,x,passed%2?58:98);
+        if(passed===previous)return;
+        previous=passed;
+        marks.forEach((mark,j)=>mark.setAttribute('opacity',j<passed ? .52 : .04));
+        count.textContent='开通 '+Math.ceil(passed/2)+' 次　关断 '+Math.floor(passed/2)+' 次';
       });
     },
-    'hw-gate-drive'(v){
-      const [us,charge,drop]=v,k=charge / drop,start=80/k;
-      const y=row(76),x=77,full=300;
-      rect(x,y+20,full,13,ink,.1);
-      const cap=rect(x,y+20,0,13,blue,.87), tail=rect(x+full*80/180,y+20,0,13,gold,.88);
-      label(78,y+58,'开通 80 nC',blue,'start');
-      label(437,y+58,'保持 '+num(charge-80)+' nC',gold,'end');
-      const mark=dot(0,0,ink,4,gold);
+    'hw-gate-drive'(v,i){
+      const {gate_nC:qg}=data.model;
+      const [us,charge,drop]=v,cap=data.frames[i].cap_nF,first=qg/cap;
+      const spent=svg.querySelector('[data-scene-step="'+i+'"] [data-charge-fill]');
+      const [c,tail]=spent.querySelectorAll('rect');
+      const cursor=dot(0,0,ink,4,violet);
+      const tNow=label(244,27,'',ink,'middle');
       painters.push(p=>{
-        const s=clamp(p/(us===0?.87:.22)),r=clamp((p-.22)/.78);
-        cap.setAttribute('width',full*80*s/180);tail.setAttribute('width',full*(charge-80)*r/180);
-        move(mark,75+3.5*us*r,151-29*(start*s+(drop-start)*r));
+        const s=clamp(p/(us===0?.84:.25)),r=clamp((p-.25)/.75);
+        c.setAttribute('width',2*qg*s);
+        tail.setAttribute('width',2*(charge-qg)*r);
+        move(cursor,60+3.6*us*r,201-38*(first*s+(drop-first)*r));
+        // The time origin is the end of gate charging, not the start of the transition.
+        tNow.textContent=p>=1?'':s<1?'栅极充电':num(us*r,0)+' µs';
       });
     },
     'hw-protection'(v) {
@@ -226,46 +214,29 @@ window.createLessonMotion = (card,data) => {
       label(63,y+68,'标称零点 1.65 V',ink,'start');
       label(421,y+68,'输入 '+num(volts)+' V',gold,'end');
     },
-    'hw-position'(v){
-      const [s,c]=v;
-      const x=132+66*c,y=111-66*s;
-      run([[132,111],[x,111]],gold,0,.39,2.8);
-      run([[x,111],[x,y]],blue,.35,.76,2.8);
-      dot(x,y,violet,3.6);
-      const tick=arc(357,111,49,0,v[3],violet,1.6);
-      trace(tick,.32,.68);
-      // The shaft stays at 30°. Show the phase error separately from the
-      // recovered angle, including the case where the amplitude alone changes.
-      const target=point(357,111,60,30);
-      dot(...target,ink,3.1);
-      const end=point(357,111,53,v[3]);
-      const read=dot(...end,violet,4.1);
-      if(Math.abs(v[3]-30)>.01){
-        const difference=arc(357,111,40,30,v[3],gold,3);
-        trace(difference,.24,.76);
-      }
-      painters.push(t=>read.setAttribute('opacity',String(clamp((t-.72)/.18))));
-      dot(357,111,ink,2.4);
-    },
-    'sample-pair'(v) {
-      const y=a=>162-(a-4.4)*108;
-      const points=[[71,y(v[0])],[297,y(v[1])]];
-      for(let j=0;j<2;j++)run([points[j],[184,y(v[2])]],j?gold:blue,.09,.8,2.4);
-      const ring=dot(184,y(v[2]),'none',10,violet,1.3);
-      painters.push(t=>ring.setAttribute('opacity',String(clamp((t-.68)/.3))));
-    },
-    filter(v,i) {
-      const x=ms=>55+7.12*ms,y=a=>165-121*a, prev=i?data.frames[i-1].values[2]:0;
-      const past=[[55,165]];
-      for(let k=0;k<=i;k++){
-        const [t,_,val]=data.frames[k].values;
-        past.push([x(t),past.at(-1)[1]],[x(t),y(val)]);
-      }
-      if(past.length>3)path(past.slice(0,-2),violet,1.5);
-      run(past.slice(-3),violet,.06,.94,2.3);
-      const yy=row(58);
-      label(30,yy+35,'本拍增量',ink,'start');
-      label(449,yy+35,'(1 − '+num(prev,4)+') ÷ 11 ≈ '+num(v[2]-prev,4),green,'end');
+    'sample-pair'(v,i) {
+      const layer=svg.querySelector('[data-scene-step="'+i+'"]');
+      const [,second,mean]=layer.querySelectorAll('[data-pair-point]');
+      const report=layer.querySelector('[data-pair-report]');
+      line(184,260,410,260,violet,1.5,'3 4');
+      const clock=dot(0,0,ink,4.6,slate);
+      const elapsed=line(184,260,184,260,green,2.2);
+      elapsed.after(clock);
+      const msg=label(240,315,'',ink);
+      let last='';
+      painters.push(t=>{
+        // The midpoint is a timestamp, not a third conversion. The average uses BOTH samples.
+        move(clock,71+339*t,260);
+        second.setAttribute('opacity',t<2/3?0:1);
+        mean.setAttribute('opacity',t<.69?0:1);
+        report.setAttribute('opacity',t<1?0:1);
+        elapsed.setAttribute('d','M184 260 H'+Math.max(184,71+339*t));
+        const detail=t<1/3?'第一点读到 '+num(v[0])+' A，还缺第二点。':
+          t<2/3?'到了时间中点，第二次采样还没有发生。':
+          t<1?'可以计算均值了，时间戳取两点中间的 20 µs。':
+          '反馈延迟  40 − 20 = 20 µs';
+        if(detail!==last){msg.textContent=detail;last=detail;}
+      });
     },
     'motor-model'(v) {
       const [pe,pm]=v;
@@ -356,16 +327,40 @@ window.createLessonMotion = (card,data) => {
       }
     },
     'hw-bench'(v) {
-      const [_,full,pre]=v,y=row(100),a=225-.36*pre,b=225+.36*(full-pre);
-      rect(a,y+15,225-a,48,blue,.12);rect(225,y+15,b-225,48,gold,.13);
-      line(225,y+10,225,y+67,ink,1);
-      const x=225-.36*120;
-      line(x,y+9,x,y+66,violet,1.7,'3 3');
-      const points=[[81,y+49],[x,y+49],[x,y+21],[225,y+21],[225,y+49],[441,y+49]];
-      path(points,faint,1.4);
-      let tracePts=pre>=120?[[a,y+49],[x,y+49],[x,y+21]]:[[a,y+21]];
-      run([...tracePts,[225,y+21],[225,y+49],[b,y+49]],green,.04,.96);
-      label(240,y+86,pre>=120?'示意信号 · 已记录 −120 ms 的变化':'示意信号 · 漏掉了 −120 ms 的变化',pre>=120?green:gold);
+      const [rate,full,pre]=v,post=full-pre,y=row(186);
+      const x=t=>240+t,first=Math.max(-200,-pre),last=Math.min(200,post);
+      label(31,y+26,'相对触发时刻 (ms)',ink,'start');
+      label(449,y+26,'采样间隔 '+num(1000/rate)+' µs',blue,'end');
+      const t0=-120,t1=150;
+      rect(x(first),y+44,-first,70,blue,.13,0);
+      rect(x(0),y+44,last,70,gold,.12,0);
+      for(const t of [-200,t0,0,t1,200]) {
+        const col=t===0?ink:t===t0||t===t1?violet:faint;
+        line(x(t),y+40,x(t),y+118,col,t===0?1.6:1,t===0?'':'3 4');
+        label(x(t),y+138,t===0?'触发':(t>0?'+':'')+num(t),col===faint?ink:col,'middle',14);
+      }
+      // An illustrative dropout begins before the trigger, deepens at t=0
+      // and recovers at +150 ms. Crop it in physical time, not path length.
+      const signal=[[-200,54],[t0,54],[t0,75],[0,75],[0,105],[t1,54],[200,54]];
+      path(signal.map(([t,h])=>[x(t),y+h]),faint,1.8);
+      const recorded=[];
+      for(let i=1;i<signal.length;i++) {
+        const [a,u]=signal[i-1],[b,w]=signal[i];
+        if(b<first || a>last)continue;
+        if(a===b){
+          if(first<a && last>a)recorded.push([x(a),y+u],[x(b),y+w]);
+          continue;
+        }
+        const lo=Math.max(a,first),hi=Math.min(b,last);
+        if(hi>lo)for(const t of [lo,hi])recorded.push([x(t),y+u+(w-u)*(t-a)/(b-a)]);
+      }
+      // The final timestamp is one interval before the end of the nominal
+      // window. The overview has 1 ms per drawing unit.
+      run(recorded,green,.02,.94,3.1);
+      const verdict=pre>120?'起点前有记录':pre===120?'恰从变化处开始':'缺少起点';
+      const ending=post>150?'恢复结束可见':post===150?'末点早于恢复结束':'恢复结束未记录';
+      label(31,y+170,verdict,pre>120?green:gold,'start');
+      label(449,y+170,ending,post>150?green:gold,'end');
     },
     integration(v,i) {
       const y=row(148);
@@ -398,31 +393,46 @@ window.createLessonMotion = (card,data) => {
       label(450,yy+43,v[3]?'条件均满足':['检查未完成','故障未清除','等待新请求'][flags.findIndex(x=>!x)],v[3]?green:gold,'end');
     },
     'signal-workflow'(v,i) {
-      const times=[[0,1,2,3],[0,1,2,4],[0,1,1,2],[0,.9,2,3]][i],y=row(109);
-      label(34,y+26,'相对理想时刻的偏差',ink,'start');
-      line(56,y+68,415,y+68,faint,1.2,'4 4');
-      for(let j=0;j<4;j++) {
-        const x=65+116*j,dt=times[j]-j,yy=y+68-22*dt;
-        if(dt)trace(line(x,y+68,x,yy,gold,2.6),.25,j*.2);
-        dot(x,yy,dt?gold:blue,3.8);
-        label(x,yy+(dt>=0?-9:-12),num(dt)+' ms',dt?gold:blue,'middle',13.1);
-        const cursor=dot(55+times[j]*90,j===2&&times[1]===times[2]?70:99,'none',11,green,2);
-        painters.push(t=>cursor.setAttribute('opacity',t>=j/4&&t<(j+1)/4?1:0));
-      }
+      const times=data.frames[i].times_ms;
+      const rows=[...svg.querySelectorAll('[data-scene-step="'+i+'"] [data-stamp-row]')];
+      const worst=times.reduce((best,time,j)=>Math.abs(time-j)>Math.abs(times[best]-best)+1e-8?j:best,0);
+      let last=-1;
+      painters.push(t=>{
+        const k=t===1?worst:Math.floor(t*times.length);
+        if(k===last)return;
+        rows.forEach((row,j)=>row.setAttribute('display',j===k?'inline':'none'));
+        last=k;
+      });
     },
     'test-metrics'(v,i) {
-      const errors=[[-2,-2,-2,-2],[-2,2,-2,2],[0,0,0,4],[-.5,.5,-.5,.5]][i],y=row(111);
-      label(27,y+28,'误差平方',ink,'start',14);
-      label(450,y+28,'总和  '+num(4*v[1]*v[1])+' A²',green,'end',14);
-      for(let j=0;j<4;j++){
-        const x=136+84*j,a=Math.abs(errors[j])*14,c=errors[j]>=0?blue:gold;
-        line(x-30,y+92,x+30,y+92,faint,1.1);
-        const block=rect(x-a/2,y+92-a,a,a,c,.64,0);
+      const errors=data.frames[i].errors,y=row(176);
+      const total=errors.reduce((s,e)=>s+e*e,0),rms=Math.sqrt(total/errors.length);
+      label(28,y+26,'各拍误差的平方 (A²)',ink,'start');
+      label(448,y+26,'平方和 '+num(total)+' A²',green,'end');
+      for(const [j,e] of errors.entries()){
+        const x=115+89*j,a=Math.abs(e)*12,c=e>=0?blue:gold;
+        const block=rect(x-a/2,y+83-a,a,a,c,.84,0);
+        line(x-29,y+83,x+29,y+83,faint,1.15);
+        label(x,y+104,num(e*e),e===0?ink:c);
+        // Once all four source areas are visible, show what equal sharing
+        // would give. It is an area calculation, not four new measurements.
         painters.push(t=>{
-          const width=clamp((t-j*.15)*3)*a;
-          settings(block,{width,height:width,y:y+92-width,x:x-width/2});
+          const width=clamp((t-j*.10)*4)*a;
+          settings(block,{width,height:width,y:y+83-width,x:x-width/2});
         });
       }
+      line(30,y+117,450,y+117,faint,.9);
+      label(28,y+149,'均分',ink,'start');
+      for(let j=0;j<errors.length;j++){
+        const x=91+j*33,edge=rms*12;
+        const tile=rect(x-edge/2,y+142-edge/2,edge,edge,green,.93,0);
+        settings(tile,{'data-rms-square':j});
+        painters.push(t=>{
+          const w=clamp((t-.62)/.29)*edge;
+          settings(tile,{width:w,height:w,x:x-w/2,y:y+142-w/2});
+        });
+      }
+      label(448,y+149,'√('+num(total)+' ÷ 4) = '+num(rms)+' A',green,'end',17);
     },
     'hil-verdict'(v,i) {
       const active=svg.querySelector('[data-scene-step="'+i+'"]');

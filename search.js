@@ -283,7 +283,7 @@
       if(key!==name)return motionTitles.get(key)||motionTerms.get(key);
     }
     const drawings=new Map();
-    for(const id of byType('section').filter(key=>key.includes(':drawing-'))){
+    for(const id of byType('section').filter(key=>/:(?:drawing|diagram)-/.test(key))){
       for(const word of docs[id].keys)drawings.set(compact(word).replaceAll('的',''),id);
     }
     function drawingFor(text,previousSlug){
@@ -733,9 +733,14 @@
       }
       if(!previousSlug&&previousTurn?.links?.[0]?.url===docs[hub]?.url&&previousTurn?.question){
         const old=intake.get(briefQuestion(previousTurn.question));
-        const term=short.replace(/^(?:是|在|就是|发生在|出现在|只有|主要在)+|(?:的时候|出现的|发生的|报的|时|啊|呢|的)+$/g,'');
-        const index=old?.followups.findIndex(choices=>choices.includes(term));
-        if(index>=0)return ask(docs[old.cases[index]].title);
+        if(old){
+          const brief=s=>s.replace(/^(?:是在|发生在|出现在|主要在|只有|就是|是|在)+|(?:的时候|出现的|发生的|报的|时|啊|呢|的)+$/g,'');
+          const literal=old.followups.findIndex(choices=>choices.includes(short));
+          if(literal>=0)return ask(docs[old.cases[literal]].title);
+          const term=brief(short);
+          const possible=old.cases.filter((id,i)=>term&&old.followups[i].some(t=>brief(t)===term));
+          if(possible.length===1)return ask(docs[possible[0]].title);
+        }
       }
       const group=intake.get(briefQuestion(short));
       if(group)return {slug:'',matched:true,answer:group.answer,links:[link(hub,'故障排查'),

@@ -61,6 +61,9 @@
     const topics = [...map.querySelectorAll('.route-panel .route-chapters a')].map(link => ({
       slug: link.pathname.split('/').pop().replace(/\.html$/,''),
       drawing: compact(link.dataset.diagram),
+      examples: JSON.parse(link.dataset.figures||'[]').map(([key,name,...terms])=>({
+        key,name,terms:[name,...terms].map(compact)
+      })),
       motion: compact(link.dataset.animation),
       labels: {
         drawing: (link.dataset.diagramKeys||'').split('|').filter(Boolean).map(compact),
@@ -99,10 +102,15 @@
         const key=raw.replace(/^(?:请|帮我|打开|看看|看一下|显示|我想看|找一下|画出|查看)+/,'');
         const type=/(?:动画|动态演示|演示|动图|仿真)$/.test(key)?'motion':/(?:插图|示意图|原理图|波形图|结构图|图解|图)$/.test(key)?'drawing':'';
         const baseKey=key.replace(/(?:的)?(?:动画演示|动态演示|互动演示|动画|演示|仿真|动图|插图|示意图|原理图|结构图|波形图|图解|图)$/,'');
-        const visuals=new Map(),ranking=new Map();
+        const visuals=new Map(),ranking=new Map(),illustrations=new Map();
         for(const t of topics){
           // Approved text-only lessons have no built-in figure or animation target.
           if(!t.drawing||!t.motion)continue;
+          const example=t.examples.find(d=>compact(d.name)===key||type==='drawing'&&d.terms.includes(baseKey));
+          if(example){
+            visuals.set(t,'drawing');ranking.set(t,76);illustrations.set(t,example);
+            continue;
+          }
           const direct=raw===t.drawing||key===t.drawing?'drawing':raw===t.motion||key===t.motion?'motion':'';
           const primary=t.labels[type]?.includes(baseKey)||t[type]===baseKey||compact(t.name)===baseKey||t.slug===baseKey;
           const termsMatch=t[type]&&matchesSearchTerm(t[type],baseKey);
@@ -128,10 +136,11 @@
             ranking.get(topic)===70||!(harmonics(topic)||sensor(topic)||sampling(topic))
           ))){
             const motion=kind==='motion',target=row.querySelector('a'),desc=row.querySelector('span');
-            target.hash=motion?'lesson-demo':'drawing-'+topic.slug;
+            const extra=illustrations.get(topic);
+            target.hash=extra?'diagram-'+extra.key:motion?'lesson-demo':'drawing-'+topic.slug;
             target.dataset.kind=kind;
             desc.dataset.label=motion?'动画':'插图';
-            desc.textContent=motion?link.dataset.animation:link.dataset.diagram;
+            desc.textContent=extra?extra.name:motion?link.dataset.animation:link.dataset.diagram;
           }else if(harmonics(topic)){
             const diagram=/动画|演示|交互|仿真|波形图|示意图/.test(phrase);
             row.querySelector('a').hash=diagram?'harmonic-lab':'harmonic-origins';

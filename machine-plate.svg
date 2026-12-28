@@ -89,4 +89,8 @@
     <text id="ipm-e" y="77" fill="#9befdc" font-size="23" font-weight="650">0°</text>
   </g>
 </g>
+<g transform="translate(277 195)" aria-hidden="true">
+  <circle r="96" data-turn="rotor" fill="transparent"><title>沿圆周拖动转子，比较机械角与电角度</title></circle>
+  <path data-turn="arc" d="M180 0A180 180 0 0 0 0 -180" stroke="transparent" stroke-width="29" stroke-linecap="round" fill="none"><title>沿外圈拖动，转动 0° 到 90°</title></path>
+</g>
 </svg>

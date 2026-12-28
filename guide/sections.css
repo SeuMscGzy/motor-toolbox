@@ -189,6 +189,65 @@
 .module-body .code-case .code-preview{width:100%;min-width:0;max-width:100%;border:0;background:#fff;margin:0}
 .module-body .code-case .code-preview summary{background:#f4f8f6;color:var(--mt-accent);font-size:14px;padding:12px 16px}
 .module-body .code-case .code-run-notes{margin:0 18px 18px;width:calc(100% - 36px);border-radius:8px;overflow:hidden}
+.module-body .code-case .language-files{display:flex;align-items:center;flex-wrap:wrap;width:100%;min-width:0}
+.module-body .code-case .language-panel pre code{
+  display:block;white-space:pre;counter-reset:source-number
+}
+.module-body .code-case .language-panel pre code>span{
+  display:inline-block;position:relative;vertical-align:top;box-sizing:border-box;
+  min-height:1lh;width:100%;padding-inline-start:1.45em;
+  white-space:pre-wrap;word-break:normal;overflow-wrap:anywhere
+}
+.module-body .code-case .language-panel pre code>span::before{
+  content:"›";position:absolute;left:0;pointer-events:none;user-select:none;font-weight:bold;color:#7ed9c9
+}
+.module-body .code-case .language-panel .code-preview pre{
+  padding:12px 14px 14px 0;scrollbar-color:#53717b #133541;scrollbar-width:thin
+}
+.module-body .code-case .language-panel .code-preview pre code>span{
+  counter-increment:source-number;padding-inline-start:5.1ch
+}
+.module-body .code-case .language-panel .code-preview pre code>span::before{
+  content:counter(source-number);width:3.75ch;text-align:right;padding-right:.67ch;
+  box-sizing:content-box;color:#99b7bd;font-weight:400;border-right:1px solid #2b535e
+}
+.module-body .code-case .language-panel .code-preview pre code>span:hover{background:#1a4651}
+.module-body .code-case .language-panel .code-preview pre code>span:hover::before{color:#edfaf9}
+.module-body .code-case pre .syn-note{color:#b2c8cc}
+.module-body .code-case pre .syn-directive{color:#deb8f1}
+.module-body .code-case pre .syn-key{color:#a9d0ff}
+.module-body .code-case pre .syn-string{color:#8ee7c5}
+.module-body .code-case pre .syn-number{color:#ffd39a}
+.module-body .code-case .code-preview pre{max-height:clamp(21rem,52vh,36rem);overscroll-behavior:contain}
+.module-body .code-case .code-preview pre:focus-visible{outline:2px solid #81d7c0;outline-offset:-3px}
+/* Keep the two summaries aligned even when the command lengths differ. An
+   open listing shares the row with a second listing only when both are in use. */
+@supports(grid-template-rows:subgrid){
+  .module-body .code-case>.language-grid{
+    --panel-gap:16px;gap:0 var(--panel-gap);grid-template-rows:repeat(4,auto);align-items:stretch
+  }
+  .module-body .code-case .language-panel{
+    grid-row:1 / span 4;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:subgrid;
+    align-items:stretch;overflow:visible;border:0;border-radius:0;background:transparent
+  }
+  .module-body .code-case .language-files{
+    box-sizing:border-box;background:white;border-radius:10px 10px 0 0;
+    border:1px solid var(--mt-border);border-bottom:0
+  }
+  .module-body .code-case .language-head{background:transparent}
+  .module-body .code-case .language-panel>.code-preview{align-self:start;overflow:visible;background:none}
+  .module-body .code-case .language-panel>.code-preview summary{
+    box-sizing:border-box;width:100%;border:1px solid var(--mt-border);border-top:0
+  }
+  .module-body .code-case .language-panel>.code-preview:last-child:not([open]) summary{border-radius:0 0 9px 9px}
+  .module-body .code-case .language-panel>.code-preview[open]>.code{border-radius:0 0 9px 9px;overflow:hidden}
+  .module-body .language-grid:not(.is-single):not(:has(.language-panel:first-child .code-preview[open]):has(.language-panel:last-child .code-preview[open]))
+    .language-panel>.code-preview[open]>.code{
+    width:calc(200% + var(--panel-gap));max-width:none;position:relative;z-index:1
+  }
+  .module-body .language-grid:not(.is-single):not(:has(.language-panel:first-child .code-preview[open]))
+    .language-panel:last-child>.code-preview[open]>.code{left:calc(-100% - var(--panel-gap))}
+}
 .module-body :is(.faq-item,.topic-verification)>div{margin:0;padding:12px 24px 22px;max-width:860px;line-height:1.85;color:#30494d}
 .module-body .faq-item>div :is(h4,dt),.module-body .topic-verification>div :is(h4,dt){font-weight:650;color:var(--mt-accent)}
 .module-body .faq-item>div a{color:var(--mt-accent)}
@@ -322,6 +381,11 @@
 .catalog-layout .module-faq .faq-item>div{padding:5px 25px 24px}
 .module-faq .faq-group .faq-item>div h4{font-size:1.075rem;color:var(--mt-ink);font-weight:650;margin:1.55rem 0 .55rem}
 .module-faq .faq-group .faq-item>div dl{grid-template-columns:minmax(9rem,24%) minmax(0,1fr);column-gap:1.25rem}
+.module-faq .faq-results .faq-intake:not([hidden]){
+  margin:0 0 24px;padding:12px 18px 13px;max-width:48em;
+  color:#1c4145;background:#edf6f3;border-left:3px solid var(--mt-accent);
+  font-size:16px;line-height:1.86;text-wrap:pretty;
+}
 .module-faq .faq-results .faq-empty{margin:0;padding:3rem 1rem;border-block:1px solid var(--mt-border);color:#365557}
 .module-faq .faq-empty button{color:var(--mt-accent);font:inherit;background:none;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:.22em;border:0}
 .faq-item .case-compare{padding:0;margin:1rem 0 1.45rem;border:1px solid #cee1db;border-radius:12px;background:#fbfdfc;color:#28434a;overflow:clip}

@@ -6,7 +6,16 @@
   const aside=field.closest('.faq-search'), list=document.getElementById('faq-results');
   const count=document.getElementById('faq-search-count'),empty=list.querySelector('.faq-empty');
   const groups=[...list.querySelectorAll('.faq-group')];
+  const hint=list.querySelector('.faq-intake'), intake=new Map();
+  function symptom(s){
+    return normalize(s).replace(/[\s，,。!！?？、]/g,'')
+      .replace(/^(?:请问|请|帮我看看|为什么|怎么排查|如何排查|如何处理|怎么处理)/,'')
+      .replace(/(?:怎么回事|怎么办|怎么查|如何查|怎么排查|如何排查|怎么处理|如何处理|怎么解决|是什么原因|什么原因|是什么问题|的原因|怎么判断|呢|啊)+$/,'');
+  }
   const normalize=t=>t.normalize('NFKC').toLowerCase().replaceAll('启动','起动');
+  for(const [terms,links,answer] of JSON.parse(hint?.dataset.intake||'[]')){
+    for(const term of terms)intake.set(symptom(term),{links,answer});
+  }
   const items=[...list.querySelectorAll('.faq-item')].map(item=>{
     const heading=item.querySelector('summary');
     const tags=normalize(item.dataset.terms||'');
@@ -35,7 +44,7 @@
   function rank(nodes,parent) {
     // Maintain native tab order. Returning to an empty query restores the printed order.
     const ordered=[...nodes].sort((a,b)=>b.score-a.score);
-    let prev=parent.querySelector(':scope > h3');
+    let prev=parent===list?hint:parent.querySelector(':scope > h3');
     for(const row of ordered){
       const node=row.item||row.group, anchor=prev?prev.nextElementSibling:parent.firstElementChild;
       if(anchor!==node)parent.insertBefore(node,anchor);
@@ -68,13 +77,15 @@
   let category=null, best=null;
   function filter(initiated=false) {
     const raw=normalize(field.value).trim(), words=raw.split(/\s+/);
+    const prompt=intake.get(symptom(raw));
     let visible=0;
     const matches=[];
     const counts=new Map(buttons.map(t=>[t.group,0]));
     best=null;
     for(const row of items){
       const {item,group,terms,clues,short,full}=row;
-      const score=!raw?1:row.name===raw?500:(window.motorFieldScore?.(raw,clues,terms)||0) ||
+      const choice=prompt?.links.indexOf(item.id)??-1;
+      const score=!raw?1:row.name===raw?500:choice>=0?480-choice:(window.motorFieldScore?.(raw,clues,terms)||0) ||
         (words.every(w=>row.name.includes(w))?18:words.every(w=>short.includes(w))?15:
          words.every(w=>short.includes(w)||full.includes(w))?2:0);
       row.score=score;
@@ -100,8 +111,13 @@
       button.disabled=!!group && category!==group && !counts.get(group);
       if(group)group.hidden=counts.get(group)===0 || !!category&&category!==group;
     }
+    if(hint){
+      const answer=prompt&&matches.some(row=>prompt.links.includes(row.item.id))?prompt.answer:'';
+      hint.hidden=!answer;
+      if(hint.textContent!==answer)hint.textContent=answer;
+    }
     empty.hidden=visible>0;
-    empty.firstChild.textContent=category&&counts.get(null)?'当前分类没有匹配项，其他分类有 '+counts.get(null)+' 条。':'没有找到相符的记录。';
+    empty.firstChild.textContent=category&&counts.get(null)?'当前分类没有匹配项，其他分类有 '+counts.get(null)+' 条。':'暂未找到对应记录。可把工况和现象一起输入，例如“加速过流”或“低速抖动”。';
     empty.querySelector('button').textContent=category&&counts.get(null)?'查看其他分类':'显示全部问题';
     count.value=visible?visible+' 条':'未匹配';
     if(initiated){

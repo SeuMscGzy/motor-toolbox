@@ -185,17 +185,22 @@
     slot.replaceChildren();
     slot.hidden=!last;
     slot.append(el('summary','我的学习记录　·　收藏 '+saved.length+'　已掌握 '+done.length));
+    const suffix=(id,anchor)=>{
+      const detail=state[id]?.focus;
+      if(/^\?(?:frame=\d+#lesson-demo|equation=\d+#formulas)$/.test(detail))return detail;
+      return anchor&&/^[\w-]+$/.test(anchor)?'#'+anchor:'';
+    };
     const open=(id,text,anchor='')=>{
       const a=el('a',text);
-      a.href='./'+id+'.html'+(/^[\w-]+$/.test(anchor)?'#'+anchor:'');return a;
+      a.href='./'+id+'.html'+suffix(id,anchor);return a;
     };
     if(start && chapters.size){
       const following=last&&state[last].done&&chapters.has(state[last].next)?state[last].next:'';
       const id=following||last||chapters.keys().next().value;
       const a=chapters.get(id);
-      const at=following?'':state[id]?.at;
+      const suffixHere=following?'':suffix(id,state[id]?.at);
       const destination=a.getAttribute('href');
-      start.setAttribute('href',at&&/^[\w-]+$/.test(at)?destination.split('#')[0]+'#'+at:destination);
+      start.setAttribute('href',suffixHere?destination.split('#')[0]+suffixHere:destination);
       q('span',start).textContent=following?'继续学习下一篇':last?'接着上次读':'从第一篇开始';
       q('strong',start).textContent=q('strong',a).textContent;
       if(last)a.toggleAttribute('data-resume',true);
@@ -235,7 +240,7 @@
     const state=get();
     state[slug]={...state[slug],title,next,time:Date.now(),...patch};
     const stored=set(state);
-    try{if(!demoMode)localStorage.setItem('motor.lastLesson',JSON.stringify({slug,title,at:state[slug].at||''}))}catch{}
+    try{if(!demoMode)localStorage.setItem('motor.lastLesson',JSON.stringify({slug,title,at:state[slug].at||'',focus:state[slug].focus||''}))}catch{}
     return stored;
   };
   const headings=[];
@@ -246,10 +251,124 @@
     const label=node.id==='sensor-lab'?'传感器与锁存时刻动画':node.id==='harmonic-lab'?'谐波成因与阶次动画':node.id==='sampling-map'?'PWM 采样时序图':node.id==='contrast'?'工况对照':node.id==='lesson-demo'?(q('#harmonic-lab',main)?'频谱泄漏动画':q('#sensor-lab',main)?'零点与量程动画':'动画验证'):node.id==='bench-check'?'调试方法 · '+q('h2',node).textContent.trim():(q('h3,h2,summary',node)||node).textContent.trim();
     if(label)headings.push({node,label});
   }
+  // Keep the drawing in its paragraph. The viewer reuses the inline vector paths offline.
+  function enableDrawing(figure,title) {
+    const original=q('svg',figure), strong=q('figcaption strong',figure);
+    if(!original||!strong||typeof window.HTMLDialogElement!=='function')return;
+    const trigger=button(title,open);
+    trigger.className='drawing-open';
+    trigger.title='放大插图';
+    trigger.setAttribute('aria-label','放大插图，'+title);
+    trigger.setAttribute('aria-haspopup','dialog');
+    trigger.append(el('span','','drawing-lens'));
+    strong.replaceChildren(trigger);
+    original.classList.add('drawing-expandable');
+    original.addEventListener('click',()=>{
+      if(window.getSelection()?.isCollapsed!==false)open();
+    });
+    function open() {
+      if(q('.drawing-viewer[open]'))return;
+      const dialog=el('dialog','','drawing-viewer');
+      dialog.setAttribute('aria-label',title);
+      const head=el('div','','drawing-bar'), stage=el('div','','drawing-window');
+      const tip=el('span','滚轮缩放 · 拖动平移','drawing-tip');
+      const close=button('关闭',()=>dialog.close());
+      close.setAttribute('aria-label','关闭插图');close.title='关闭插图（Esc）';
+      const toggle=button('放大细节',()=>zoom(scale>1?1:2));
+      toggle.title='加减键缩放，按 0 查看全图';
+      head.append(el('strong',title),tip,toggle,close);
+      const description=q('figcaption',figure).cloneNode(true);
+      q('strong',description).remove();
+      const caption=el('p',description.textContent.trim(),'drawing-caption');
+      const picture=original.cloneNode(true);
+      // These in-document drawings contain only a labelled title, with no external references.
+      picture.classList.remove('drawing-expandable');
+      q('title',picture)?.remove();
+      picture.removeAttribute('aria-labelledby');picture.removeAttribute('aria-describedby');
+      picture.setAttribute('aria-label',title);
+      const {width:w,height:h}=picture.viewBox.baseVal;
+      stage.style.setProperty('--drawing-ratio',w/h);
+      stage.append(picture);dialog.append(head,stage,caption);
+      document.body.append(dialog);
+      let scale=1,x=0,y=0,hold=null;
+      const limit=(n,bound)=>Math.min(bound,Math.max(-bound,n));
+      function draw(){
+        const {width,height}=stage.getBoundingClientRect();
+        x=limit(x,(scale-1)*width/2);y=limit(y,(scale-1)*height/2);
+        // Set the SVG viewport dimensions directly. Fine lines and labels stay sharp at any zoom.
+        Object.assign(picture.style,{width:width*scale+'px',height:height*scale+'px',
+          left:(width*(1-scale)/2+x)+'px',top:(height*(1-scale)/2+y)+'px'});
+        stage.classList.toggle('magnified',scale>1);
+        const label=scale>1?'查看全图':'放大细节';
+        if(toggle.textContent!==label)toggle.textContent=label;
+      }
+      function zoom(next,px=0,py=0){
+        next=Math.max(1,Math.min(4,next));
+        x=px+(x-px)*next/scale;y=py+(y-py)*next/scale;
+        scale=next;draw();
+      }
+      function zoomAt(e,next){
+        const r=stage.getBoundingClientRect();
+        zoom(next,e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2);
+      }
+      stage.addEventListener('wheel',e=>{
+        if(e.ctrlKey||e.metaKey||!e.deltaY)return;
+        e.preventDefault();
+        if(!hold)zoomAt(e,scale*Math.exp(-limit(e.deltaY*(e.deltaMode?16:1),120)*.0025));
+      },{passive:false});
+      stage.addEventListener('pointerdown',e=>{
+        if(e.button!==0||!e.isPrimary)return;
+        hold={id:e.pointerId,sx:e.clientX,sy:e.clientY,x,y,moved:false};
+        stage.setPointerCapture(e.pointerId);
+        stage.classList.add('holding');
+      });
+      stage.addEventListener('pointermove',e=>{
+        if(hold?.id!==e.pointerId)return;
+        const dx=e.clientX-hold.sx,dy=e.clientY-hold.sy;
+        if(!hold.moved&&Math.hypot(dx,dy)<4)return;
+        hold.moved=true;x=hold.x+dx;y=hold.y+dy;draw();
+      });
+      function release(e) {
+        if(hold?.id!==e.pointerId)return;
+        if(!hold.moved&&e.type==='pointerup')zoomAt(e,scale>1?1:2);
+        hold=null;stage.classList.remove('holding');
+      }
+      for(const type of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(type,release);
+      dialog.addEventListener('keydown',e=>{
+        if(e.altKey||e.metaKey||e.ctrlKey)return;
+        if(e.key==='+'||e.key==='=')zoom(scale*1.25);
+        else if(e.key==='-')zoom(scale/1.25);
+        else if(e.key==='0')zoom(1);
+        else if(scale>1&&/^Arrow(Left|Right|Up|Down)$/.test(e.key)){
+          x+=(e.key==='ArrowLeft'?1:e.key==='ArrowRight'?-1:0)*64;
+          y+=(e.key==='ArrowUp'?1:e.key==='ArrowDown'?-1:0)*64;
+          draw();
+        }else return;
+        e.preventDefault();e.stopPropagation();
+      });
+      dialog.addEventListener('click',e=>{
+        if(e.target!==dialog)return;
+        const r=dialog.getBoundingClientRect();
+        if(e.clientX<r.left||e.clientY<r.top||e.clientX>r.right||e.clientY>r.bottom)dialog.close();
+      });
+      const leave=()=>dialog.close();
+      window.addEventListener('hashchange',leave);
+      window.addEventListener('resize',draw);
+      dialog.addEventListener('close',()=>{
+        window.removeEventListener('hashchange',leave);
+        window.removeEventListener('resize',draw);
+        dialog.remove();
+        trigger.focus({preventScroll:true});
+      },{once:true});
+      dialog.showModal();draw();
+    }
+  }
+
   // Add figures after numbering headings. Published read-N deep links must not move.
   for(const node of qa('.lesson-prose .engineering-figure[id]',main)){
     const label=q('figcaption strong',node)?.textContent;
     if(!label)continue;
+    enableDrawing(node,label);
     const next=headings.findIndex(row=>node.compareDocumentPosition(row.node)&Node.DOCUMENT_POSITION_FOLLOWING);
     headings.splice(next<0?headings.length:next,0,{node,label});
   }
@@ -266,7 +385,7 @@
   function display(){
     for(const [field,yes,no] of [['saved','已收藏','收藏本篇'],['done','已掌握','标记已掌握']]){
       const b=button('',()=>{
-        const to=!get()[slug]?.[field],stored=remember({[field]:to});update();
+        const to=!get()[slug]?.[field],stored=remember({...readingPosition(),[field]:to});update();
         feedback.textContent=stored?'已更新本机记录':'浏览器未允许持久保存。';
       });
       function update(){
@@ -289,6 +408,10 @@
   const foot=el('div','','read-row read-foot');
   foot.append(el('p','选中正文或点击公式，可以就地向小箱提问。','read-hint'),feedback);
   menu.append(body,foot);
+  main.addEventListener('lesson:compare',event=>{
+    const section=event.target.closest('#lesson-demo');
+    if(section){event.preventDefault();positionLesson(section);}
+  });
   const chapterAnchor=node=>node?.matches(':is(#measurement,#pwm-sampling,#sensor-principles,#sensor-response,#harmonic-origins) > h3:first-child')?node.parentElement.id:(node?.id||'');
   // Preserve the full instructions in normal reading order. On a direct link
   // start at the earliest complete paragraph that still leaves room for the plot
@@ -371,6 +494,14 @@
   }
   if(!q('a',outline))outline.remove();
   if(!q('#lesson-demo',main))practice.firstElementChild.textContent='本篇内容';
+  function indicateOverflow(column){
+    column.toggleAttribute('data-more-above',column.scrollTop>1);
+    column.toggleAttribute('data-more-below',column.scrollTop+column.clientHeight<column.scrollHeight-1);
+  }
+  for(const column of [outline,practice]){
+    column.addEventListener('scroll',()=>indicateOverflow(column),{passive:true});
+    if('ResizeObserver' in window)new ResizeObserver(()=>indicateOverflow(column)).observe(column);
+  }
   const panel=button('本篇目录',()=>{
     const active=memoryPoint();
     for(const a of qa('a',body)){
@@ -381,6 +512,7 @@
       const current=q('[aria-current]',column);
       const y=current?current.offsetTop-column.offsetTop:0;
       column.scrollTop=y&&y+current.offsetHeight>column.clientHeight-30?Math.max(0,y-column.clientHeight*.34):0;
+      indicateOverflow(column);
     }
   });
   panel.setAttribute('aria-haspopup','dialog');panel.className='read-open';
@@ -400,16 +532,41 @@
     const active=[...headings].reverse().find(({node})=>node.getClientRects().length&&node.getBoundingClientRect().top<innerHeight*.4);
     return chapterAnchor(active?.node);
   }
+  // Keep the stable chapter as fallback. Only an authored case or a formula
+  // gets an exact link. Never copy query strings or free text into history.
+  const equations=qa('figure.principle-equation',main);
+  const jumpList=qa('#visual-demo [data-demo-jump]',main);
+  function readingPosition(){
+    const at=memoryPoint();
+    let focus='';
+    if(at==='lesson-demo'){
+      const index=jumpList.findIndex(el=>el.hasAttribute('aria-current'));
+      const box=q('#demo-range',main);
+      const initial=box?.querySelector('option[selected]')?.value??box?.defaultValue;
+      if(index>=0&&(box?.value!==initial||new URLSearchParams(location.search).has('frame')))
+        focus='?frame='+index+'#lesson-demo';
+    }else{
+      const line=innerHeight/2;
+      const index=equations.findIndex(el=>{
+        const box=el.getBoundingClientRect();
+        return box.height>0 && box.top<=line && box.bottom>=line;
+      });
+      if(index>=0)focus='?equation='+(equations[index].dataset.equationIndex??index)+'#formulas';
+    }
+    return {at,focus};
+  }
   let timer=0;
-  remember({at:location.hash.slice(1)||''});
-  const storePosition=()=>remember({at:memoryPoint()});
-  window.addEventListener('scroll',()=>{clearTimeout(timer);timer=setTimeout(storePosition,500)},{passive:true});
+  remember({at:location.hash.slice(1)||'',focus:''});
+  const storePosition=()=>remember(readingPosition());
+  const deferredStore=()=>{clearTimeout(timer);timer=setTimeout(storePosition,500);};
+  window.addEventListener('scroll',deferredStore,{passive:true});
+  q('#lesson-demo',main)?.addEventListener('change',deferredStore);
   window.addEventListener('pagehide',()=>{clearTimeout(timer);storePosition()});
   function activateLink(){
     const params=new URLSearchParams(location.search);
     const frame=params.get('frame'),eq=params.get('equation'),hash=location.hash;
     if((!hash||hash==='#lesson-demo')&&/^\d+$/.test(frame)){
-      const jump=qa('#visual-demo [data-demo-jump]')[Number(frame)];
+      const jump=jumpList[Number(frame)];
       if(jump){
         jump.click();
         requestAnimationFrame(()=>positionLesson(q('#lesson-demo'),true));
@@ -417,8 +574,7 @@
     }else if(['#lesson-demo','#sensor-lab','#sampling-map','#harmonic-lab'].includes(hash)&&q(hash)){
       requestAnimationFrame(()=>{if(location.hash===hash)positionLesson(q(hash))});
     }else if((!hash||hash==='#formulas')&&/^\d+$/.test(eq)){
-      const figures=qa('figure.principle-equation',main);
-      const target=figures.find((el,i)=>Number(el.dataset.equationIndex??i)===Number(eq));
+      const target=equations.find((el,i)=>Number(el.dataset.equationIndex??i)===Number(eq));
       if(!target)return;
       for(let p=target.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;
       requestAnimationFrame(()=>{target.scrollIntoView({block:'center'});target.focus({preventScroll:true})});

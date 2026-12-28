@@ -219,12 +219,12 @@
   // markup or image URLs from a generated answer or a stored conversation.
   window.appendMotorCheck=function(box,turn){
     const first=turn.links?.[0];
-    const picture=/^\/?guide\/([a-z0-9-]+)\.html#drawing-\1$/.exec(first?.url||'');
+    const picture=/^\/?guide\/([a-z0-9-]+)\.html#(?:drawing-\1|(diagram-[a-z0-9-]+))$/.exec(first?.url||'');
     if(picture){
       const img=document.createElement('img');
       img.className='ask-drawing';
       img.alt=first.title||'本篇原理示意图';
-      img.src='./guide/drawings/'+picture[1]+'.svg';
+      img.src='./guide/drawings/'+(picture[2]||picture[1])+'.svg';
       const text=box.querySelector('.ask-answer-text');
       if(text)box.insertBefore(img,text);
     }

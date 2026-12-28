@@ -48,6 +48,9 @@
   background:#20444b; border-radius:8px; border:1px solid #456972;
 }
 .lesson-layout .topic-demo .demo-reference [data-reference-toggle]:hover { background:#2b545c; }
+.lesson-layout .topic-demo .demo-reference [data-demo-reset]{color:#a4e3da;font-weight:600;min-height:34px;padding:0 .2rem}
+.lesson-layout .topic-demo .demo-reference [hidden]{display:none}
+.lesson-layout .topic-demo .demo-reference [data-demo-reset]:hover{color:white}
 .lesson-layout .topic-demo .demo-meter-top { color:#e2f0ef; font-size:.9rem; }
 .lesson-layout .topic-demo .demo-reading output { font-family:Consolas,ui-monospace,monospace; font-size:1rem; }
 .lesson-layout .topic-demo .leg-controls select { min-height:40px; background:#1c424b; border-color:#597b80; border-radius:8px; }

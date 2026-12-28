@@ -58,11 +58,14 @@ window.lessonInsight = function (slug, pos, frame, data, q, ms) {
     }
     case 'hw-motor': {
       if (!v || v.length < 2 || !v.slice(0, 2).every(Number.isFinite)) return '当前读数不全，无法复算。';
-      const star = Number(pos) === 1 || Number(pos) === 3;
-      const [line, winding] = v;
-      const scale = winding / 230;
-      const meaning = Math.abs(scale - 1) < .005 ? '与铭牌的单绕组电压相近' : scale > 1 ? '同频时需要更大的磁链摆幅' : '同频时励磁减弱，带载能力需另核对';
-      return `${star ? '星接 A−N' : '三角接 A−B'} 为 ${f(line)}${star ? ' ÷ √3 ≈ ' + f(winding) : ''} V，相当于 230 V 的 ${f(scale, 3)} 倍。${meaning}。`;
+      const star=frame.connection==='Y';
+      const [line, winding]=v, sample=frame.instant;
+      const rms=star ? `星接时绕组有效值为 ${f(line)} ÷ √3 ≈ ${f(winding)} V。` :
+                       `三角接时绕组有效值等于线电压 ${f(line)} V，约为额定值的 ${f(winding/230,3)} 倍。`;
+      if(!sample)return rms;
+      const {phase,an,bn,ab}=sample;
+      if(!star)return rms+`在 ${phase}° 处，两条曲线的瞬时电压同为 ${f(ab,1)} V。`;
+      return rms+`在 ${phase}° 处，线电压的瞬时值为 ${f(an,1)} − (${f(bn,1)}) ≈ ${f(ab,1)} V。`;
     }
     case 'hw-inverter': {
       if (!v || v.length < 3 || !v.slice(0, 3).every(Number.isFinite)) return '当前读数不全，无法复算。';
@@ -80,10 +83,13 @@ window.lessonInsight = function (slug, pos, frame, data, q, ms) {
     }
     case 'hw-gate-drive': {
       if (!v || v.length < 3 || !v.slice(0, 3).every(Number.isFinite)) return '当前读数不全，无法复算。';
-      const [, charge, drop] = v;
-      const remaining = 1.5 - drop;
-      const capacitance = Number(pos) === 3 ? 50 : 100;
-      return `${f(charge)} nC ÷ ${f(capacitance)} nF = ${f(drop)} V。若允许跌落 1.5 V，${remaining >= 0 ? '尚余' : '已超出'} ${f(Math.abs(remaining))} V。`;
+      const [,charge,drop]=v;
+      const cap=frame.cap_nF,limit=data.model.limit_V;
+      const remaining=limit-drop,room=limit*cap-data.model.gate_nC;
+      const check=room<0?'仅栅极充电就超过允许值，缩短保持时间也无济于事。':
+        !remaining?'正好达到本例的允许压降，未留设计裕量。':
+        remaining>0?'距允许压降还差 '+f(remaining)+' V。':'已超出本例的允许压降 '+f(-remaining)+' V。';
+      return `总电荷 ${f(charge)} nC ÷ ${f(cap)} nF = ${f(drop)} V。`+check;
     }
     case 'hw-current-chain': {
       if (!v || v.length < 4 || !v.slice(0, 4).every(Number.isFinite)) return '当前读数不全，无法复算。';
@@ -95,8 +101,11 @@ window.lessonInsight = function (slug, pos, frame, data, q, ms) {
       if (!v || v.length < 4 || !v.slice(0, 4).every(Number.isFinite)) return '当前读数不全，无法复算。';
       const [s, c, magnitude, degrees] = v;
       if (!(magnitude > 0)) return '正余弦都为零，向量没有确定方向，此时不能给出有效角度。';
-      const detail = s < 0 ? '正弦反相，向量落在横轴下方' : degrees === 30 ? '两路比例保持，方向仍为 30°' : '纵分量缩小更多，方向偏向横轴';
-      return `atan2(${f(s, 3)}, ${f(c, 3)}) ≈ ${f(degrees)}°，相对 30° 偏差为 ${f(degrees - 30)}°。${detail}。`;
+      const at=frame.source??30, error=frame.gap??degrees-at;
+      const detail = pos===3?'正弦通道反相，模长仍为 1 V。':pos===2?
+        (at%90===0?'向量沿坐标轴，方向不受增益差影响。':'正弦幅值乘以 0.8，解算方向偏向横轴。'):
+        '两路的增益相等，测量方向不变。';
+      return `atan2(${f(s, 4)}, ${f(c, 4)}) ≈ ${f(degrees)}°，相对 ${at}° 的最短角差为 ${f(error)}°。${detail}`;
     }
     case 'hw-aux-io': {
       if (!v || v.length < 3 || !v.slice(0, 3).every(Number.isFinite)) return '当前读数不全，无法复算。';
@@ -123,7 +132,9 @@ window.lessonInsight = function (slug, pos, frame, data, q, ms) {
       if (!v || v.length < 3 || !v.slice(0, 3).every(Number.isFinite)) return '当前读数不全，无法复算。';
       const [rate, total, before] = v;
       if (!(rate > 0)) return '缺少有效的每通道采样率，无法把点数换算成记录时长。';
-      return `点间隔为 1000 ÷ ${f(rate)} = ${f(1000 / rate)} µs。总窗减去预触发，金段还可记录 ${f(total)} − ${f(before)} = ${f(total - before)} ms。`;
+      const dt=1000/rate,post=total-before;
+      if(!post)return '全部采样点都分给了触发前的记录。触发后没有样本，无法判断何时恢复。';
+      return `采样间隔为 ${f(dt)} µs。触发后分到 ${f(total)} − ${f(before)} = ${f(post)} ms。若触发点记作第一个样本，末点在 +${f(post-dt/1000,3)} ms。`;
     }
     case 'selection': {
       if (!v || v.length < 4 || !v.slice(0, 4).every(Number.isFinite)) return '当前读数不全，无法复算。';
@@ -162,8 +173,10 @@ window.lessonInsight = function (slug, pos, frame, data, q, ms) {
       return `50 µs 内轴转过 ${f(delta/4,3)}°，乘 4 对极得 ${f(delta,2)}° 电角。用旧角分解 10 A 纯 q 轴电流，d 轴会读到 ${f(id,3)} A。`;
     }
     case 'filter': {
-      const k=pos+1, before=pos?data.frames[pos-1].values[3]:1;
-      return `第 ${k} 拍只补上原差距的 1/11，增量约 ${f(before/11,4)}。此时还差 (10/11)^${k} ≈ ${f(v[3],4)}，输出约 ${f(v[2],4)}。`;
+      const k=Math.round(v[0]/10);
+      if(!k)return '输入从 0 跃升至 1，初始误差为 1 − 0 = 1。第一拍要等到 10 ms。';
+      const before=(10/11)**(k-1);
+      return `第 ${k} 次更新，把剩余差值 ${f(before,5)} 的 1/11 加到输出上。新输出约为 ${f(1-before,5)} + ${f(before/11,5)} ≈ ${f(v[2],4)}，还剩 ${f(v[3],4)}。`;
     }
     case 'fixed-point': {
       const raw=v[0]*32768/20;
@@ -237,12 +250,16 @@ window.lessonInsight = function (slug, pos, frame, data, q, ms) {
       return `若另加 0.01 V 垂直误差，方向偏差为 arctan(0.01 ÷ ${f(E,3)}) ≈ ${f(err)}°。${v[3]?'通过幅值检查仍有可能偏角。':'本帧信号低于 0.1 V 门槛。'}`;
     }
     case 'signal-workflow': {
-      const detail=['这四点均匀排列，其他时段仍要逐段核对。','最后一段长达 2 ms，不能据此确认缺样原因。','中间两点时间相同，这一段无法用时间差作分母。','第 2 个点提前 0.1 ms，邻段一短一长。'][pos];
-      return `三段间隔的极差为 ${f(v[2])} − ${f(v[0])} = ${f(v[2]-v[0])} ms。${detail}`;
+      const ts=frame.times_ms, hz=data.model.frequency_Hz;
+      const index=ts.reduce((best,t,j)=>Math.abs(t-j)>Math.abs(ts[best]-best)+1e-8?j:best,0);
+      const delta=ts[index]-index,phase=360*delta*hz/1000;
+      if(!delta)return '三个间隔都是 1 ms，四个样本的时差均为 0。要判断整段记录是否等间隔，还需逐段核对。';
+      const issue=['','长间隔需要结合采样序号判断有无丢样。','时间戳相同时不能用这段时差计算变化率。','两段间隔长短相抵，平均值仍是 1 ms。'][pos];
+      return `第 ${index+1} 点的时差为 ${f(delta)} ms。按 ${hz} Hz 换算，360° × ${f(delta)} / ${f(1000/hz)} = ${f(phase,1)}°。`+issue;
     }
     case 'experiment': {
       const remaining=.2*v[2];
-      return `若保持当前一阶规律，今后还会积累 0.2 × ${f(v[2],4)} ≈ ${f(remaining,4)} 归一化·s。与已积的 ${f(v[3],4)} 相加，最终趋近 0.2。`;
+      return `剩余面积等于时间常数乘当前误差，0.2 s × ${f(v[2],5)} ≈ ${f(remaining,5)} s。加上已累积的 ${f(v[3],5)} s，总面积约为 0.2 s。`;
     }
     case 'spectrum': {
       const loss=Math.max(0,(2-v[2])*50);

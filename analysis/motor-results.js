@@ -236,53 +236,117 @@
     return svg('text',{x,y,'text-anchor':anchor,class:'record-callout',style:'fill:'+color},name);
   }
 
+  // Change only the viewport. The summary, thresholds and CSV still refer to the full selection.
+  function chartWindow(enabled,openText,closeText,draw) {
+    const legend=$('legend'), help=document.createElement('span'), toggle=document.createElement('button');
+    legend.replaceChildren(help);
+    toggle.type='button';toggle.className='chart-window';toggle.setAttribute('aria-controls',plot.id);
+    let zoomed=false;
+    function refresh() {
+      plot.replaceChildren();
+      help.textContent=draw(zoomed);
+      toggle.textContent=zoomed?closeText:openText;
+      toggle.setAttribute('aria-pressed',String(zoomed));
+    }
+    if(enabled){
+      legend.append(toggle);
+      toggle.addEventListener('click',()=>{zoomed=!zoomed;refresh();});
+    }
+    refresh();
+    return refresh;
+  }
+
+  function crossingReport(result,unitName) {
+    const strip=document.createElement('div');
+    strip.className='record-crossings';
+    for(const {fraction,level,at,alreadyPast} of result.crossings) {
+      const row=document.createElement('div');
+      const head=document.createElement('b'),timing=document.createElement('span');
+      head.textContent=(100*fraction)+'% · '+valueWithUnit(level,unitName);
+      timing.textContent=at===null?'未达到':alreadyPast?'首点已越过':fmt(at)+' s';
+      row.append(head,timing);
+      strip.append(row);
+    }
+    $('table').append(strip);
+    if(result.crossings.some(p=>p.alreadyPast)){
+      const note=document.createElement('p');
+      note.className='crossing-note';
+      note.textContent='首个阶跃样本已越过阈值，计算时将该时刻计为 0 s。缺少穿越前的样本，无法确定精确的穿越时刻。';
+      strip.after(note);
+    }
+  }
+
   function drawStep(result, options, unitName) {
-    const rows = result.rows, a = options.reference + 1, b = options.signal + 1;
-    const extrema = rows.flatMap(row => [row[a],row[b]]);
-    const low = Math.min(...extrema, result.target - result.bound);
-    const high = Math.max(...extrema, result.target + result.bound);
-    const padding = .06 * (high - low);
-    const {x,y,top,bottom} = axes(rows[0][0]-result.t0, result.end-result.t0, low-padding, high+padding, '相对阶跃时刻 / s');
-    svg('rect', {x:x(0), y:y(result.target+result.bound), width:x(result.end-result.t0)-x(0), height:y(result.target-result.bound)-y(result.target+result.bound), fill:'#77b3a3', opacity:.17});
-    svg('line', {x1:x(0), x2:x(0), y1:top, y2:bottom, stroke:'#b1c1d1', 'stroke-dasharray':'5 4'});
-    for (const [column, color] of [[a, palette[1]], [b, palette[0]]]) {
-      const path = rows.map((row, i) => {
-        const px = x(row[0]-result.t0).toFixed(2), py = y(row[column]).toFixed(2);
-        if (!i) return 'M'+px+' '+py;
-        return column === a ? 'H'+px+'V'+py : 'L'+px+' '+py;
-      }).join(' ');
-      svg('path', {d:path, fill:'none', stroke:color, 'stroke-width':2.1, 'stroke-linejoin':'round'});
-    }
-    // Highlight the actual peak and the last entry into the band. Time is relative to the step.
+    const rows=result.rows, a=options.reference+1, b=options.signal+1;
+    const rising=result.target>result.initial, settled=result.settling;
+    const t90=result.crossings[1].at;
+    const frontIndex=t90===null||t90<=0 ? -1 : rows.findIndex(row=>row[0]-result.t0>=t90*1.32);
+    const front=frontIndex>0?Math.max(frontIndex+1,5):rows.length;
+    const fullEnd=result.end-result.t0;
+    const focus=front<rows.length && rows[front-1][0]-result.t0<fullEnd*.72;
     const peakIndex=rows.findIndex((row,i)=>i>0 && row[0]-result.t0===result.peakAt);
-    const peakX=x(result.peakAt);
-    const peakY=y(result.peakValue);
-    const settled=result.settling;
-    if (settled!==null) {
-      const steadyX=x(settled);
-      svg('rect',{x:steadyX,y:top,width:Math.max(0,x(result.end-result.t0)-steadyX),height:bottom-top,fill:'#8be5d2',opacity:.046});
-      svg('path',{d:'M'+steadyX+' '+top+'V'+bottom,stroke:'#a1cfbc','stroke-width':1.8,'stroke-dasharray':'3 4'});
-      const nearRight=steadyX>620;
-      label(steadyX+(nearRight?-11:11),result.target>result.initial?bottom-12:top+20,'#b3e6d8','保持在带内',nearRight?'end':'start');
-    }
-    svg('circle',{cx:peakX,cy:peakY,r:5.7,fill:palette[0],stroke:'#113440','stroke-width':2});
-    // Keep labels to the unobstructed side of the curve on rising and falling records.
-    const shift=peakX>635?-12:12;
-    label(peakX+shift,result.target>result.initial?Math.max(19,peakY-11):Math.min(237,peakY+19),'#def7ea',result.target>result.initial?'最高点':'最低点',shift<0?'end':'start');
-    $('legend').textContent = '橙线为给定，青线为反馈，细色带为允许范围。拖动游标或按方向键查看采样值。';
-    makeTable('阶跃与峰值', ['初始反馈','新给定',result.target>result.initial?'最高反馈':'最低反馈','对应时刻'], [
-      [result.initial,result.target,result.peakValue].map(value => valueWithUnit(value, unitName)).concat(fmt(result.peakAt)+' s'),
+    makeTable('阶跃与峰值', ['初始反馈','新给定',rising?'最高反馈':'最低反馈','对应时刻'], [
+      [result.initial,result.target,result.peakValue].map(v=>valueWithUnit(v,unitName)).concat(fmt(result.peakAt)+' s'),
     ]);
-    pointCursor(rows.length,i=>{
-      const row=rows[i], t=row[0]-result.t0;
-      return {px:x(t),py:y(row[b]),text:fmt(t)+' s　反馈 '+valueWithUnit(row[b],unitName)+'　给定 '+valueWithUnit(row[a],unitName)};
-    },peakIndex<0?1:peakIndex);
-    const left=valueWithUnit(result.target-result.bound,unitName);
-    const right=valueWithUnit(result.target+result.bound,unitName);
-    describeChart('稳定带与观察时间',
-      '允许范围为 '+left+' 至 '+right+'。'+(settled===null
+    crossingReport(result,unitName);
+    const minBand=valueWithUnit(result.target-result.bound,unitName), maxBand=valueWithUnit(result.target+result.bound,unitName);
+    describeChart('稳定带与观察时间','允许范围为 '+minBand+' 至 '+maxBand+'。'+(settled===null
       ? '记录结束前，没有足够的连续样本证明反馈已稳定在带内。'
       : '阶跃后 '+fmt(settled)+' s 起，反馈一直处于带内，直到本段记录结束，共观察了 '+fmt(result.hold)+' s。'));
+    let selectedFull=peakIndex, currentView=false;
+    chartWindow(focus,'放大前沿','显示全段',zoomed=>{
+      const sample=zoomed?rows.slice(0,front):rows;
+      const end=sample.at(-1)[0]-result.t0;
+      const extrema=sample.flatMap(row=>[row[a],row[b]]);
+      const low=Math.min(...extrema,result.target-result.bound);
+      const high=Math.max(...extrema,result.target+result.bound),padding=.06*(high-low);
+      const {x,y,top,bottom}=axes(rows[0][0]-result.t0,end,low-padding,high+padding,'相对阶跃时刻 / s');
+      svg('rect',{x:x(0),y:y(result.target+result.bound),width:x(end)-x(0),
+        height:y(result.target-result.bound)-y(result.target+result.bound),fill:'#77b3a3',opacity:.22});
+      svg('line',{x1:x(0),x2:x(0),y1:top,y2:bottom,stroke:'#b1c1d1','stroke-dasharray':'5 4'});
+      for(const [column,color] of [[a,palette[1]],[b,palette[0]]]) {
+        const path=sample.map((row,i)=>{
+          const px=x(row[0]-result.t0).toFixed(2),py=y(row[column]).toFixed(2);
+          if(!i)return 'M'+px+' '+py;
+          return column===a?'H'+px+'V'+py:'L'+px+' '+py;
+        }).join(' ');
+        svg('path',{d:path,fill:'none',stroke:color,'stroke-width':2.1,'stroke-linejoin':'round'});
+      }
+      const steadyX=settled===null||settled>end?null:x(settled);
+      if(steadyX!==null){
+        svg('rect',{x:steadyX,y:top,width:Math.max(0,x(end)-steadyX),height:bottom-top,fill:'#8be5d2',opacity:.046});
+        svg('path',{d:'M'+steadyX+' '+top+'V'+bottom,stroke:'#a1cfbc','stroke-width':1.8,'stroke-dasharray':'3 4'});
+        const nearRight=steadyX>620;
+        label(steadyX+(nearRight?-11:11),rising?bottom-12:top+20,'#b3e6d8','保持在带内',nearRight?'end':'start');
+      }
+      const peakX=x(result.peakAt),peakY=y(result.peakValue);
+      if(peakIndex>0&&peakIndex<sample.length){
+        svg('circle',{cx:peakX,cy:peakY,r:5.7,fill:palette[0],stroke:'#113440','stroke-width':2});
+        const shift=peakX>635?-12:12;
+        label(peakX+shift,rising?Math.max(19,peakY-11):Math.min(237,peakY+19),'#def7ea',rising?'最高点':'最低点',shift<0?'end':'start');
+      }
+      for(const {at,level,fraction,alreadyPast} of result.crossings){
+        if(at===null||alreadyPast||at>end)continue;
+        const px=x(at),py=y(level), shade='#d7c2ff';
+        svg('path',{d:'M83 '+py+'H'+px+'V'+bottom,stroke:shade,'stroke-dasharray':'3 5',fill:'none',opacity:.7});
+        svg('path',{class:'step-crossing','data-level':fraction,d:'M'+px+' '+(py-6)+'l6 6-6 6-6-6Z',
+          stroke:'#241b40','stroke-width':1.4,fill:shade});
+        if(zoomed){
+          const right=px>680;
+          label(px+(right?-11:11),py+(rising?13:-9),shade,(100*fraction)+'%',right?'end':'start');
+        }
+      }
+      if(zoomed && !currentView) selectedFull=Number(plot.getAttribute('aria-valuenow'));
+      const initial=zoomed && selectedFull>=sample.length
+        ? sample.findIndex(r=>r[0]-result.t0>=t90) : selectedFull;
+      currentView=zoomed;
+      pointCursor(sample.length,i=>{
+        const row=sample[i],t=row[0]-result.t0;
+        return {px:x(t),py:y(row[b]),text:fmt(t)+' s　反馈 '+valueWithUnit(row[b],unitName)+'　给定 '+valueWithUnit(row[a],unitName)};
+      },initial<0?1:initial);
+      return zoomed?'菱形标出阈值穿越点。拖动游标或按方向键，逐个查看实测样本。':
+        '橙线为给定，青线为反馈，菱形标出可确定的 10% 和 90% 穿越点。拖动或按方向键读数。';
+    });
   }
 
   function drawPhase(result, unitName) {
@@ -347,31 +411,53 @@
   }
 
   function drawOrder(result, unitName) {
-    const limit = result.bins.at(-1)[0];
-    const height = Math.max(...result.bins.map(bin => bin[1])) * 1.08 || 1;
-    const {x,y,bottom} = axes(0,limit,0,height,'机械阶次 / 每转重复次数');
-    const path = result.bins.map(([order,amplitude]) => 'M'+x(order).toFixed(2)+' '+bottom+'V'+y(amplitude).toFixed(2)).join(' ');
-    svg('path',{d:path,stroke:'#80e0cb','stroke-width':1.55,fill:'none'});
-    const peakIndices=result.peaks.map(([order])=>result.bins.findIndex(bin=>bin[0]===order));
-    result.peaks.forEach(([order,amp],i)=>{
-      svg('circle',{cx:x(order),cy:y(amp),r:i?3.7:5,fill:i?'#80e0cb':'#ffd294',stroke:'#0f303a','stroke-width':1.2});
+    const {bins,peaks,rpmMin,rpmMax}=result;
+    const last=bins.length-1;
+    const peakIndices=peaks.map(([order])=>bins.findIndex(bin=>bin[0]===order));
+    const span=Math.min(160,Math.max(12,Math.ceil(last/4)));
+    const amplitudeUnit=unitName||'原通道单位';
+    const frequency=order=>{
+      const lo=fmt(order*rpmMin/60),hi=fmt(order*rpmMax/60);
+      return lo===hi?lo:lo+' – '+hi;
+    };
+    makeTable('主要局部峰',['机械阶次','峰值幅度','转速折算 / Hz'],peaks.length
+      ? peaks.map(([order,amp])=>[fmt(order),valueWithUnit(amp,unitName),frequency(order)])
+      : [['—','没有非零局部峰','—']]);
+    let first=0,select,focus=peakIndices[0]??0,zoom=false;
+    const refresh=chartWindow(last>span,'放大游标附近','显示全谱',zoomed=>{
+      const selected=focus??(first+Number(plot.getAttribute('aria-valuenow')));
+      focus=null;
+      zoom=zoomed;
+      first=zoom?Math.max(0,Math.min(last-span,selected-Math.floor(span/2))):0;
+      const right=zoom?first+span:last;
+      const visible=bins.slice(first,right+1);
+      const height=Math.max(...visible.map(bin=>bin[1]))*1.08||1;
+      const {x,y,bottom}=axes(bins[first][0],bins[right][0],0,height,'机械阶次 / 每转重复次数');
+      const path=visible.map(([order,amp])=>'M'+x(order).toFixed(2)+' '+bottom+'V'+y(amp).toFixed(2)).join(' ');
+      svg('path',{d:path,stroke:palette[0],'stroke-width':1.55,fill:'none'});
+      peaks.forEach(([order,amp],i)=>{
+        if(peakIndices[i]<first||peakIndices[i]>right)return;
+        svg('circle',{cx:x(order),cy:y(amp),r:i?3.7:5,fill:i?palette[0]:'#ffd294',stroke:'#0f303a','stroke-width':1.2});
+      });
+      select=pointCursor(visible.length,i=>{
+        const [order,amp]=visible[i];
+        return {px:x(order),py:y(amp),text:fmt(order)+' 阶　峰值 '+valueWithUnit(amp,unitName)+'　'+frequency(order)+' Hz'};
+      },selected-first,peakIndices.map(i=>i-first));
+      return (zoom?'局部谱，纵轴按当前范围缩放。':'纵轴为单边峰值（'+amplitudeUnit+'）。')+
+        '拖动或按方向键逐点读数，导出保留全谱。';
     });
-    $('legend').textContent = '纵轴为单边峰值'+(unitName?'（'+unitName+'）':'（原通道单位）')+'。拖动游标或按方向键逐点读取阶次谱。';
-    makeTable('主要局部峰', ['机械阶次','峰值幅度'], result.peaks.length
-      ? result.peaks.map(([order,amp]) => [fmt(order),valueWithUnit(amp,unitName)]) : [['—','没有非零局部峰']]);
-    const select=pointCursor(result.bins.length,i=>{
-      const [order,amp]=result.bins[i];
-      return {px:x(order),py:y(amp),text:fmt(order)+' 阶　峰值 '+valueWithUnit(amp,unitName)};
-    },peakIndices[0]??0,peakIndices);
-    if (result.peaks.length){
+    if(peaks.length){
       Array.from($('table').querySelectorAll('tbody tr')).forEach((tr,i)=>{
-        const td=tr.cells[0];
-        const jump=document.createElement('button');
+        const td=tr.cells[0],jump=document.createElement('button');
         jump.className='peak-jump';jump.type='button';
         jump.textContent=td.textContent;
         jump.setAttribute('aria-label','在图中查看 '+td.textContent+' 阶');
         td.replaceChildren(jump);
-        tr.addEventListener('click',()=>select(peakIndices[i]));
+        tr.addEventListener('click',()=>{
+          const target=peakIndices[i];
+          if(zoom&&(target<first||target>first+span)){focus=target;refresh();}
+          else select(target-first);
+        });
       });
     }
   }
