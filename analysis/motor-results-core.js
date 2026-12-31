@@ -142,55 +142,111 @@
     return rows[i - 1][0] + k * (rows[i][0] - rows[i - 1][0]);
   }
 
-  function step(data, {reference, signal, start, end, band}) {
-    const [ref, measured] = columns(data, [reference, signal]);
-    const range = windowRows(data, start, end, 3);
-    const rows = range.rows;
-    if (!range.first) throw Error('记录须包含阶跃前的一个样本。');
+  function step(data, options) {
+    const {first,rows}=windowRows(data,options.start,options.end,3);
+    return measureStep(data,options,first,first+rows.length-1);
+  }
+
+  // Use indices for a batch. Repeated searches from the file start would
+  // otherwise make a staircase log O(rows * events).
+  function measureStep(data,{reference,signal,band,holdMs=0,limited=-1},first,last) {
+    const [ref,measured,flag]=columns(data,limited===-1?[reference,signal]:[reference,signal,limited]);
+    if (!Number.isInteger(first)||!Number.isInteger(last)||first<1||last>=data.rows.length||last<first+2)
+      throw Error('记录须包含阶跃前的一个样本，且跳变后至少有三个样本。');
     if (!(band > 0 && band <= 25)) throw Error('稳定带宽须在 0% 与 25% 之间，且大于 0%。');
-    const previous = data.rows[range.first - 1];
-    const initial = previous[measured];
-    const target = rows[0][ref];
-    const jump = target - previous[ref];
-    const tolerance = 32 * Number.EPSILON * Math.max(1e-100, Math.abs(target), Math.abs(previous[ref]));
-    if (Math.abs(jump) <= tolerance) throw Error('选区起点没有给定阶跃。请选择给定刚发生跳变的采样时刻。');
-    if (rows.some(row => Math.abs(row[ref] - target) > Math.abs(jump) * 1e-6 + tolerance)) {
+    if (!(Number.isFinite(holdMs)&&holdMs>=0)) throw Error('最短保持时间须为非负数，单位为 ms。');
+    const rows=data.rows.slice(first,last+1),previous=data.rows[first-1];
+    const initial=previous[measured],before=previous[ref],target=rows[0][ref],jump=target-before;
+    const tolerance=32*Number.EPSILON*Math.max(1e-100,Math.abs(target),Math.abs(before));
+    if (Math.abs(jump)<=tolerance) throw Error('选区起点没有给定阶跃。请选择给定刚发生跳变的采样时刻。');
+    const flat=Math.abs(jump)*1e-6+tolerance;
+    if (first>1&&Math.abs(data.rows[first-2][ref]-before)>flat)
+      throw Error('跳变前的给定仍在变化。请选取有起始平台的指令，避免把斜坡的最后一拍当作阶跃。');
+    if (rows.some(row=>Math.abs(row[ref]-target)>flat))
       throw Error('选区中给定再次变化。请在下一次动作前结束分析。');
-    }
-    const delta = target - initial;
-    if (Math.sign(delta) !== Math.sign(jump) || Math.abs(delta) <= tolerance) {
+    const delta=target-initial;
+    if(Math.sign(delta)!==Math.sign(jump)||Math.abs(delta)<=tolerance)
       throw Error('阶跃前反馈已达到或越过新给定。请选择从稳定起点开始的一次阶跃。');
+    const t0=rows[0][0],end=rows.at(-1)[0];
+    const eps=32*Number.EPSILON*Math.max(1,Math.abs(t0),Math.abs(end));
+    const gaps=new Float64Array(rows.length);
+    let worst=0,limitedSamples=flag?0:null,firstLimit=null;
+    for(let i=0;i<rows.length;i++){
+      const row=rows[i],prev=i?rows[i-1]:previous;
+      const dt=row[0]-prev[0];
+      if (!(Number.isFinite(dt)&&dt>0)) throw Error('时间列必须严格递增。');
+      if(![row[ref],row[measured],before,initial,jump,delta].every(Number.isFinite))
+        throw Error('给定与反馈必须是有限数值。请检查缺失点和单位。');
+      gaps[i]=dt;
+      if(dt>gaps[worst])worst=i;
+      if(flag){
+        if(row[flag]!==0&&row[flag]!==1)throw Error('限幅标志须为 0 或 1。请核对记录或在列选择中取消该标志。');
+        if(row[flag]){limitedSamples++;if(firstLimit===null)firstLimit=row[0]-t0;}
+      }
     }
-    const error = rows.map(row => target - row[measured]);
-    const progress = error.map(value => 1 - value / delta);
-    const t0 = rows[0][0];
-    const t10 = firstCrossing(rows, progress, .1);
-    const t90 = firstCrossing(rows, progress, .9);
-    // Keep the coordinates used in the reported rise time. A first sample
-    // beyond a threshold gives an endpoint, not a bracket for interpolation.
-    const crossings=[t10,t90].map((t,j)=>{
-      const fraction=j ? .9 : .1;
+    const maxGap=gaps[worst],n=gaps.length;
+    gaps.sort();
+    const median=(gaps[(n-1)>>1]+gaps[n>>1])/2;
+    if(maxGap>4*median+eps)
+      throw Error('第 '+(first+worst+1)+' 个样本前的时间间隔超过中位值 4 倍。请核对丢帧或采样率变化，保留连续的一段后重算。');
+
+    const error=rows.map(r=>target-r[measured]);
+    const progress=rows.map(r=>(r[measured]-initial)/delta);
+    const crossings=[.1,.9].map(fraction=>{
+      const t=firstCrossing(rows,progress,fraction);
       return {fraction,level:initial+delta*fraction,at:t===null?null:t-t0,
         alreadyPast:progress[0]>fraction+1e-12};
     });
-    const span = rows.at(-1)[0] - t0;
-    const bound = Math.abs(delta) * band / 100;
-    const lastOutside = error.findLastIndex(value => Math.abs(value) > bound * (1 + 1e-12));
-    const hit = lastOutside + 1;
-    const reachedBand = hit < rows.length - 1;
-    const settling = reachedBand ? rows[hit][0] - t0 : null;
-    const hold = reachedBand ? span - settling : null;
-    let iae = 0;
-    for (let i = 1; i < rows.length; i++) {
-      iae += (Math.abs(error[i - 1]) + Math.abs(error[i])) * (rows[i][0] - rows[i - 1][0]) / 2;
+    // A point beyond the threshold at t=0 is left-censored. No fabricated
+    // 0 s rise time, even when the first point has already crossed 90%.
+    const rise=crossings.every(c=>c.at!==null&&!c.alreadyPast)?crossings[1].at-crossings[0].at:null;
+    const underSampled=rise!==null&&!progress.some(p=>p>.1&&p<.9);
+    const bound=Math.abs(delta)*band/100;
+    const hit=error.findLastIndex(v=>Math.abs(v)>bound*(1+1e-12))+1;
+    const inside=n-hit;
+    const candidate=inside?rows[hit][0]-t0:null;
+    const observed=inside?end-rows[hit][0]:0;
+    const hold=inside>=2?observed:null;
+    const condition=!inside?'outside':inside<2||observed+eps<holdMs/1000?'short':'settled';
+    const settling=condition==='settled'?candidate:null;
+    const confirm=settling===null?null:rows.find((r,i)=>i>hit&&r[0]-rows[hit][0]+eps>=holdMs/1000)[0]-t0;
+    let iae=0,peak=0;
+    for(let i=1;i<n;i++){
+      iae+=(Math.abs(error[i-1])+Math.abs(error[i]))*(rows[i][0]-rows[i-1][0])/2;
+      if(progress[i]>progress[peak])peak=i;
     }
-    const maximum = progress.reduce((best,v)=>Math.max(best,v),-Infinity);
-    const peak = rows[progress.indexOf(maximum)];
-    return {
-      t0, end: rows.at(-1)[0], initial, target, crossings, rise: t90 === null || t10 === null ? null : t90 - t10,
-      overshoot: Math.max(0, (maximum - 1) * 100), peakAt: peak[0] - t0, peakValue: peak[measured],
-      bound, settling, hold, iae, tailError: error.at(-1), rows: [previous, ...rows],
-    };
+    const overshoot=Math.max(0,(progress[peak]-1)*100);
+    if(![overshoot,iae,bound,error.at(-1),...crossings.map(p=>p.level)].every(Number.isFinite))
+      throw Error('计算超出有效数值范围。请检查通道单位和给定变化幅度。');
+    return {t0,end,initial,before,target,crossings,rise,underSampled,
+      overshoot,peakAt:rows[peak][0]-t0,peakValue:rows[peak][measured],
+      bound,settling,hold,holdMs,inside,condition,candidate,confirm,median,maxGap,limitedSamples,firstLimit,
+      iae,tailError:error.at(-1),rows:[previous,...rows]};
+  }
+
+  function stepSeries(data,options,windows){
+    return windows.map(w=>{
+      try{
+        const {rows,...metrics}=measureStep(data,options,w.start,w.end);
+        return {...metrics,n:rows.length-1};
+      }catch(e){
+        return {error:e.message,t0:data.rows[w.start][0],end:data.rows[w.end][0],before:w.before,
+          target:w.target,condition:'invalid',n:w.end-w.start+1};
+      }
+    });
+  }
+
+  // Fortescue components. A positive ABC cosine has B lagging A by 120°.
+  // Apply the same 1/3 normalization to the fundamental and every harmonic.
+  function sequencePhasor(phases,sign) {
+    let x=0,y=0;
+    for(let j=0;j<3;j++){
+      const {re,im}=phases[j],angle=sign*tau*j/3;
+      const c=Math.cos(angle),s=Math.sin(angle);
+      x+=re*c-im*s;
+      y+=re*s+im*c;
+    }
+    return {re:x/3,im:y/3,rms:Math.hypot(x/3,y/3)};
   }
 
   function phase(data, {a, b, c, frequency, start, end}) {
@@ -198,15 +254,25 @@
     const {rows} = windowRows(data, start, end, 8);
     const t0 = rows[0][0];
     const span = rows.at(-1)[0] - t0;
-    if (!Number.isFinite(frequency) || frequency <= 0 || span * frequency < 1 - 1e-10) {
+    const n=rows.length,dt=span/(n-1);
+    const gaps = rows.slice(1).map((row, i) => row[0] - rows[i][0]);
+    if(!Number.isFinite(dt)||gaps.some(gap=>!(gap>0)))
+      throw Error('时间列须严格递增，且每个采样时间都应有效。');
+    // A periodic record with N samples and no repeated terminal sample
+    // represents N intervals. Halving its first and last samples leaks
+    // higher harmonics into what should be an empty sequence component.
+    const cycles = n*dt*frequency;
+    const coherent=Number.isFinite(cycles)&&cycles>=.5&&
+      Math.abs(cycles-Math.round(cycles))<=1e-7&&gaps.every(gap=>Math.abs(gap/dt-1)<=1e-6);
+    if (!Number.isFinite(frequency) || frequency <= 0 || (!coherent && span * frequency < 1 - 1e-10)) {
       throw Error('基波频率须为正，区间须覆盖至少一个基波周期。');
     }
-    const gaps = rows.slice(1).map((row, i) => row[0] - rows[i][0]);
     if (gaps.reduce((best,v)=>Math.max(best,v),0) * frequency > 1 / 8 * (1 + 1e-10)) {
       throw Error('所选区间有较大的时间空档。基波每周期至少要有 8 点的采样密度。');
     }
-    // Trapezoid weights use elapsed time, including half weights at the endpoints.
-    const w = rows.map((_, i) => ((gaps[i - 1] || 0) + (gaps[i] || 0)) / (2 * span));
+    // For nonperiodic or irregular samples, integrate only over elapsed
+    // time. A repeated endpoint then carries two half weights, not two full ones.
+    const w = coherent ? Array(n).fill(1/n) : rows.map((_, i) => ((gaps[i - 1] || 0) + (gaps[i] || 0)) / (2 * span));
     const mean = values => values.reduce((sum, value, i) => sum + w[i] * value, 0);
     const angles = rows.map(row => tau * frequency * (row[0] - t0));
     const cos = angles.map(Math.cos);
@@ -221,7 +287,8 @@
     const det = uu * vv - uv * uv;
     if (!(det > 1e-9)) throw Error('基波拟合不能分辨相位。请检查采样时间与频率。');
     const values = indices.map(index => rows.map(row => row[index]));
-    const phases = values.map(series => {
+    const phases = values.map((series,j) => {
+      if(series.some(v=>!Number.isFinite(v)))throw Error('ABC'[j]+' 相电流含有无效样本。');
       const dc = mean(series);
       const rms = Math.sqrt(mean(series.map(value => value * value)));
       const xu = mean(series.map((value, i) => (value - dc) * u[i]));
@@ -230,14 +297,7 @@
       const im = -(xv * uu - xu * uv) / (det * Math.SQRT2);
       return {dc, rms, fundamental: Math.hypot(re, im), re, im};
     });
-    function sequence(sign) {
-      const parts = phases.map(({re, im}, i) => {
-        const theta = sign * tau * i / 3;
-        const c = Math.cos(theta), s = Math.sin(theta);
-        return [re * c - im * s, re * s + im * c];
-      });
-      return Math.hypot(parts[0][0] + parts[1][0] + parts[2][0], parts[0][1] + parts[1][1] + parts[2][1]) / 3;
-    }
+    const sequence=sign=>sequencePhasor(phases,sign).rms;
     const sumRms = Math.sqrt(mean(rows.map(row => indices.reduce((sum, index) => sum + row[index], 0) ** 2)));
     const rmss = phases.map(value => value.rms);
     const averageRms = (rmss[0] + rmss[1] + rmss[2]) / 3;
@@ -250,7 +310,8 @@
       reading.angle = referencePhase === null || reading.fundamental <= angleThreshold ? null : ((angle + 540) % 360) - 180;
     }
     return {
-      phases, sumRms, positive, negative, start: t0, end: rows.at(-1)[0], frequency,
+      phases, sumRms, positive, negative, zero:sequence(0), start: t0, end: rows.at(-1)[0], frequency,
+      coherent, periods:coherent?Math.round(cycles):span*frequency, n, floor:angleThreshold,
       imbalance: averageRms > 0 ? 100 * Math.max(...rmss.map(rms => Math.abs(rms - averageRms))) / averageRms : null,
       negativeRatio: positive > angleThreshold ? 100 * negative / positive : null,
     };
@@ -354,5 +415,6 @@
     return {names:['vibration[mm/s]', 'speed[rpm]', 'shaft_rev'], rows};
   }
 
-  return {parse, shaftKind, suggestedColumns, stepWindows, stepRank, step, phase, motion, order, sample};
+  return {parse, shaftKind, suggestedColumns, stepWindows, stepRank, step, stepSeries, phase, motion, order, sample,
+          windowRows, columns, sequencePhasor};
 });

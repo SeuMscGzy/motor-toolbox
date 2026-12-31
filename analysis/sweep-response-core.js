@@ -185,11 +185,16 @@
     const points=raw.map(part=>evaluate(part,data,reads,skip,limit)).sort((a,b)=>a.f-b.f);
     for(let i=1;i<points.length;i++)if(points[i].f===points[i-1].f)
       fail('发现分开的同频记录。请用起止时间选择一次完整扫频，避免混合不同工况。');
+    return {...summarize(points,opt.reference),skip,limit,reads,range,unit:reads.ref.unit};
+  }
+
+  function summarize(points,reference){
+    if(!points.length)fail('所选频率范围内没有频点。');
     const good=points.filter(p=>p.valid),bad=points.find(p=>!p.valid);
-    const band=crossing(points,opt.reference);
+    const band=crossing(points,reference);
     const focus=bad||points.find(p=>p.f===band.lo)||good[0]||points[0];
     const peak=good.reduce((best,p)=>!best||p.gain>best.gain?p:best,null);
-    return {points,good,focus,peak,band,skip,limit,reads,range,unit:reads.ref.unit};
+    return {points,good,focus,peak,band};
   }
-  return {analyze,defaults,fit,crossing};
+  return {analyze,defaults,fit,crossing,summarize};
 });

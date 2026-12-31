@@ -77,6 +77,8 @@
     const dead=drive.deadtimeSignals(names);
     const dc=drive.powerSignals(names);
     if(dc.found)add('scope',99,'检测到直流电压和电流。确认测点和电流正方向后，可分别积分取电量和回馈量。',dc.i,0,'power');
+    const duty=drive.dutySignals(names);
+    if(duty.found)add('scope',108,'包含判向电流与补偿前、请求、装载三列占空比。核对更新拍后，可比较正负方向的修正量。',duty.written,0,'duty');
     if(dead.means)add('scope',104,'这份记录含载波频率和两向电压均值。输入母线电压和占空比，分离时间项与固定压降。',dead.positive,0,'levels');
     else if(dead.pole&&n>=41)add('scope',93,'已识别电压与同相电流。若电压是桥臂中点对负母线的实测值，可按完整载波周期测算等效死区。',dead.voltage,0,'deadtime');
     const raw=drive.rawPhases(names).filter(i=>i>=0);
@@ -85,7 +87,10 @@
       add('phase',96,'含 '+raw.length+' 路原始采样。选取已知无电流的区间，可检查均值、首尾变化和量程端点。',raw[0],0,'zero');
     const have=[c.ia,c.ib].every(i=>valid(i,'A'))&&c.angle>=0&&['','rad','deg'].includes(labels[c.angle].unit);
     const phaseUnits=new Set([c.ia,c.ib,c.ic].map(i=>io.signalLabel(names[i]||'').unit));
-    if(phases&&phaseUnits.size===1&&n>=8)add('phase',84,'已识别三相电流。填入本段的电气基频，可比较三相相量与负序占比。',c.ia);
+    if(phases&&phaseUnits.size===1&&n>=8){
+      if(n>=64&&c.id>=0&&c.iq>=0)add('phase',84,'同时记录了三相电流和 dq。可按实测相序区分同步轴上同频反转的谐波。',c.ia,0,'sequence');
+      else add('phase',84,'已识别三相电流。填写电气基波，可检查基波负序比。'+(n>=64?'也可分解各次谐波的相序。':''),c.ia);
+    }
     if(have){
       const reason=phases?'相电流和位置角在同一时间轴上。核对角度方向与零点后，可还原 d、q 轴电流。':
         '已识别 A、B 相电流与位置角。满足三相电流和为零的条件时，可用两相重建第三相。';
@@ -132,6 +137,10 @@
     });
     if(shaft>=0&&n>=64){
       const mode=tools.shaftKind(names[shaft])||'rpm',turns=shaftTurns(rows,shaft+1,mode);
+      const emf=explicit(/^(?:(?:back)?emf|[euv](?=ab|bc|ca|ba|ac|cb|uv|vw|wu|ll)|开路(?:线电压)?|反电动势|线电压|linevoltage)(?:ab|bc|ca|ba|ac|cb|uv|vw|wu|ll|line)?$/,'V');
+      if(emf>=0&&emf!==shaft&&turns>=2&&Number.isFinite(turns)&&labels[emf].unit==='V'&&
+         rows.some(r=>r[emf+1]!==rows[0][emf+1]))
+        add('order',100,'同步记录了 '+named(emf)+' 和 '+named(shaft)+'。若为星形绕组的开路线电压，可估算永磁磁链。',emf,0,'emf');
       const signal=[analog,c.ia,c.iq,c.id].find(i=>i>=0&&i!==shaft);
       if(signal!==undefined&&turns>=2&&Number.isFinite(turns)){
         add('order',analog>=0?98:58,named(shaft)+' 在这段记录内对应约 '+Number(turns.toPrecision(5))+
@@ -142,7 +151,7 @@
     const note='最大间隔位于 '+Number(rows[gap-1][0].toPrecision(8))+' 到 '+Number(rows[gap][0].toPrecision(8))+' s。';
     const warning=nonuniform?note+'全段采样间隔偏差超过 1%。做 FFT 前请先检查缺帧或选取等间隔片段。':
       n<64?'不足 64 点，暂时无法计算频谱。':'';
-    const transient=state>=0||dc.found||dead.means||dead.pole||branch.found||switched||
+    const transient=state>=0||dc.found||duty.found||dead.means||dead.pole||branch.found||switched||
       raw.length&&!phases||labels[primary].unit==='rev'||/^(?:angle|position|turns|转角|角度|位置)$/.test(labels[primary].id);
     if(!transient&&!warning&&!sample&&!load&&rows.some(r=>r[primary+1]!==rows[0][primary+1])){
       const harmonic=phases&&c.id>=0&&c.iq>=0;

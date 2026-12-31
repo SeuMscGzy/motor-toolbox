@@ -118,7 +118,13 @@
     }
     empty.hidden=visible>0;
     empty.firstChild.textContent=category&&counts.get(null)?'当前分类没有匹配项，其他分类有 '+counts.get(null)+' 条。':'暂未找到对应记录。可把工况和现象一起输入，例如“加速过流”或“低速抖动”。';
-    empty.querySelector('button').textContent=category&&counts.get(null)?'查看其他分类':'显示全部问题';
+    const fallback=empty.querySelector('button');
+    const other=!!category&&counts.get(null)>0;
+    const expand=!!fallback.dataset.canExpand&&!!raw&&!other&&!visible;
+    fallback.classList.toggle('mt-expand-search',expand);
+    if(expand)fallback.setAttribute('aria-haspopup','dialog');
+    else fallback.removeAttribute('aria-haspopup');
+    fallback.textContent=other?'查看其他分类':expand?'搜索全站 ↵':'显示全部问题';
     count.value=visible?visible+' 条':'未匹配';
     if(initiated){
       if(location.hash.startsWith('#qa-'))history.replaceState(null,'','#faq');
@@ -135,6 +141,9 @@
     if(e.key==='ArrowDown'&&best){
       e.preventDefault();best.heading.focus();return;
     }
+    if(e.key==='Enter'&&!best&&!empty.hidden){
+      e.preventDefault();empty.querySelector('button').click();return;
+    }
     if(e.key==='Enter'&&best){
       e.preventDefault();
       best.item.open=true;
@@ -143,7 +152,8 @@
       best.item.scrollIntoView({block:'start',behavior:'instant'});
     }
   });
-  empty.querySelector('button').addEventListener('click',()=>{
+  empty.querySelector('button').addEventListener('click',event=>{
+    if(event.defaultPrevented)return;
     if(category&&buttons[0].total.textContent!=='0'){
       category=null;filter(true);field.focus({preventScroll:true});
     }else reset();

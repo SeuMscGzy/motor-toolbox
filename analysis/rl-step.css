@@ -43,3 +43,51 @@ body[data-measurement=step] #main [hidden]{display:none!important}
    grid-template-columns:1.05fr 1.05fr .86fr .86fr 1.23fr 1.05fr 1fr
  }
 }
+
+/* Single-step readings and the complete sequence use the same channels. */
+#main #measure-form:has(#measure-hold:enabled) .measurement-fields{
+  grid-template-columns:1.24fr 1.24fr 1.04fr 1fr .86fr .92fr;
+}
+#main :is(#measure-step-case,#measure-load-case){
+  min-width:168px;max-width:240px;width:auto;height:36px;min-height:36px;
+  border-color:#b9d6d0;background-color:#f3faf7;padding-block:3px;color:#075c51;font-size:14px
+}
+#main #measure-response:not([hidden]),#main #measure-steps:not([hidden]){
+  display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;margin:-2px 0 10px;padding:0;
+  color:#476673;font-size:14px;border:none
+}
+#main #measure-response label,#main #measure-steps label{
+  display:flex;align-items:center;gap:10px;font-size:14px;white-space:nowrap
+}
+#main #measure-response select{min-width:164px;max-width:306px;width:auto;min-height:36px;height:36px}
+#main #measure-response span{font-size:13px}
+#main #measure-response span:before{content:"";display:inline-block;width:18px;border-top:4px solid #d88642;margin-right:6px;vertical-align:middle}
+#main #measure-response:has(select option[value="-1"]:checked) span{display:none}
+#main #measure-form:has(#measure-response:not([hidden])) #measure-steps:not([hidden]),
+#main #measure-form:has(#measure-steps:not([hidden])) #measure-response:not([hidden]){
+  display:inline-flex;margin-right:26px
+}
+#main #measure-summary{scroll-margin-top:96px}
+#main #measure-series{margin:18px 0 0;padding:17px 20px 8px;background:white;border:1px solid var(--rule);border-radius:10px}
+#main #measure-series header{display:flex;gap:16px;align-items:center;justify-content:space-between}
+#main #measure-series h3{font-size:17px;margin:0;padding:0;color:var(--ink)}
+#main #measure-series p{font-size:14px;color:#45606c;line-height:1.7;margin:2px 0 12px}
+#main #measure-series-export{min-height:32px;padding:4px 12px;border:1px solid #aac5bf;background:#fff;color:#125c54;font-size:14px}
+#main #measure-series-export:hover{background:#eff9f6}
+#main #measure-events{position:relative;overflow:auto;max-height:380px;border-radius:6px}
+#main #measure-events table{font:500 14px/1.5 var(--mt-font);font-variant-numeric:tabular-nums;border-collapse:separate;border-spacing:0;width:100%;margin:0}
+#main #measure-events :is(th,td){text-align:right;vertical-align:middle;padding:9px 11px;border:0;border-bottom:1px solid #dde8e6;white-space:nowrap}
+#main #measure-events :is(th,td):is(:first-child,:nth-child(2),:last-child){text-align:left}
+#main #measure-events th{position:sticky;top:0;z-index:1;background:#f0f6f5;font-weight:570;color:#365763;font-size:13.5px}
+#main #measure-events td{color:#163c49;background:#fff}
+#main #measure-events td:last-child{white-space:normal;overflow-wrap:anywhere}
+#main #measure-events tr[aria-current] td{background:#e3f5ef;font-weight:650}
+#main #measure-events tr[aria-current] td:first-child{box-shadow:inset 3px 0 0 var(--green)}
+#main #measure-events .step-alert{color:#924003}
+#main #measure-events button{min-width:0;min-height:0;padding:2px 4px;border:0;background:transparent;
+  color:var(--green);text-decoration:underline;text-underline-offset:4px;font:inherit}
+#main #measure-events button:disabled{color:#5f6d72;text-decoration:none}
+#main #measure-events button:hover:not(:disabled){background:#d6ede5}
+#main #measure-table .step-review{margin:6px 0 0;color:#924003;font-weight:540}
+#main #measure-table .step-flag{margin:7px 0 0;color:#355966}
+#main #measure-table .step-flag.active{color:#873d14}

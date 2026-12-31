@@ -1,6 +1,7 @@
 /* 离线范例 · 双轴电流 PI、前馈解耦与电压矢量限幅
  * PMSM 电角速度固定为 1000 rad/s，幅值不变的 dq 变换，20 kHz 采样。每拍先记录反馈和本拍限幅后的电压，再推进模型。
  * --csv 模拟母线从 48 V 降到 30 V 后恢复。--stiff 保持 48 V，--no-aw 保留跌落并取消积分反算。
+ * --steps 保持 48 V，在 10、30、50、70 ms 将 q 轴给定依次切换至 4、−4、4、0 A。
  * 采用平均电压模型，假定本拍 dq 电压恒定，忽略开关纹波、量化、采样延迟和机械动态。
  * 仅处理合成记录，不访问硬件。时间列单位为秒。
  */
@@ -73,14 +74,21 @@ static void selftest(void) {
     assert(old.d == x.d && old.q == x.q);
 }
 
-static int trace(int mode) {
+typedef enum { SAG, STIFF, NO_AW, STEPS } Mode;
+
+static int trace(Mode mode) {
     DQ i = {0}, x = {0};
     puts("time_s,id_ref_A,id_A,iq_ref_A,iq_A,ud_V,uq_V,udc_V,limited");
     for (int k = 0; k < 2048; ++k) {
         DQ ref = {0, k < 200 ? 0 : 10};
-        double dc = mode != 1 && k >= 760 && k < 1200 ? 30 : 48;
+        if (mode == STEPS) {
+            static const double levels[] = {0, 4, -4, 4, 0};
+            int segment = (k + 200) / 400;
+            ref.q = levels[segment < 4 ? segment : 4];
+        }
+        double dc = (mode == SAG || mode == NO_AW) && k >= 760 && k < 1200 ? 30 : 48;
         Output u;
-        if (!regulate(ref, i, dc, mode == 2 ? 0 : 500, &x, &u)) return 1;
+        if (!regulate(ref, i, dc, mode == NO_AW ? 0 : 500, &x, &u)) return 1;
         printf("%.8f,0,%.10f,%.0f,%.10f,%.10f,%.10f,%.0f,%d\n",
                k*TS, i.d, ref.q, i.q, u.volts.d, u.volts.q, dc, u.limited ? 1 : 0);
         i = advance(i, u.volts);
@@ -96,9 +104,10 @@ int main(int argc, char **argv) {
         return 0;
     }
     if (argc == 1 || (argc == 2 && strcmp(argv[1], "--csv") == 0))
-        return trace(0);
-    if (argc == 2 && strcmp(argv[1], "--stiff") == 0) return trace(1);
-    if (argc == 2 && strcmp(argv[1], "--no-aw") == 0) return trace(2);
-    fprintf(stderr, "Usage: %s [--selftest|--csv|--stiff|--no-aw]\n", argv[0]);
+        return trace(SAG);
+    if (argc == 2 && strcmp(argv[1], "--stiff") == 0) return trace(STIFF);
+    if (argc == 2 && strcmp(argv[1], "--no-aw") == 0) return trace(NO_AW);
+    if (argc == 2 && strcmp(argv[1], "--steps") == 0) return trace(STEPS);
+    fprintf(stderr, "Usage: %s [--selftest|--csv|--stiff|--no-aw|--steps]\n", argv[0]);
     return 2;
 }

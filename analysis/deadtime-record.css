@@ -90,4 +90,9 @@
 #main #deadtime-check:has(#dt-table-info:not([hidden])) .dt-params{grid-template-columns:repeat(2,minmax(11rem,16rem))}
 #main #deadtime-check:has(#dt-table-info:not([hidden])) #dt-how-means{max-width:84ch}
 
+#main #duty-check{scroll-margin-top:6.5rem}
+#main #deadtime-check:has(#dt-how-command:not([hidden])) .dt-params{grid-template-columns:repeat(6,minmax(0,1fr))}
+#main #dt-command-view .dt-scroll{max-height:none}
+#main #dt-command-view .dt-tools{margin-top:10px}
+#main #dt-duty-help p{margin:.6rem 0 0;max-width:82ch}
 #main .dt-record .dt-params input[readonly]{background:#eef3f2;color:#3d5755;cursor:default}

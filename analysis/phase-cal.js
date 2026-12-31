@@ -11,7 +11,7 @@
   const colors=['#8fe5cc','#ffbb82','#c2bcff'];
   const synthetic=name=>/(?:^|·\s*)(?:内置)?合成样例/.test(name);
   const node=(tag,text='',cls='')=>Object.assign(document.createElement(tag),{textContent:text,className:cls});
-  function create({$,plot,svg,fmt,makeTable,download,switchMode,sendRun}){
+  function create({$,plot,svg,fmt,makeTable,download,switchMode,sendRun,sequence}){
     const heading=document.querySelector('.measurement-head p');
     const usual='选择恒速区间，比较三相电流的有效值、基波相位与相序。参考相为 A 相。';
     const caption=plot.parentElement.querySelector('figcaption');
@@ -49,20 +49,24 @@
       if(active&&(fields.includes(e.target)||e.target===$('start')||e.target===$('end')))c('verified').checked=false;
     });
     function setMode(on){
-      active=on;
+      active=on===true;
+      sequence.setMode(on==='sequence');
       $('results').toggleAttribute('data-zero',active);
-      el('phase-balance').setAttribute('aria-pressed',String(!on));
-      el('zero-check').setAttribute('aria-pressed',String(on));
-      heading.textContent=active?'选取一至三路静态读数，检查均值、噪声和首尾变化。若已记录正负参考点，可进一步校核极性和灵敏度。':usual;
+      el('phase-balance').setAttribute('aria-pressed',String(!active&&!sequence.active));
+      el('zero-check').setAttribute('aria-pressed',String(active));
+      heading.textContent=sequence.active?'选择恒速区间，按三相同步电流分离各次谐波的正序、负序和零序，再核对它们在同步坐标系中的频率。':active?'选取一至三路静态读数，检查均值、噪声和首尾变化。若已记录正负参考点，可进一步校核极性和灵敏度。':usual;
       el('phase-rails').hidden=c('zero-row').hidden=!active;
       $('frequency').closest('label').hidden=active;
       $('frequency').disabled=active;
     }
     el('zero-check').onclick=()=>{if(!active)switchMode(true);};
-    el('phase-balance').onclick=()=>{if(active)switchMode(false);};
+    el('phase-balance').onclick=()=>{if(active||sequence.active)switchMode(false);};
+    el('sequence-check').onclick=()=>{if(!sequence.active)switchMode('sequence');};
     function setup(data,sample,forced=null,selected=-1){
       record=data;auto=sample&&data.source==='adc_cal';
-      setMode(forced??(sample?auto:active||core.recognized(data.names).preferZero||data.names.length<3));
+      const fallback=active||core.recognized(data.names).preferZero||data.names.length<3;
+      const requested=sequence.active&&!fallback?'sequence':fallback;
+      setMode(forced??(sample?(data.source==='sequence_harmonics'?'sequence':auto):requested));
       c('verified').checked=auto;
       c('format').value=auto?'u12':'none';
       c('amps').value=auto?'5':'';
@@ -86,6 +90,11 @@
         notes.push('A→C→B 分量较大。反向运行也可能出现这一相序，先核对旋转方向与通道顺序。');
       if(max>0&&r.sumRms<max*1e-9)
         notes.push('三相瞬时和接近数值精度。若一相由另两相重建，相和无法独立验证传感器的准确性。');
+      if(r.negative>r.floor&&r.positive>r.negative&&r.zero>r.floor&&max>0){
+        notes.push('基波负序为 '+fmt(r.negative)+(unitName?' '+unitName:'')+'，零序为 '+fmt(r.zero)+(unitName?' '+unitName:'')+
+          '。用独立参考核对三路量程和采样时刻，再判断实际电流是否不平衡。');
+      }
+      if(r.negative>r.floor&&r.positive<=r.floor)notes.push('正序接近零，负序比不显示。');
       if(max>0){
         const extras=r.phases.map(p=>Math.abs(p.dc));
         const i=extras.indexOf(Math.max(...extras));

@@ -142,7 +142,9 @@
       a.click();setTimeout(()=>URL.revokeObjectURL(href),5000);
     };
     return {
-      reset(frequency=null){
+      confirmed(){return summary?{frequency:summary.frequency,order:summary.requested}:null;},
+      reset(frequency=null,highest=null){
+        if(highest!==null)$('count').value=String(highest);
         state=null;clear('');
         $('mode').value='frequency';$('base').value=frequency===null?'':frequency;
         $('rpm').value='';$('pairs').value='';switchMode();

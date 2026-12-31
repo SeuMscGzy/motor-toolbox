@@ -2,17 +2,18 @@
    record, upload, or measurement value in URLs. A port belongs to one dataset.
    A different local file always starts a fresh handoff. */
 (function(root,factory){
-  const api=factory(()=>typeof module==='object'&&module.exports?require('./record-data.js'):root.MotorData);
+  const api=factory(()=>typeof module==='object'&&module.exports?require('./record-data.js'):root.MotorData,
+    ()=>typeof module==='object'&&module.exports?require('./frequency-data.js'):root.MotorFrequencyTable);
   if(typeof module==='object'&&module.exports)module.exports=api;
   else root.MotorRecordTransfer=api;
-})(globalThis,function(getData){
+})(globalThis,function(getData,getTables){
   'use strict';
   const desks=Object.freeze({
     scope:['index','波形绘制','对齐事件，量取区间与时间差',2,1],
-    sweep:['sweep-response','闭环扫频与带宽','逐段检查正弦给定与反馈的增益和相位差',24,2],
+    sweep:['sweep-response','闭环扫频与带宽','从分段正弦或频响表读取增益与相位差',24,2],
     fft:['record-spectrum','傅里叶频谱','在稳态片段里识别频率分量',64,1],
     step:['step-response','阶跃响应','测量闭环响应或估算支路电阻、电感',4,2],
-    phase:['phase-current','三相电流分析','检查静态零点，或比较三相幅值与相序',8,1],
+    phase:['phase-current','三相电流分析','检查静态零点、三相幅值及谐波相序',8,1],
     loop:['current-loop','电流跟踪与电压余量','核对跟踪与限幅、还原 dq 或测算角度时延',2,2],
     pwm:['pwm-timing','采样与 PWM 装载','检查采集是否越界、更新有无延后',2,2],
     compare:['run-compare','两次记录对比','用当前记录作 A，对齐另一次测量',2,1],
@@ -20,8 +21,8 @@
   });
   // Explicit analysis mode selected in a capture sheet or a matching suggestion. Only internal
   // identifiers cross tabs. Never take a destination or script from a record.
-  const modes={scope:['scope','fault','power','deadtime','levels'],step:['step','rl','load'],pwm:['pwm','edges'],
-    loop:['loop','angles','dq'],phase:['phase','zero'],order:['order']};
+  const modes={scope:['scope','fault','power','deadtime','levels','duty'],step:['step','rl','load'],pwm:['pwm','edges'],
+    loop:['loop','angles','dq'],phase:['phase','zero','sequence'],order:['order','emf']};
   const allowedMode=(key,value)=>Object.hasOwn(modes,key)&&modes[key].includes(value);
   const readyType='motor-toolbox-record-ready';
   const valid=key=>Object.hasOwn(desks,key);
@@ -64,7 +65,24 @@
       if(last-first+1<need)throw Error('选区至少需要 '+need+' 点。');
     }
   }
+  // Only a successful harmonic calculation can supply a frequency. Keep
+  // these hints scoped to the FFT and phase desks, never as global settings.
+  function tonesFor(key,tones,count){
+    if(!tones||!['fft','phase'].includes(key)||count<3)return;
+    const {frequency,order,abc,direction}=tones;
+    if(!(frequency>0)||!Number.isFinite(frequency)||!Number.isInteger(order)||order<2||order>50)return;
+    const hint={frequency,order};
+    if(Array.isArray(abc)&&abc.length===3&&new Set(abc).size===3&&
+       abc.every(i=>Number.isInteger(i)&&i>=0&&i<count)&&[1,-1].includes(direction)){
+      hint.abc=abc.slice();hint.direction=direction;
+    }
+    return hint;
+  }
   function encode(record,key){
+    if(record.data?.domain==='frequency'){
+      if(key!=='sweep'||!getTables())throw Error('频响表只可送至闭环扫频与带宽。');
+      return {...getTables().toWire(record.data),source:record.source,id:record.id};
+    }
     const {data:{rows,names},source,sample,channel,range,id}=record;
     check(key,names,rows.length,sample,channel,range);
     const width=names.length+1;
@@ -74,13 +92,23 @@
       values.set(rows[i],i*width);
     }
     const packet={values,names,source,sample,channel,range,id};
-    // Optional visible channel indices only for a paired trace sent to
-    // the scope. No settings, original header rows or file handles travel.
+    const hint=tonesFor(key,record.tones,names.length);
+    if(hint)packet.tones=hint;
+    // No original header rows or file handles travel.
     if(allowedMode(key,record.operation))packet.operation=record.operation;
     if(key==='scope'&&record.pair)packet.pair=record.pair.slice();
     return packet;
   }
   function unpack(packet,key){
+    if(packet.frequency!=null){
+      const {source,id}=packet;
+      if(key!=='sweep'||!getTables()||typeof source!=='string'||source.length>550||
+         typeof id!=='string'||!/^[a-f0-9]{32}$/.test(id)||'names' in packet)throw Error('只接受发往闭环扫频工具的独立频响表。');
+      const data=getTables().fromWire(packet);
+      data.origin=source;
+      keys.set(data,id);
+      return {data,source,sample:0,channel:0,range:null};
+    }
     const {values,names,source,sample,channel,range,id}=packet;
     if(typeof source!=='string'||source.length>550||typeof id!=='string'||!/^[a-f0-9]{32}$/.test(id)
       ||!(values instanceof Float64Array)||!Array.isArray(names))throw Error('记录格式有误。');
@@ -99,6 +127,8 @@
     getData().stats(rows);
     const data={rows,names:[...names],origin:source};
     if(allowedMode(key,packet.operation))data.operation=packet.operation;
+    const hint=tonesFor(key,packet.tones,names.length);
+    if(hint)data.tones=hint;
     if(packet.pair!=null){
       const pair=packet.pair;
       if(key!=='scope'||!Array.isArray(pair)||pair.length!==2||!pair.includes(channel)||
@@ -122,7 +152,7 @@
       '<label><input type="radio" name="mt-payload" value="raw" checked>原始记录</label>'+
       '<label><input type="radio" name="mt-payload" value="derived">计算结果</label></fieldset>'+
       '<p class="transfer-record" aria-live="polite"></p><div class="transfer-list"></div>'+
-      '<p class="transfer-local">仅在本机的两个标签页之间传递信号列和时间。原文件留在本机。</p>';
+      '<p class="transfer-local">记录仅在本机标签页间传递。原文件留在本机。</p>';
     document.body.append(dialog);
     const choice=dialog.querySelector('.transfer-mode');
     if(here==='sweep')choice.querySelector('[value=derived]').parentElement.lastChild.textContent='当前频点的拟合区间';
@@ -146,6 +176,8 @@
         const action=document.createElement('button'),title=document.createElement('b'),info=document.createElement('span');
         action.type='button';action.dataset.recordTo=key;
         title.textContent=desk[1];info.textContent=desk[2];
+        const hint=tonesFor(key,r.tones,names.length);
+        if(hint)info.textContent='沿用 '+Number(hint.frequency.toPrecision(7))+' Hz 基波与 '+hint.order+' 次上限'+(hint.abc?'，保留三相列序':'');
         try{check(key,names,rows.length,r.sample,r.channel,r.range);}
         catch(error){action.disabled=true;info.textContent=error.message;}
         action.append(title,info);
@@ -219,12 +251,14 @@
           const from=message.from;
           if((!valid(from)&&from!=='catalog')||from===self||(peer.key&&peer.key!==from)||self==='catalog')
             throw Error('无法识别记录来源。');
+          if(message.record?.frequency!=null&&from!=='catalog')throw Error('频响表应从分析工具首页传递。');
           const {data,source,sample,channel,range}=unpack(message.record,self);
           // Loading a different local record always calls release(). A temporarily
           // invalid selection must not prevent a peer from restoring a valid one.
           if(peer.detached||(peer.id&&peer.id!==message.record.id))
             throw Error('此标签页已换用另一份记录，请重新传递。');
           if(from!=='catalog')delete data.operation;
+          if(!((self==='fft'&&from==='phase')||(self==='phase'&&from==='fft')))delete data.tones;
           const separate=message.detached===true||from==='catalog';
           if(separate)peer.detached=true;
           else register(peer,from,message.record.id);
@@ -232,7 +266,7 @@
           const url=new URL(location.href);
           url.hash=section;
           history.replaceState(null,'',url.href);
-          const focus=({deadtime:'deadtime-check',levels:'deadtime-check',power:'power-check'})[data.operation];
+          const focus=({deadtime:'deadtime-check',levels:'deadtime-check',duty:'deadtime-check',power:'power-check'})[data.operation];
           document.getElementById(focus||section)?.scrollIntoView({block:'start'});
         }catch(error){
           status('未能接收记录。'+error.message);

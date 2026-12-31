@@ -54,10 +54,20 @@ function updateTopicSearch(){
  }
 }
 if(search){
- search.addEventListener("input",updateTopicSearch);
  search.addEventListener("keydown",event=>{if(event.key==="Escape"&&search.value){search.value="";updateTopicSearch();}});
 }
-if(topicCards.length)updateTopicSearch();
+if(topicCards.length){
+ // Open the component directory with a visible, editable filter.
+ let preset=false;
+ const fromTrack=()=>{
+  if(search&&location.hash==='#track-hardware'){search.value='硬件链路';preset=true;}
+  else if(preset){search.value='';preset=false;}
+  updateTopicSearch();
+ };
+ search?.addEventListener('input',()=>{preset=false;updateTopicSearch();});
+ fromTrack();
+ window.addEventListener('hashchange',fromTrack);
+}
 document.querySelectorAll(".copy").forEach(button=>button.addEventListener("click",async()=>{
  const block=button.closest(".code").querySelector("code");
  const label=button.dataset.label||(button.dataset.label=button.textContent);

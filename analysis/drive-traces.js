@@ -13,11 +13,16 @@
   }
   // Same digital speed command, 10:1 scheduling and Euler mechanics as
   // speed_cascade.py. The new load is applied after the sample at t[k].
-  function cascade(mode='--csv'){
-    const dt=.0001,T=.001,J=.0018,kt=.18,b=.0004,unit=tau/60,w0=tau*12;
-    const kp=(1.8*w0*J-b)/kt,ki=w0*w0*J/kt,lim=4000*unit*T;
+  function speedDesign(hz){
+    if(!(Number.isFinite(hz)&&hz>=8&&hz<=24))throw RangeError('设计固有频率须在 8 至 24 Hz 之间');
+    const J=.0018,kt=.18,b=.0004,w0=tau*hz;
+    return {hz,J,kt,b,kp:(1.8*w0*J-b)/kt,ki:w0*w0*J/kt};
+  }
+  function cascade(mode='--csv',hz=mode==='--fn8'?8:mode==='--fn18'?18:12){
+    const {J,kt,b,kp,ki}=speedDesign(hz);
+    const dt=.0001,T=.001,unit=tau/60,lim=4000*unit*T;
     let ref=0,integral=0,request=0,limited=0,r=0,i=0;
-    return record('600 r/min · 负载投切','rpm_cmd rpm_ref rpm iq_ref_A iq_A load_Nm torque_Nm limited',10000,k=>{
+    return record('600 r/min · 负载投切'+(hz===12?'':' · '+hz+' Hz'),'rpm_cmd rpm_ref rpm iq_ref_A iq_A load_Nm torque_Nm limited',10000,k=>{
       const cmd=k<500?0:k<6500?600:-300,load=k>=3200&&k<5600 ? .45 : 0;
       if(k%10===0){
         const gap=cmd*unit-ref;
@@ -66,20 +71,24 @@
       return [d/20000,rounded(iq,9),rounded(bus,9),d===0?1:d>=20?2:0,+(d>=0),+(d===0)];
     }, 'fault_buffer','--csv');
   }
-  function loop(mode='--csv') {
+  function loop(mode='--csv',observe=null) {
     let d=0,q=0,xd=0,xq=0;
     const R=.12,Ld=.0009,Lq=.0012,w=1000,pm=.015,wc=400*tau,T=1/20000;
     const rate=(i,j,u,v)=>[(u-R*i+w*Lq*j)/Ld,(v-R*j-w*(Ld*i+pm))/Lq];
     const aw=mode==='--no-aw'?0:500;
-    const caption=mode==='--stiff'?'母线恒定':aw?'母线跌落，启用反算':'母线跌落，关闭反算';
+    const steps=mode==='--steps'?[0,4,-4,4,0]:null;
+    const caption=steps?'48 V · q 轴往返阶跃':mode==='--stiff'?'母线恒定':aw?'母线跌落，启用反算':'母线跌落，关闭反算';
     return record(caption,'id_ref_A id_A iq_ref_A iq_A ud_V uq_V udc_V limited',2048,k=>{
-      const target=k<200?0:10;
-      const bus=mode!=='--stiff' && k>=760 && k<1200?30:48;
+      const target=steps?steps[Math.min(4,Math.floor((k+200)/400))]:k<200?0:10;
+      const bus=!steps&&mode!=='--stiff' && k>=760 && k<1200?30:48;
       const a=-Ld*wc*d+xd-w*Lq*q;
       const b=Lq*wc*(target-q)+xq+w*(Ld*d+pm);
       const limit=bus/Math.sqrt(3),length=Math.hypot(a,b);
       const scale=limit<length?limit/length:1,ud=a*scale,uq=b*scale;
       const result=[k/20000,0,rounded(d),target,rounded(q),rounded(ud),rounded(uq),bus,+(length>limit)];
+      // Voltage requested by the controller and the simultaneously applied
+      // average vector, before the integrator and plant advance to k+1.
+      if(observe)observe({k,target,d,q,xd,xq,a,b,ud,uq,limit,length});
       xd+=T*(-R*wc*d+aw*(ud-a));
       xq+=T*(R*wc*(target-q)+aw*(uq-b));
       const [dd,dq]=rate(d,q,ud,uq);
@@ -114,7 +123,12 @@
         return [k/20000,...[left,trigger,hold,right,eoc,eoc+18000+(late?8000:0),50000,late?100000:50000].map(v=>v/1000)];
       },'sample_window',mode);
   }
+  const harmonicCases=Object.freeze({
+    '--csv':'混合谐波','--fifth':'仅叠加五次','--seventh':'仅叠加七次',
+    '--swapped':'交换 B、C 通道','--gain':'B 相增益 0.9'
+  });
   function harmonics(mode='--csv') {
+    if(!Object.hasOwn(harmonicCases,mode))throw new Error('未选择有效的合成工况。');
     const orders=mode==='--fifth'?[5]:mode==='--seventh'?[7]:[5,7,11,13];
     function phase(t) {
       let v=10*Math.sin(t);
@@ -125,16 +139,20 @@
       }
       return v;
     }
-    return record('三相电流与 dq 纹波','ia_A ib_A ic_A theta_e_rad id_A iq_A rpm',4096,k=>{
+    return record('三相电流与 dq 纹波'+(mode==='--csv'?'':' · '+harmonicCases[mode]),'ia_A ib_A ic_A theta_e_rad id_A iq_A rpm',4096,k=>{
       const t=tau*(k%256)/256;
-      const a=phase(t),b=phase(t-tau/3),c=phase(t+tau/3);
+      const a=phase(t);
+      let b=phase(t-tau/3),c=phase(t+tau/3);
+      if(mode==='--swapped')[b,c]=[c,b];
+      if(mode==='--gain')b*=.9;
       const x=(2*a-b-c)/3,y=(b-c)/Math.sqrt(3);
       const d=x*Math.cos(t)+y*Math.sin(t),q=y*Math.cos(t)-x*Math.sin(t);
       return [k/25600,...[a,b,c,t,d,q].map(v=>rounded(v)),1500];
     },'sequence_harmonics',mode);
   }
+  const sweepPeriods=[800,500,320,200,125,80,64,50,40,32,25,20,16,13,10,8];
   function sweep(mode='--csv') {
-    const periods=[800,500,320,200,125,80,64,50,40,32,25,20,16,13,10,8];
+    const periods=sweepPeriods;
     const fs=20000,a=Math.exp(-tau*800/fs);
     let tick=0,fb=4;
     const rows=[];
@@ -148,6 +166,46 @@
     }
     return {origin:'合成样例 · '+(mode==='--clipped'?'800 Hz 限幅':'分段正弦'),
       names:['tone_Hz','iq_ref_A','iq_A','limited'],rows,source:'sine_sweep',mode};
+  }
+  // Same steady, integer-period projection as sine_sweep --response.
+  // Use full precision before quantization instead of rounding each sample.
+  function frequencyTable(){
+    const fs=20000,pole=Math.exp(-tau*800/fs),rows=[];
+    let fb=4;
+    for(const period of sweepPeriods){
+      let ar=0,ai=0,br=0,bi=0;
+      for(let k=0;k<12*period;k++){
+        const phase=tau*(k%period)/period;
+        const ref=4+.5*Math.sin(phase);
+        if(k>=4*period){
+          const c=Math.cos(phase),s=-Math.sin(phase);
+          ar+=c*ref;ai+=s*ref;br+=c*fb;bi+=s*fb;
+        }
+        fb=pole*fb+(1-pole)*ref;
+      }
+      const gain=20*Math.log10(Math.hypot(br,bi)/Math.hypot(ar,ai));
+      const angle=Math.atan2(bi*ar-br*ai,br*ar+bi*ai)*360/tau;
+      rows.push({x:rounded(fs/period),gain:rounded(gain),phase:rounded(angle),
+        coherence:null,accepted:null,line:rows.length+2});
+    }
+    return {domain:'frequency',rows,reference:null,hasAccepted:false,hasCoherence:false,
+      units:{f:'Hz',gain:'dB',phase:'deg'},origin:'合成样例 · 闭环频响表',source:'sine_sweep',mode:'--response'};
+  }
+  function duty(mode='--compensate'){
+    const reversed=mode==='--inverted';
+    const desc=reversed?'补偿方向反向':'过零与占空比限幅';
+    const result=record(desc,'ia_used_A duty_base_pu duty_request_pu duty_loaded_pu duty_hard_pu requested_us written_us unapplied_V limited',800,k=>{
+      const a=tau*(k%200)/200,s=Math.sin(a);
+      const base=.5+.42*s,current=5*s+.08*Math.cos(40*a);
+      const i=reversed?-current:current,pu=(.096+48*20000*2.3e-6)/48;
+      const request=base+pu*Math.min(1,Math.max(-1,i/.5));
+      const written=Math.min(.94,Math.max(.06,request)),hard=base+pu*Math.sign(i);
+      return [k/20000,...[current,base,request,written,hard,(request-base)*50,
+        (written-base)*50,(request-written)*48].map(v=>rounded(v,9)),+(request!==written)];
+    },'deadtime_fit',mode);
+    result.note='48 V，20 kHz。上管占空比用 0 至 1 表示。'+(reversed?'合成控制器故意反转了补偿方向，记录的电流符号保持原样。':
+      '比较补偿前、补偿请求与最终装载的占空比。此例将指令限制在 6% 至 94%。');
+    return result;
   }
   function deadtime(mode='--csv'){
     const result=record(mode==='--drift'?'复核点偏移':'死区多频复核',
@@ -183,5 +241,14 @@
       return [rounded(group+j/10000,7),rpm,...[ref,wrap(ref-fit-noise),fit+noise,fit,noise].map(v=>rounded(v,8)),1,50];
     },'angle_fit','--csv');
   }
-  return {loop,pwm,logicPwm,fault,harmonics,sweep,deadtime,adc,angleFit,winding,busEnergy,cascade};
+  function emf(mode='--emf'){
+    const rpm=mode==='--emf750'?750:mode==='--emf-reverse'?-750:1500;
+    const omega=tau*4*rpm/60,amplitude=Math.sqrt(3)*omega*.03;
+    return record('开路线电压 · '+rpm+' r/min','emf_ab_V speed_rpm shaft_rev',4800,k=>{
+      const t=k/20000,a=omega*t;
+      const v=.35+amplitude*(Math.sin(a+.3)+.06*Math.sin(5*a-.7)+.03*Math.sin(7*a+.2));
+      return [rounded(t,8),rounded(v,9),rpm,rounded(rpm*t/60,10)];
+    },'identify',mode);
+  }
+  return {duty,emf,loop,pwm,logicPwm,fault,harmonics,harmonicCases,sweep,frequencyTable,deadtime,adc,angleFit,winding,busEnergy,cascade,speedDesign};
 });

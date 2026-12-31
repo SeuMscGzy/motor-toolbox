@@ -1,0 +1,46 @@
+/* Result-only view. Closing it returns to the existing live recording. */
+#order-archive{
+  width:min(1310px,96vw);max-width:none;max-height:95dvh;overflow:auto;
+  box-sizing:border-box;margin:auto;padding:22px 26px 18px;
+  color:#193643;background:#f9fbfa;border:1px solid #b4d6cc;border-radius:14px;
+  box-shadow:0 20px 78px #132d3960;font:400 15px/1.55 var(--mt-font);
+  font-variant-numeric:tabular-nums;overscroll-behavior:contain;
+}
+#order-archive::backdrop{background:#071c2bc2}
+#order-archive :is(h2,p,figure){margin:0}
+#order-archive>header{display:flex;justify-content:space-between;align-items:center;gap:14px;position:static;background:none;box-shadow:none;padding:0;border:0}
+#order-archive>header>div{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;min-width:0}
+#order-archive h2{font:650 24px/1.4 var(--mt-font);color:#142f3c;letter-spacing:0}
+#order-archive-name{overflow-wrap:anywhere;font-size:14px;color:#3b5a65}
+#order-archive button{flex-shrink:0;min-height:34px;padding:5px 15px;color:#075e57;font:560 14px/1.5 var(--mt-font);border:1px solid #bfd8d4;border-radius:7px;cursor:pointer;background:#fff}
+#order-archive button:hover{background:#e4f4ef;border-color:#539c92}
+#order-archive button:disabled{cursor:default;opacity:.6}
+#order-archive :is(input,button):focus-visible{outline:3px solid #e69432;outline-offset:2px}
+#order-archive-band{display:flex;gap:0;margin:14px 0 18px;padding:10px 0;border-block:1px solid #ccdfda;color:#075f55;font-size:15px;font-weight:570}
+#order-archive-band span+span{border-left:1px solid #c1d9d1;padding-left:24px;margin-left:24px}
+#order-archive-body{display:grid;gap:18px;grid-template-columns:minmax(0,2fr) minmax(330px,1fr);align-items:start}
+#order-archive figure{background:#102935;color:#d0e7e8;border-radius:11px;padding:15px 17px}
+#order-archive figure figcaption{font-weight:600;font-size:16px;color:#d9f2ef}
+#order-archive-grid{display:block;background:none;aspect-ratio:850/424;height:auto;width:100%;cursor:crosshair;user-select:none;touch-action:none}
+#order-archive-grid:focus-visible{outline:1px solid #73c3b7;outline-offset:1px}
+#order-archive-grid text{font:500 16px var(--mt-font);fill:currentColor}
+#order-archive-legend{color:#b8d4d5;font-size:13px}
+#order-archive-desk{min-width:0;padding:16px 18px;border:1px solid #cbded9;border-radius:11px;background:white}
+#order-archive-desk p{font-size:14px;line-height:1.6;color:#385762;margin:3px 0 0;overflow-wrap:anywhere}
+#archive-order-point{display:block;font-size:19px;font-weight:630;color:#00685a;line-height:1.5}
+#archive-order-frame{display:block;width:100%;height:auto;cursor:crosshair;margin:5px 0}
+#archive-order-frame text{font:500 14px var(--mt-font);fill:#36585b}
+#order-archive .order-reference{display:flex;flex-wrap:wrap;gap:8px 18px;border-top:1px solid #d4e3df;padding-top:13px}
+#order-archive label{font:550 14px/1.5 var(--mt-font);display:flex;align-items:center;gap:7px;cursor:pointer}
+#archive-order-hz{max-width:92px;height:34px;border:1px solid #b1ccca;padding:6px 9px;border-radius:6px;color:#132e38;background:#fff}
+#archive-order-lock{accent-color:#087465;width:1rem;height:1rem}
+#order-archive-desk p#archive-order-guide{font-size:13px;margin-top:8px}
+#order-archive-desk .order-map-error{color:#923918}
+#archive-order-wrap{margin-top:12px}
+#order-archive p#order-archive-hint{color:#3f5e68;margin-top:14px;font-size:14px}
+@media(max-height:760px){
+  #order-archive{padding:16px 22px}
+  #order-archive-band{margin:10px 0 14px;padding:7px 0}
+  #order-archive figure{padding:11px 15px}
+}
+@media(max-width:945px){#order-archive-body{grid-template-columns:1fr}}

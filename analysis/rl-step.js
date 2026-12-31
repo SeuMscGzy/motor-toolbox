@@ -29,8 +29,11 @@
       get('known').closest('.rl-check').hidden=!active;
       get('direction').hidden=!isDemo;
       get('direction').textContent=direction==='--fall'?'换成上升样例':'换成下降样例';
-      $('band').closest('label').hidden=active||loadMode;
-      $('band').disabled=active||loadMode;
+      for(const el of [$('band'),$('hold')]){
+        el.closest('label').hidden=active||loadMode;
+        el.disabled=active||loadMode;
+      }
+      document.getElementById('step-info').hidden=active||loadMode;
       if(active||loadMode)$('steps').hidden=true;
       const title=loadMode?'转速偏差 / (r/min)':active?'支路电流与一阶模型':normal[1];
       caption.textContent=title;

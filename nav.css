@@ -60,6 +60,7 @@ body>header.site-shell[data-site] .wrap.nav :is(a,button){cursor:pointer}
 body>header.site-shell[data-site] .wrap.nav :is(a,button):focus-visible{outline:3px solid #cc7938;outline-offset:2px;border-radius:7px}
 body>header.site-shell[data-site] .wrap.nav .site-nav a:focus-visible{outline-offset:-3px}
 body:has(>.site-shell) :where(main, .manual-layout) :where(section[id],details[id],.article-section[id],h2[id],h3[id]){scroll-margin-top:calc(var(--mt-height) + 20px)}
+body:has(>.site-shell) :is(main#main,#visual-demo,#track-hardware){scroll-margin-top:calc(var(--mt-height) + 20px)}
 html.experiment-embed body>header.site-shell,html.experiment-embed .limits-intro{display:none!important}
 body>.tool-return,.site-shell+.p-back,.site-shell+.chapter-nav{width:var(--mt-width);display:flex;gap:20px;font:500 14px/1.55 var(--mt-font);margin:16px auto}
 @media(max-width:1040px){
@@ -327,3 +328,13 @@ body:has(.site-shell) {--mt-copper:#a44e1a;--mt-accent:#006c5d}
 /* Shared by the standalone experiments and the generated reading pages. */
 main bdi.reading-unit, main .lesson-symbol { white-space:nowrap; }
 main bdi.reading-unit { font:inherit; color:inherit; }
+
+/* A local filter can hand a failed query to the site finder without
+   disturbing the current panel or navigating on behalf of the reader. */
+body:has(>.site-shell) main#main button.mt-expand-search {
+  display:inline-block;width:auto;min-height:30px;margin:4px 0 4px .7em;padding:.18em .7em;
+  color:var(--mt-accent);border:1px solid #b3d0c8;border-radius:7px;
+  background:#fff;font:600 14px/1.6 var(--mt-font);white-space:nowrap;cursor:pointer;
+}
+body:has(>.site-shell) main#main button.mt-expand-search:hover{background:var(--mt-tint)}
+body:has(>.site-shell) main#main button.mt-expand-search:focus-visible{outline:2px solid var(--mt-accent);outline-offset:3px}

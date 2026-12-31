@@ -153,5 +153,65 @@
     }
     return [...existing,point].sort((a,b)=>a.hz-b.hz);
   }
-  return {signals,sheet,bounds,fromLog,estimate,checkpoint,append};
+  // Compare software stages only. A signed command difference is not an
+  // inferred pole voltage, a device delay or a recommendation to alter PWM.
+  function commands(data,options){
+    const {band,tolerance}=options;
+    check(Number.isFinite(band)&&band>=0,'过零排除带须为非负电流幅值。');
+    check(Number.isFinite(tolerance)&&tolerance>=0&&tolerance<100,'分辨限用百分点填写，范围是 0 至小于 100。');
+    const read=channels(data,options,[['current','判向电流','A'],['base','补偿前占空比'],
+      ['request','补偿请求'],['written','实际装载占空比']]);
+    const duty=(key)=>{
+      const get=read[key];
+      check(['','pu','%'].includes(get.unit),'占空比须为 0 至 1 的比例或标明 % 的百分数。');
+      return get.unit==='%'?r=>get(r)/100:get;
+    };
+    const base=duty('base'),request=duty('request'),written=duty('written');
+    const {first=0,last=data.rows.length-1}=options.range||{};
+    check(Number.isInteger(first)&&Number.isInteger(last)&&first>=0&&last<data.rows.length&&last-first>=1,
+      '请选取至少 2 点同周期对齐的补偿记录。');
+    const same=v=>Math.abs(v)<=tolerance+1e-10;
+    const groups=[1,0,-1].map(sign=>({sign,n:0,requested:[],written:[],wrong:0,reversed:0,unchanged:0,different:0}));
+    let worst=null,firstWrong=null,n=0,different=0,wrong=0,reversed=0,unchanged=0;
+    const rows=[];
+    for(let k=first;k<=last;k++){
+      const row=data.rows[k],i=read.current(row),a=base(row),b=request(row),c=written(row);
+      check(Number.isFinite(i)&&Number.isFinite(row[0])&&(k===first||row[0]>data.rows[k-1][0]),'检查记录时刻与判向电流。');
+      check(a>=0&&a<=1&&c>=0&&c<=1&&b>=-1&&b<=2,
+        '第 '+(k+1)+' 个样本的占空比超出范围。补偿前和最终装载值为 0 至 1，限幅前请求可为 −1 至 2。百分数列须标 %。');
+      const sign=i>band?1:i< -band?-1:0;
+      const ask=100*(b-a),actual=100*(c-a),gap=100*(b-c);
+      const item=groups[1-sign],changed=!same(gap);
+      const opposite=!!sign&&!same(ask)&&sign*ask<0,reverse=!!sign&&!same(actual)&&sign*actual<0;
+      const flat=!!sign&&same(actual);
+      if(opposite){wrong++;item.wrong++;}
+      if(reverse){reversed++;item.reversed++;}
+      if(flat){unchanged++;item.unchanged++;}
+      if(changed){different++;item.different++;}
+      if(!firstWrong&&(opposite||reverse))firstWrong={k,t:row[0]};
+      if(!worst||Math.abs(gap)>Math.abs(worst.gap)+1e-10)worst={k,gap,t:row[0]};
+      n++;item.n++;item.requested.push(ask);item.written.push(actual);
+      rows.push([row[0],i,a,b,c,ask,actual,gap,sign,sign?+opposite:'',sign?+reverse:'',sign?+flat:'',+changed]);
+    }
+    function median(list){
+      if(!list.length)return null;
+      list.sort((a,b)=>a-b);
+      return (list[(list.length-1)>>1]+list[list.length>>1])/2;
+    }
+    const signed=n-groups[1].n;
+    for(const g of groups){
+      g.requested=median(g.requested);
+      g.written=median(g.written);
+    }
+    return {rows,read,band,tolerance,first,last,n,signed,different,wrong,reversed,unchanged,groups,worst,firstWrong};
+  }
+  function commandRows(z){
+    return [['time_s','ia_used_A','duty_base_pu','duty_request_pu','duty_loaded_pu','requested_pp',
+      'applied_pp','request_minus_loaded_pp','current_sign','opposite_request','opposite_applied',
+      'no_resolved_change','request_loaded_differ','direction_checked','exclude_A','tolerance_pp'],
+      // Keep every column numeric so a report can be brought back into the
+      // viewer. Masked flags are not decisions when direction_checked is 0.
+      ...z.rows.map(r=>[...r.map(v=>v===''?0:v),+(r[8]!==0),z.band,z.tolerance])];
+  }
+  return {commands,commandRows,signals,sheet,bounds,fromLog,estimate,checkpoint,append};
 });

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Check exact C/Python/browser CSV equality and print SHA-256 evidence.
-Needs Python 3, Node.js and a C99 compiler (CC env var, default cc).
+Needs Python 3, Node.js and a C99 compiler (CC env var, defaults to cc or gcc).
 Run inside the site examples directory, or download app.js and pass --browser app.js.
 No network calls; compiled binary lives in a temporary directory.
 """
@@ -10,6 +10,7 @@ import os
 import re
 from pathlib import Path
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -42,7 +43,8 @@ def main():
         parser.error('browser app.js missing; download it and pass --browser path/to/app.js')
     with tempfile.TemporaryDirectory(prefix='pi-showcase-') as tmp:
         binary = str(Path(tmp)/('pi_showcase.exe' if os.name=='nt' else 'pi_showcase'))
-        capture(shlex.split(os.environ.get('CC','cc'))+['-std=c99','-O2','-Wall','-Wextra',str(here/'pi_showcase.c'),'-lm','-o',binary])
+        fallback = 'cc' if shutil.which('cc') else 'gcc'
+        capture(shlex.split(os.environ.get('CC',fallback))+['-std=c99','-O2','-Wall','-Wextra',str(here/'pi_showcase.c'),'-lm','-o',binary])
         print(capture([binary,'--selftest']).strip())
         print(capture([sys.executable,str(here/'pi_showcase.py'),'--selftest']).strip())
         for raw in range(45,91):

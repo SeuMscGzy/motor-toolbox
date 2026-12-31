@@ -92,17 +92,21 @@
     return rhs;
   }
 
-  function fit(frame,frequency,order=13){
-    if(!frame || !Number.isInteger(frame.n) || frame.n<64 || frame.n>65536 ||
+  // Single-channel THD requires a usable fundamental as denominator. A
+  // phase in a three-channel recording may instead be constant or missing
+  // that component. Keep its absolute coefficients and report no ratio.
+  function solve(frame,frequency,order,threePhase){
+    const limit=threePhase?250000:65536;
+    if(!frame || !Number.isInteger(frame.n) || frame.n<64 || frame.n>limit ||
         !(frame.fs>0)||!Number.isFinite(frame.fs)||frame.values?.length!==frame.n ||
         frame.times?.length!==frame.n||!Number.isFinite(frame.mean))
-      fail('请先选择一个有效的 FFT 窗。');
+      fail(threePhase?'选取 64 至 250000 个有效样本。':'请先选择一个有效的 FFT 窗。');
     if(!Number.isFinite(frequency)||frequency<=0)fail('请填写大于零的基波频率（Hz）。');
     if(!Number.isInteger(order)||order<2||order>maxOrder)
       fail('最高阶次须为 2 至 '+maxOrder+' 的整数。');
     const {n,times,values,fs,mean}=frame;
     const periods=n*(frequency/fs);
-    if(periods<2-1e-9)fail('窗长不足两个基波周期。请增加 FFT 点数，或检查基波频率。');
+    if(periods<2-1e-9)fail(threePhase?'分析窗不足两个基波周期。请扩大选区，或检查电气基波频率。':'窗长不足两个基波周期。请增加 FFT 点数，或检查基波频率。');
     let gap=0,energy=0;
     for(let i=0;i<n;++i){
       if(!Number.isFinite(times[i])||!Number.isFinite(values[i])||i>0&&!(times[i]>times[i-1]))
@@ -114,7 +118,7 @@
     const ceiling=Math.min(fs/2,.5/gap);
     const used=Math.min(order,Math.floor((ceiling/frequency)*(1-1e-10)));
     if(used<2)fail('二次谐波已到达采样上限。请核对基波，或使用更高采样率的记录。');
-    if(!(energy>0))fail('没有交流变化，无法计算基波占比。');
+    if(!threePhase&&!(energy>0))fail('没有交流变化，无法计算基波占比。');
     const coef=leastSquares(frame,frequency,used);
     let residual=0;
     for(let j=0;j<n;++j){
@@ -129,7 +133,9 @@
     }
     const acRms=Math.sqrt(energy/n),residualRms=Math.sqrt(residual/n);
     const base=Math.hypot(coef[1],coef[2]);
-    if(!(base>acRms*1e-7)||!Number.isFinite(base)||!Number.isFinite(residualRms))
+    const usable=base>acRms*1e-7;
+    if(threePhase&&![acRms,base,residualRms].every(Number.isFinite))fail('幅值超出计算范围。请检查电流单位和读数。');
+    if((!usable&&!threePhase)||!Number.isFinite(base)||!Number.isFinite(residualRms))
       fail('给定基波太弱，无法可靠地作分母。请核对基波和通道，dq 纹波可直接读取频谱。');
     const items=[];
     let squares=0;
@@ -137,17 +143,23 @@
       const re=coef[2*k-1],im=coef[2*k],peak=Math.hypot(re,im);
       const phase=peak>acRms*1e-8?Math.atan2(-im,re)*180/Math.PI:null;
       const hz=frequency*k;
-      const relative=peak/base;
+      const relative=usable?peak/base:null;
       if(k>1)squares+=relative*relative;
       items.push({order:k,hz,peak,rms:peak/Math.SQRT2,phase,relative,bin:Math.round(hz*n/fs),re,im});
     }
     return {frequency,requested:order,used,periods,ceiling,base,acRms,dc:mean+coef[0],
-            residualRms,items,thd:Math.sqrt(squares)};
+            residualRms,items,thd:usable?Math.sqrt(squares):null};
+  }
+  function fit(frame,frequency,order=13){
+    return solve(frame,frequency,order,false);
+  }
+  function fitPhase(frame,frequency,order){
+    return solve(frame,frequency,order,true);
   }
   function fromShaft(rpm,poles){
     if(!Number.isFinite(rpm)||rpm===0||!Number.isInteger(poles)||poles<1||
         !Number.isFinite(Math.abs(rpm)*poles/60))fail('请给出非零机械转速和正整数极对数。');
     return Math.abs(rpm)*poles/60;
   }
-  return {fit,estimate,fromShaft,maxOrder};
+  return {fit,fitPhase,estimate,fromShaft,maxOrder};
 });

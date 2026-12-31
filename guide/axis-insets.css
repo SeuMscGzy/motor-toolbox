@@ -1,0 +1,37 @@
+/* Shared keyboard and pointer controls for the in-article traces. */
+.lesson-prose figure.axis-example[id]{
+  margin:22px 0 30px;padding:16px 16px 0;scroll-margin-top:calc(var(--mt-height) + 18px);
+  border:1px solid #c7dcd8;border-radius:12px;background:white;
+  font:500 16px/1.5 var(--mt-font,system-ui,sans-serif);font-variant-numeric:tabular-nums;
+  color:#123b43;text-align:start;letter-spacing:normal
+}
+.axis-example[hidden]{display:none}
+.axis-example :is(.ax-config,.ax-time){
+  display:flex;align-items:center;gap:13px;margin:0 3px;min-height:36px
+}
+.axis-example .ax-config{font-weight:600}
+.axis-example .ax-config span{font:500 15px/1.5 var(--mt-font,system-ui);color:#435d66;padding-left:14px;border-left:1px solid #dce8e6}
+.axis-example .ax-config:has(select) span {margin-left:auto;border-left:none}
+.axis-example .ax-config:has(select) output{display:none}
+.axis-example input[type="range"]{flex:1;min-width:78px;max-width:none;accent-color:#006d61;margin:0;padding:0;cursor:pointer}
+.axis-example output{min-width:57px;color:#006859;font-weight:700;text-align:right}
+.axis-example .ax-time output{min-width:76px}
+.axis-example select,.axis-example button{
+  width:auto;min-height:34px;font:inherit;color:#005e54;cursor:pointer;
+  border-radius:7px;background:#f0f9f7;border:1px solid #a7cbc3;padding:4px 14px
+}
+.axis-example button:hover,.axis-example select:hover{background:#dcefe9}
+.axis-example :is(button,input,select):focus-visible{outline:2px solid #007366;outline-offset:3px}
+.lesson-prose figure.axis-example svg{
+  display:block;width:100%;height:auto;margin:9px auto 4px;max-height:none;cursor:crosshair;
+  overscroll-behavior:contain;touch-action:pan-y;user-select:none;letter-spacing:normal;
+  font-family:var(--mt-font,system-ui,sans-serif);font-variant-numeric:tabular-nums
+}
+.lesson-prose figure.axis-example figcaption{
+  padding:11px 3px 14px;border-top:1px solid #dce8e6;margin:11px 0 0;
+  text-align:left;color:#395960;font:400 15px/1.75 var(--mt-font,system-ui,sans-serif)
+}
+@media print {
+  .axis-example :is(button,input){display:none}
+  .axis-example figure{break-inside:avoid}
+}

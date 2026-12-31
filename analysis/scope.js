@@ -11,6 +11,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 function examples(kind){
  if(kind==='power'||kind==='gentle')return {...DriveTraces.busEnergy(kind==='power'?'--csv':'--gentle'),
    note:"0.9 s 开始减速。向下查看「母线功率与回馈能量」，比较两种减速时间下回到直流端的能量。"};
+ if(kind==="dt-command"||kind==="dt-inverted")return DriveTraces.duty(kind==="dt-command"?'--compensate':'--inverted');
  if(kind==="dt-mean"||kind==="dt-drift")return DriveTraces.deadtime(kind==='dt-mean'?'--csv':'--drift');
  if(kind==="fault")return {...DriveTraces.fault(),note:"触发前保留了 384 点。flags 记录实时标志，first_flags 锁存首次故障。点右侧变化行，对照电流与母线电压。"};
  if(kind==="loop")return {...DriveTraces.loop(),note:"给定在 10 ms 跳变。母线在 38 ms 由 48 V 降至 30 V，60 ms 恢复。对照 q 轴电流和限幅标志。"};
@@ -36,6 +37,8 @@ function examples(kind){
 const checkpoints={
  power:{intro:"电压升到峰值时，直流电流的正负号有何变化？下方能量图可换用较慢的减速过程。",points:[[.9,"开始减速"],[1.118,"电压峰值"],[1.5,"停转"]]},
  gentle:{intro:"2.2 s 减速时，负功率持续更久。回到直流端的总能量是否更大？",points:[[.9,"开始减速"],[1.9,"电压峰值"],[3.1,"停转"]]},
+ "dt-command":{intro:"在过零、正峰和负峰处比较请求占空比与实际装载值。",points:[[0,"过零附近"],[.0025,"正峰限幅"],[.0075,"负峰限幅"]]},
+ "dt-inverted":{intro:"故意把修正量的符号反转。先核对判向电流，再看装载值相对补偿前的变化。",points:[[.0002,"首个反向点"],[.0025,"正电流"],[.0075,"负电流"]]},
  "dt-mean":{intro:"每三个样点依次为 10、15、20 kHz 的配对读数。下方用独立的 15 kHz 档检查拟合。",points:[[0,"低频端点"],[.5,"独立复核"],[1,"高频端点"]]},
  "dt-drift":{intro:"15 kHz 的电压半差比预测值高 120 mV。查看下方的多频复核结果。",points:[[0,"低频端点"],[.5,"独立复核"],[1,"高频端点"]]},
  fault:{intro:"以故障字首次置位为零时刻。第二个标志出现时，第一项故障还能从哪里读到？",points:[[-.0004,"电流开始上升"],[0,"首次触发"],[.001,"第二个标志"]]},
@@ -80,7 +83,8 @@ function load(d,kind,selected=null,sample=d.rows.length-1,selection=null){
  if((kind==="dt-mean"||kind==="dt-drift")&&selected===null)selected=3;
  const mapped=DeadtimeFit.signals(d.names),power=DriveCore.powerSignals(d.names);
  const derived=!kind&&(d.catalog||!d.transferred)&&!d.pair;
- const probe=derived&&mapped.means?[mapped.positive,mapped.negative]:
+ const duties=DriveCore.dutySignals(d.names),checkDuty=duties.found&&(derived||kind==='dt-command'||kind==='dt-inverted');
+ const probe=checkDuty?[duties.current,duties.base,duties.request,duties.written]:derived&&mapped.means?[mapped.positive,mapped.negative]:
    derived&&mapped.pole?[mapped.voltage,mapped.current]:null;
  if(!kind&&selected===null&&$('deadtime-check')?.open){
   if(mapped.voltage>=0)selected=mapped.voltage;
@@ -105,7 +109,7 @@ function load(d,kind,selected=null,sample=d.rows.length-1,selection=null){
  active=d.names.map((_,i)=>originSignals?originSignals.includes(i):selected===null?(firstChannels?firstChannels.includes(i):d.names.length<=4||i<3):i===selected);
  const units=d.names.flatMap((n,i)=>active[i]?[MotorData.signalLabel(n).unit]:[]);
  split=!!d.orderWindow||!!d.pair&&d.names[selected]==='i_error_A'||kind==='fault'||kind==='loop'||!!(probe&&mapped.pole)||new Set(units).size>1;
- $("origin").textContent=d.origin;$("source-note").textContent=probe?(mapped.means?
+ $("origin").textContent=d.origin;$("source-note").textContent=checkDuty?(kind?d.note:'已识别判向电流和三步占空比。请在下方核对过零排除带与导出分辨限。'):probe?(mapped.means?
    '已识别两向均值。到波形下方的「等效死区测算」填写母线和上管指令，复核各档偏差。':
    '若电压以负母线为参考，可在波形下方的「等效死区测算」填入实际工况，逐周期查看配对结果。'):!kind&&power.found?'已识别直流电压和电流。到波形下方的「母线功率与回馈能量」确认测点和电流正方向。':d.note;$("source-note").classList.remove("error");
  const time=$("seek-time");time.min=d.rows[0][0];time.max=d.rows.at(-1)[0];time.value=d.rows[index][0];
@@ -123,7 +127,12 @@ function load(d,kind,selected=null,sample=d.rows.length-1,selection=null){
  if(autoWord)wordPanel.analyze();
  else{rebuildGraph();render();}
  PowerPanel.setRecord(d,kind,{selectedRange,download});
- DeadtimeRecord.setRecord(d,kind,{selectedRange,download,zoom(a,b,voltage,current){
+ DeadtimeRecord.setRecord(d,kind,{selectedRange,download,inspect(a,b,at,channels){
+    active=d.names.map((_,i)=>channels.includes(i));
+    document.querySelectorAll('#channels input').forEach((check,i)=>check.checked=active[i]);
+    split=true;view={first:a,last:b};showMode('sample',false);
+    rebuildGraph();pin(a,at,'b');svg.scrollIntoView({block:'center',behavior:'instant'});focusCursor();
+  },zoom(a,b,voltage,current){
     const enabled=new Set([voltage,current]);
     active=d.names.map((_,i)=>enabled.has(i));
     document.querySelectorAll('#channels input').forEach((check,i)=>check.checked=active[i]);
@@ -134,10 +143,10 @@ function load(d,kind,selected=null,sample=d.rows.length-1,selection=null){
   }});
  if(d.operation){
    $('power-check').open=d.operation==='power';
-   const mean=d.operation==='levels';
-   $('deadtime-check').open=mean||d.operation==='deadtime';
+   const mean=d.operation==='levels',duty=d.operation==='duty';
+   $('deadtime-check').open=duty||mean||d.operation==='deadtime';
    if($('deadtime-check').open){
-     $('dt-mode').value=mean?'means':'trace';
+     $('dt-mode').value=duty?'duty':mean?'means':'trace';
      $('dt-mode').dispatchEvent(new Event('change'));
    }
  }
@@ -549,7 +558,7 @@ async function importCsv(f,configure=false){
   const p=$("source-note");p.classList.add("error");p.textContent="未打开新文件，已保留原记录。"+err.message;
  }
 }
-const panelSample={'#deadtime-check':'deadtime','#fault-timeline':'fault','#power-check':'power'};
+const panelSample={'#duty-check':'dt-command','#deadtime-check':'deadtime','#fault-timeline':'fault','#power-check':'power'};
 window.addEventListener('hashchange',()=>{
  const kind=panelSample[location.hash];
  if(!kind||!data)return;
@@ -559,7 +568,10 @@ window.addEventListener('hashchange',()=>{
    $('preset').dispatchEvent(new Event('change',{bubbles:true}));
  }
  if(kind==='fault')showMode('words');
- else $(location.hash.slice(1)).open=true;
+ else if(kind==='dt-command'){
+   $('deadtime-check').open=true;
+   if(!$('preset').value){$('dt-mode').value='duty';$('dt-mode').dispatchEvent(new Event('change'));}
+ }else $(location.hash.slice(1)).open=true;
  requestAnimationFrame(()=>$(location.hash.slice(1))?.scrollIntoView({block:'start',behavior:'instant'}));
 });
 const requested=new URLSearchParams(location.search).get("example");

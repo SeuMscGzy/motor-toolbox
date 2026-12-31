@@ -19,7 +19,9 @@ window.lessonInsight = function (slug, pos, frame, data, q, ms) {
     }
     case 'svpwm': {
       const [a,b,z]=v;
-      return `B 相在 110 和 111 接高，合计 ${f(b/2,3)} + ${f(z/4,3)} ≈ ${f(b/2+z/4,3)} µs。除以 50 µs，B 相占空比为 ${f(b+z/2)}%。`;
+      const k=Number(q('[data-svm-split]').value)/100;
+      const high=z*k, duty=b+high;
+      return `B 相接高的时间为 110 和 111 两种状态的总时长，${f(b/2,3)} + ${f(high/2,3)} ≈ ${f(duty/2,3)} µs。除以 50 µs 得 ${f(duty)}%。A、B 两相的占空比之差为 ${f(a)} 个百分点。`;
     }
     case 'deadtime': {
       const positive = Number(q('[data-leg-direction]').value)>0;
@@ -36,10 +38,17 @@ window.lessonInsight = function (slug, pos, frame, data, q, ms) {
       return `线间基波有效值请求为 √(3/2) × ${f(u,3)} ≈ ${f(u*Math.sqrt(1.5))} V。${range}。`;
     }
     case 'weakening': {
-      const {speed,id,iq}=frame.point, {r,ld,lq,flux}=data.motor;
+      const {speed,id,iq}=frame.point, {r,ld,lq,flux,imax,umax,p}=data.motor;
       const ud=r*id-speed*lq*iq, uq=r*iq+speed*(flux+ld*id);
-      const copper=1.5*r*(id*id+iq*iq);
-      return `电压分量为 ${f(ud)} V 和 ${f(uq)} V，合成 ${f(Math.hypot(ud,uq))} V。此给定的铜耗为 ${f(copper)} W。${v[0]<0?'电流超过限制。':v[1]<0?'所需电压不可达。':'两项约束同时满足。'}`;
+      // The white marker is fixed-iq. Compare the same id at the torque
+      // requested at id=0 without interpreting an infeasible point as output.
+      const k=1.5*p*(flux+(ld-lq)*id),torque=1.5*p*flux*iq;
+      const qLoad=torque/k,uLoad=Math.hypot(r*id-speed*lq*qLoad,r*qLoad+speed*(flux+ld*id));
+      const base=`电压分量为 ${f(ud)} V 和 ${f(uq)} V，合成 ${f(Math.hypot(ud,uq))} V。`;
+      const point=v.some(x=>x<0)?'白点超限，无法维持。':`对应转矩 ${f(k*iq,4)} N·m。`;
+      if(!id)return base+point+`若要维持 ${f(torque)} N·m，直轴电流改变后，交轴电流也要重算。`;
+      const valid=uLoad<=umax&&Math.hypot(id,qLoad)<=imax;
+      return base+point+`同一直轴电流下，${f(torque)} N·m 需交轴 ${f(qLoad)} A、合成电压 ${f(uLoad)} V${valid?'，满足两项限制。':'，仍超限。'}`;
     }
     case 'regeneration': {
       const [speed,e]=v;
@@ -170,7 +179,9 @@ window.lessonInsight = function (slug, pos, frame, data, q, ms) {
     }
     case 'angle-delay': {
       const delta=v[1], id=delta ? -10*Math.sin(delta*Math.PI/180) : 0;
-      return `50 µs 内轴转过 ${f(delta/4,3)}°，乘 4 对极得 ${f(delta,2)}° 电角。用旧角分解 10 A 纯 q 轴电流，d 轴会读到 ${f(id,3)} A。`;
+      const advance=v[2],bias=delta-advance;
+      if(Math.abs(bias)>.00001)return `固定角差 ${f(bias)}° 加上 50 µs 内的电角增量 ${f(advance)}°，得总角差 ${f(delta)}°。用旧角分解 10 A 纯 q 轴电流，d 轴读数为 ${f(id,3)} A。只按转速补偿，仍差 ${f(bias)}°。`;
+      return `50 µs 内转轴转过 ${f(advance/4,3)}°，乘 4 对极得 ${f(advance)}° 电角。用旧角分解 10 A 纯 q 轴电流，d 轴会读到 ${f(id,3)} A。`;
     }
     case 'filter': {
       const k=Math.round(v[0]/10);

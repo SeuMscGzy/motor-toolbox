@@ -6,7 +6,9 @@
   const hz=v=>measure(v,'Hz',6);
   const db=v=>v!=null?(Math.abs(v)<.01?Number(v.toFixed(4)):fmt(v,5))+' dB':'—';
   const unknown=v=>Number.isFinite(v)?v:'';
+  const summary=root.SweepTable;
   function example(kind){
+    if(kind==='table')return DriveTraces.frequencyTable();
     return DriveTraces.sweep(kind==='clipped'?'--clipped':'--csv');
   }
   function defaults(data,kind,c){
@@ -16,6 +18,7 @@
     set('skip',4);set('limit',10);set('frequency','');set('level','first');set('dc',0);
   }
   function sync(data){
+    if(root.MotorFrequencyTable.isTable(data))return summary.sync(data);
     const single=read('mode')==='single',manual=read('level')==='manual';
     field('tone',!single);field('frequency',single);
     field('level',!single);field('dc',!single&&manual);
@@ -29,41 +32,49 @@
       '丢弃过渡段后至少保留 3 个周期，每周期至少 8 个采样点。');
   }
   function run(data,range){
+    if(!range)return describe(summary.analyze(data),data);
     const cols=mapping(),single=read('mode')==='single';
     if(single)cols.tone=-1;
     else if(cols.tone<0)throw Error('请选择逐段激励频率列，或改用单个频点。');
     const analysis=math.analyze(data,cols,{...range,frequency:num('frequency'),skip:num('skip'),
       limit:num('limit'),reference:single||read('level')==='first'?null:num('dc')});
+    return describe(analysis,data,cols);
+  }
+  function describe(analysis,data,cols){
     const {points,good,focus,band,peak,reads,unit}=analysis;
     const initial=points.indexOf(focus),bad=points.length-good.length;
-    const reference=band.manual?'给定直流增益':'最低频点 '+hz(points[0].f);
+    const cropped=!band.manual&&points.length>1&&points[0].f>analysis.originalLow;
+    const reference=band.manual?'给定直流增益':(cropped?'选区起点 ':'最低频点 ')+hz(points[0].f);
     const marks=[];
     if(bad)marks.push(['首个待复测点',points.findIndex(p=>!p.valid)]);
     if(band.hz!=null){
       for(const f of [band.lo,band.hi])marks.push([hz(f),points.findIndex(p=>p.f===f)]);
     }else if(points.length>1)marks.push(['最低频点',0],['最高频点',points.length-1]);
-    const entries=points.length===1?[
+    const entries=points.length===1&&!analysis.table?[
       ['激励频率',hz(focus.f),fmt(focus.cycles)+' 周期'],
       ['给定幅值',measure(focus.ref?.amp,unit),'拟合峰值'],
       ['反馈幅值',measure(focus.fb?.amp,unit),'拟合峰值'],
       ['幅值增益',focus.valid?db(focus.gain):'待复测',focus.valid?'相位差 '+measure(focus.phase,'°'):'未通过筛选',!focus.valid],
     ]:[
-      ['通过筛选',good.length+' / '+points.length,bad?'待复测 '+bad+' 个频点':'测量段均通过',bad],
-      ['参考增益',db(band.base),reference],
+      [analysis.table?'纳入分析':'通过筛选',good.length+' / '+points.length,bad?'待复测 '+bad+' 个频点':analysis.table?'按表内数值计算':'测量段均通过',bad],
+      ['参考增益',db(band.base),reference,cropped],
       ['−3 dB 交点',band.hz!=null?'约 '+measure(band.hz,'Hz',3):'未估算',band.target!=null?'目标 '+db(band.target):'参考点不可用'],
       ['最大有效增益',db(peak?.gain),peak?hz(peak.f):'无有效频点']
     ];
-    const finding=!good.length?'本次记录没有通过筛选的频点。请查看逐频结果中的原因。':band.hz!=null?'增益首次降到 '+db(band.target)+' 的位置在 '+hz(band.lo)+' 与 '+hz(band.hi)+
+    const note=cropped?'原表从 '+hz(analysis.originalLow)+' 开始。当前改以所选频段的 '+hz(points[0].f)+' 为参考，比较带宽时请统一参考增益。':'';
+    const finding=note+(!good.length?'本次记录没有通过筛选的频点。请查看逐频结果中的原因。':band.hz!=null?'增益首次降到 '+db(band.target)+' 的位置在 '+hz(band.lo)+' 与 '+hz(band.hi)+
       ' 之间。'+(band.manual?'以直流增益为基准。':'请确认最低频点位于低频平坦段。'):
-      band.message;
+      band.message);
+    if(analysis.table)return summary.results(analysis,{entries,finding,marks,rows:points,initial,chart:{analysis,data}});
     const header=['tone_Hz','start_s','end_s','fit_start_s','fit_points','ref_peak'+(unit?' ('+unit+')':''),'feedback_peak'+(unit?' ('+unit+')':''),'gain_dB','phase_deg',
       'ref_residual_pct','feedback_residual_pct','response_change_pct','limited_samples','accepted','status',
-      'skip_cycles','quality_limit_pct','reference_gain_dB','relative_crossing_Hz'];
+      'skip_cycles','quality_limit_pct','reference_method','reference_gain_dB','relative_crossing_Hz'];
     function exportData(){
-      return csv([header,...points.map(p=>[
+      const io=root.MotorFrequencyTable;
+      return csv([[...header,...io.comparisonHeader(analysis)],...points.map(p=>[
         p.f,p.t0,p.t1,p.start,p.used,p.ref?.amp,p.fb?.amp,p.gain,p.phase,
         p.ref?.residual,p.fb?.residual,p.drift,p.limited,p.valid?1:0,p.status,analysis.skip,analysis.limit,
-        band.base,band.hz].map(v=>typeof v==='string'?v:unknown(v)))]);
+        band.manual?'manual':'first',band.base,band.hz,...io.comparisonValues(analysis,p)].map(v=>typeof v==='string'?v:unknown(v)))]);
     }
     function recordAt(j){
       const p=points[j];
@@ -106,5 +117,7 @@
     return {title:'闭环频率响应',finding,entries,chart:{analysis,data},rows:points,initial,
       marks,render,follow,file:'closed-loop-response',exportData,recordAt,prefix,selected:cols.fb};
   }
-  startSingle({example,defaults,sync,run});
+  const {fromTable,setDomain,tableDefaults,tableCsv}=summary;
+  startSingle({example,defaults,sync,fromTable,setDomain,tableDefaults,tableCsv,
+    run:(data,range)=>summary.overlay(run(data,range)),runTable:data=>summary.overlay(run(data,null))});
 })(globalThis);

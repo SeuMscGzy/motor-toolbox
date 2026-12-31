@@ -198,7 +198,28 @@
       return {intake:true};
     return null;
   }
+  // Exact engineering phrases only: keep polarity, numbers, negations and model suffixes.
+  function engineeringLookup(config){
+    if(!config?.rows)return ()=>null;
+    const {rows,prefix,suffix,filler}=config,terms=new Map();
+    for(const row of rows)for(const key of row[0])terms.set(key,row);
+    return input=>{
+      let text=input.normalize('NFKC').toLowerCase().replaceAll('启动','起动')
+        .replace(/[\s「」《》“”"'、，,。!！?？:：·]/g,'');
+      for(let turn=0;turn<6&&text;turn++){
+        const hit=terms.get(text);
+        if(hit)return hit;
+        const head=prefix.find(v=>text.startsWith(v)),tail=suffix.find(v=>text.endsWith(v));
+        if(!head&&!tail)break;
+        text=text.slice(head?.length||0,text.length-(tail?.length||0));
+      }
+      if(!text)return null;
+      for(const word of filler)text=text.replaceAll(word,'');
+      return terms.get(text)||null;
+    };
+  }
   function create(data) {
+    const phraseFor=engineeringLookup(data.engineering);
     const {docs,vectors,routes,synonyms,limits}=data;
     const byType=t=>Object.keys(docs).filter(k=>k.startsWith(t+':'));
     const ids=byType('topic'), manual=byType('manual');
@@ -230,6 +251,7 @@
     const faults=byType('faq').filter(k=>docs[k].relatedTopic && docs[k].clues?.length>=2);
     function faultFor(q){
       const text=q.replace(/[\s，,。？！?!、]/g,'').replaceAll('启动','起动')
+        .replace(/正反向电流(?=响应|阶跃|升降)/g,'正负电流')
         .replace(/是什么(?:原因|引起|导致|情况|问题|故障)|怎么回事|为什么|请问|请帮我|如何排查|怎样排查|怎么排查|怎么处理|怎么办|总是|老是|怎么会|怎么就|偶尔/g,'');
       let best='',score=0;
       for(const key of faults){
@@ -295,9 +317,10 @@
       if(has(q,'svpwm')&&!/spwm|利用率/.test(q))add('svpwm',2);
       return topics.map(({slug,title})=>({slug,title,score:score.get(slug)})).sort((a,b)=>b.score-a.score);
     }
+    const readings=new Map(byType('section').filter(id=>docs[id].reading).map(id=>[compact(docs[id].title),id]));
     const headings=byType('section').filter(k=>/:principle-\d+$/.test(k));
     const methods=new Map();
-    for(const id of byType('section').filter(k=>/:(measurement|loop-bandwidth|load-disturbance)$/.test(k))){
+    for(const id of byType('section').filter(k=>docs[k].method||/:(measurement|loop-bandwidth|load-disturbance)$/.test(k))){
       const m=docs[id];
       for(const term of [m.title,...(m.keys||[])])methods.set(compact(term),id);
     }
@@ -319,16 +342,24 @@
       sectionTerms.set(id,{title,terms});
     }
     const fullTitles=new Map(ids.map(id=>[compact(docs[id].title),docs[id].slug]));
+    const inlineFor=new Map(),insetsByUrl=new Map();
+    for(const id of byType('section')){
+      const parent=docs[id].methodId;
+      if(!docs[id].inlineMotion||!docs[parent])continue;
+      inlineFor.set(parent,id);
+      insetsByUrl.set(docs[id].url,parent);insetsByUrl.set(docs[parent].url,parent);
+    }
     const motionTitles=new Map(),motionTerms=new Map();
     for(const id of byType('section')){
-      docs[id].motionTerms?.forEach((text,i)=>(i?motionTerms:motionTitles).set(compact(text),id));
+      (docs[id].motionTerms||docs[id].inlineMotion)?.forEach((text,i)=>(i?motionTerms:motionTitles).set(compact(text),id));
     }
     function motionFor(text){
-      const name=text.replace(/^(?:请问|请|给我|帮我|我想|能否|可以|找一下|看一下|看看|查看|打开|播放|看)+/,'')
+      const name=text.replace(/^(?:请问|请|给我|帮我|我想|能否|可以|找一下|看一下|看看|查看|打开|播放一下|播放|看)+/,'')
         .replace(/(?:可以吗|哪里看|在哪里|在哪|呢|吗|吧)$/,'');
       if(motionTitles.has(name))return motionTitles.get(name);
-      const key=name.replace(/(?:的)?(?:动画演示|互动演示|交互动画|动态演示|动画|演示|动图|仿真)$/,'');
-      if(key!==name)return motionTitles.get(key)||motionTerms.get(key);
+      const key=name.replace(/(?:的)?(?:动画演示|互动演示|交互动画|动态演示|动画|演示|动图|仿真|图)$/,'');
+      const topic=key.replace(/^(?:动画演示|演示一下|演示|播放一下|播放)/,'');
+      if(topic!==name||/播放|演示/.test(text))return motionTitles.get(topic)||motionTerms.get(topic);
     }
     const drawings=new Map();
     for(const id of byType('section').filter(key=>/:(?:drawing|diagram)-/.test(key))){
@@ -530,10 +561,24 @@
         const {slug,summary}=docs[drawing];
         return make(slug,summary,[[drawing,'原理图解'],[sectionId(slug,'lesson-demo'),'动画演示']]);
       }
+      const methodReply=id=>{
+        const fig=inlineFor.get(id),paths=[[id,fig?'原理讲解':'测算与核对']];
+        if(fig)paths.push([fig,'动画演示']);
+        return make(docs[id].slug,docs[id].summary,paths);
+      };
+      const priorMethod=insetsByUrl.get(previousTurn?.links?.[0]?.url);
+      if(priorMethod&&docs[priorMethod].slug===previousSlug){
+        const follow=terse.match(/^(?:那|这个|它的|对应的|我想|给我|请|再|打开|看一下|看看|看|播放一下|播放)*(动画|动图|演示|原理|正文|推导|原文|说明)(?:呢|啊|吗)?$/);
+        if(follow){
+          if(!['动画','动图','演示'].includes(follow[1]))return methodReply(priorMethod);
+          const fig=inlineFor.get(priorMethod);
+          return make(previousSlug,docs[fig].summary,[[fig,'动画演示'],[priorMethod,'原理讲解']]);
+        }
+      }
       const motion=motionFor(terse);
       if(motion){
         const {slug,watch,summary}=docs[motion];
-        return make(slug,watch||summary,[[motion,'动画演示'],[sectionId(slug,'steps'),'原理讲解']]);
+        return make(slug,watch||summary,[[motion,'动画演示'],[docs[motion].methodId||sectionId(slug,'steps'),'原理讲解']]);
       }
       const exactCase=caseTitles.get(terse)||caseTitles.get(cleaned);
       if(exactCase){
@@ -550,12 +595,34 @@
       }
       const heading=headingIndex.get(terse)||headingIndex.get(cleaned);
       if(heading)return detail(heading);
+      const reading=readings.get(terse)||readings.get(cleaned);
+      if(reading)return make(docs[reading].slug,docs[reading].summary,[[reading,'正文小节']]);
       if(methods.has(terse)){
         const id=methods.get(terse);
-        return make(docs[id].slug,docs[id].summary,[[id,'测算与核对']]);
+        return methodReply(id);
       }
       const exact=additions.find(a=>compact(a.title)===terse||compact(a.title)===cleaned);
       if(exact)return addition(exact.id);
+      const term=phraseFor(q);
+      if(term){
+        const [,targets,brief]=term;
+        const [key,next]=targets,doc=docs[key];
+        const slug=doc.relatedTopic||doc.slug;
+        const path=id=>{
+          const dst=docs[id];
+          if(id.startsWith('topic:'))return [sectionId(dst.slug,'steps'),'原理讲解'];
+          if(id.startsWith('faq:'))return [id,'故障排查'];
+          if(id.startsWith('tool:'))return [id,'分析工具'];
+          if(id.startsWith('manual:'))return [id,'原厂资料'];
+          if(id.startsWith('code:'))return [id,'代码范例'];
+          if(dst.inlineMotion||dst.frames||/:(sampling-map|sensor-lab|harmonic-lab)$/.test(id))return [id,'动画演示'];
+          if(dst.method||id.endsWith(':measurement'))return [id,'测算与核对'];
+          return [id,'原理小节'];
+        };
+        const second=next||inlineFor.get(key)||(key.startsWith('topic:')?sectionId(slug,'lesson-demo'):null);
+        return make(slug,brief||doc.summary||doc.watch||bySlug(slug)?.summary,
+          [path(key),...(second?[path(second)]:[])]);
+      }
       const currentTopic=publishedTopics.get(previousSlug);
       if(currentTopic){
         const article=docs[currentTopic];
@@ -698,13 +765,13 @@
           if(!method&&previousSlug&&followMeasure&&!/等效时间|死区/.test(terse))
             method=sectionId(previousSlug,'measurement');
         }
-        if(docs[method])return make(docs[method].slug,docs[method].summary,[[method,'测算与核对']]);
+        if(docs[method]&&!(sv&&dt&&method==='section:deadtime:duty-compensation'))return methodReply(method);
       }
       const comparison=/与|区别|对比|比较|和|差别|差异|同一|有何|关系|是不是/.test(q);
       if(!code&&!anim&&!verify){
         if((dt&&(sv||previousSlug==='svpwm'&&/补偿/.test(q))) || (sv && previousSlug==='deadtime'&&/补偿/.test(q))){
           return make('deadtime','SVPWM 确定理想电压矢量的作用时间。加入死区后，桥臂中点在换向期间由电流方向决定，实际平均电压会偏离目标。补偿时要按相电流方向修正电压请求，再核对调制余量和过零附近的判断。',
-            [[sectionId('deadtime',8),'补偿原理'],[sectionId('svpwm',3),'调制约束'],[sectionId('deadtime','lesson-demo'),'动画演示']]);
+            [[sectionId('deadtime',8),'补偿原理'],[sectionId('svpwm',3),'调制约束'],[sectionId('deadtime','duty-adjust'),'补偿动画']]);
         }
         if(/弱磁/.test(q)&&/过调制|电压利用率|svpwm/.test(q)){
           return make('weakening','弱磁通过调整 d 轴电流来降低电机所需电压。调制策略决定逆变器如何利用直流母线提供电压。超过线性调制范围后，电压指令与实际输出不再线性对应，不能把过调制当作弱磁。',[[sectionId('weakening',2),'弱磁电压模型'],[sectionId('svpwm',3),'调制范围']]);
@@ -812,8 +879,8 @@
       const follow=short.length<=36&&fieldFollow.test(short);
       const bench=benchWords.test(short)||follow&&/调试|操作/.test(short);
       const named=compact(q);
-      const targeted=!!drawingFor(named,previousSlug)||!!motionFor(named)||/^请解释(?:这段话|这个公式的物理意义)/.test(q)||[named,cleanQuery(q)].some(key=>
-        fullTitles.has(key)||methods.has(key)||headingIndex.has(key)||equationIndex.has(key));
+      const targeted=!!phraseFor(q)||!!drawingFor(named,previousSlug)||!!motionFor(named)||/^请解释(?:这段话|这个公式的物理意义)/.test(q)||[named,cleanQuery(q)].some(key=>
+        fullTitles.has(key)||methods.has(key)||readings.has(key)||headingIndex.has(key)||equationIndex.has(key));
       const checking=follow||(!targeted&&checkWords.test(short));
       const prev=bySlug(previousSlug);
       const oldCase=previousTurn?.slug===previousSlug&&previousTurn?.troubleshooting?.id;

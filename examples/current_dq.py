@@ -1,6 +1,7 @@
 """离线范例 · 双轴电流 PI、前馈解耦与电压矢量限幅
 PMSM 电角速度固定为 1000 rad/s，幅值不变的 dq 变换，20 kHz 采样。每拍先记录反馈和本拍限幅后的电压，再推进模型。
 --csv 模拟母线从 48 V 降到 30 V 后恢复。--stiff 保持 48 V，--no-aw 保留跌落并取消积分反算。
+--steps 保持 48 V，在 10、30、50、70 ms 将 q 轴给定依次切换至 4、−4、4、0 A。
 采用平均电压模型，假定本拍 dq 电压恒定，忽略开关纹波、量化、采样延迟和机械动态。
 仅处理合成记录，不访问硬件。时间列单位为秒。
 """
@@ -74,8 +75,10 @@ def trace(mode):
     print("time_s,id_ref_A,id_A,iq_ref_A,iq_A,ud_V,uq_V,udc_V,limited")
     for k in range(2048):
         ref = DQ(0, 0 if k < 200 else 10)
-        dc = 30 if mode != 1 and 760 <= k < 1200 else 48
-        v, limited, x = regulate(ref, i, dc, 0 if mode == 2 else 500, x)
+        if mode == "--steps":
+            ref = DQ(0, (0, 4, -4, 4, 0)[min((k + 200) // 400, 4)])
+        dc = 30 if mode in ("--csv", "--no-aw") and 760 <= k < 1200 else 48
+        v, limited, x = regulate(ref, i, dc, 0 if mode == "--no-aw" else 500, x)
         print(f"{k*TS:.8f},0,{i.d:.10f},{ref.q:.0f},{i.q:.10f},"
               f"{v.d:.10f},{v.q:.10f},{dc:.0f},{int(limited)}")
         i = advance(i, v)
@@ -89,10 +92,8 @@ if __name__ == "__main__":
         selftest()
         print("PASS current_dq Python")
     elif not flags or flags == ["--csv"]:
-        trace(0)
-    elif flags == ["--stiff"]:
-        trace(1)
-    elif flags == ["--no-aw"]:
-        trace(2)
+        trace("--csv")
+    elif len(flags) == 1 and flags[0] in ("--stiff", "--no-aw", "--steps"):
+        trace(flags[0])
     else:
-        raise SystemExit("Usage: python current_dq.py [--selftest|--csv|--stiff|--no-aw]")
+        raise SystemExit("Usage: python current_dq.py [--selftest|--csv|--stiff|--no-aw|--steps]")

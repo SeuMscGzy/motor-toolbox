@@ -95,8 +95,14 @@
 }
 .fw-control input{margin:0;width:100%;accent-color:#9be3ab;cursor:ew-resize}
 .fw-control output{color:#aeefcf;text-align:right;font-variant-numeric:tabular-nums}
+.lesson-layout .topic-demo .svm-zero{grid-template-columns:max-content minmax(64px,1fr) 3.1em;gap:8px}
+.topic-demo .svm-split-times{display:flex;flex-wrap:wrap;gap:.15em .45em;justify-content:space-between;
+  font-size:14px;color:#bed6dd;font-variant-numeric:tabular-nums;padding:.35em 0 0}
+.topic-demo .svm-split-times output{font:inherit;color:#e6d4fa;margin-left:.16em}
 .fw-control input:focus-visible{outline:2px solid #fcc58a;outline-offset:4px}
-.lesson-layout .topic-demo .fw-limits{padding-top:.22rem;row-gap:.3rem}
+.lesson-layout .topic-demo .fw-limits{grid-template-columns:max-content minmax(60px,1fr) 5.6em;padding-top:.22rem;row-gap:.3rem}
+.fw-limits [data-fw-speed-read]{color:#ffda9d;white-space:nowrap}
+.fw-limits input[data-fw-speed]{accent-color:#ffce8c}
 .fw-limits #fw-interval{display:flex;justify-content:space-between;align-items:baseline;gap:5px;grid-column:1/-1;font-size:13px;line-height:1.6;color:#c2d8db;flex-wrap:wrap}
 .fw-limits #fw-interval b{color:#a3edc2;font-size:14px;font-weight:620;font-variant-numeric:tabular-nums}
 .fw-limits input[data-fw-id]{
@@ -187,6 +193,20 @@ html:has(:is(.lesson-studio,.lab-studio)[open]){overflow:hidden;scrollbar-gutter
  .lesson-layout .lesson-studio .topic-demo .demo-desk figcaption{font-size:14px}
  .lesson-layout .lesson-studio .topic-demo .demo-evidence{margin-top:8px;padding-top:6px}
 }
+@media (min-width:1101px) and (max-width:1460px){
+ .lesson-layout .lesson-studio .studio-pair .demo-desk{grid-template-columns:minmax(0,1fr) minmax(0,1fr) clamp(306px,23.4vw,342px);column-gap:12px}
+ .lesson-layout .lesson-studio .studio-pair .demo-inspector{padding-left:14px}
+ .lesson-layout .lesson-studio .topic-demo.studio-pair{padding-inline:16px}
+}
+@media (min-height:811px){
+  .lesson-layout .lesson-studio .topic-demo{--studio-height:clamp(320px,calc(100dvh - 357px),760px)}
+  .lesson-layout .lesson-studio .topic-demo[data-lesson=foc]{--studio-height:clamp(310px,calc(100dvh - 397px),740px)}
+}
+@media (min-width:1101px) and (max-width:1460px) and (max-height:780px){
+ .lesson-layout .lesson-studio .topic-demo.studio-pair{padding-block:9px}
+ .lesson-layout .lesson-studio .studio-pair[data-lesson=svpwm] .demo-meter-top,
+ .lesson-layout .lesson-studio .studio-pair[data-lesson=encoder-resolver] .demo-meter-top{padding-block:.08rem}
+}
 @media(max-width:1100px){
  .studio-bar :is(.studio-jump,.lab-step){display:none}
  .lesson-layout .lesson-studio .studio-pair .demo-desk{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
@@ -258,7 +278,8 @@ html:has(:is(.lesson-studio,.lab-studio)[open]){overflow:hidden;scrollbar-gutter
  .lesson-layout .lesson-studio .studio-pair[data-lesson=deadtime] .demo-meter-top{padding-block:.11rem}
  .lesson-layout .lesson-studio .studio-pair .leg-delta:not([hidden]){padding-block:4px}
  .lesson-layout .lesson-studio .studio-pair[data-lesson=deadtime] .demo-meter-top>span{font-size:14px;text-wrap:balance}
- .lesson-layout .lesson-studio .studio-pair[data-lesson=deadtime] .demo-evidence{margin-top:6px;padding-top:1px}
+ .lesson-layout .lesson-studio .studio-pair:is([data-lesson=deadtime],[data-lesson=svpwm]) .demo-evidence{margin-top:5px;padding-top:1px}
+ .lesson-layout .lesson-studio .studio-pair[data-lesson=svpwm] .demo-evidence>summary{padding-block:.18rem}
 }
 
 .lesson-layout dialog.lab-studio :is(#hx-board,#pwm-board,#cs-board){
@@ -426,6 +447,29 @@ html:has(:is(.lesson-studio,.lab-studio)[open]){overflow:hidden;scrollbar-gutter
   display:block;margin:22px 0 27px;background:#fff;border:1px solid #c9dcda;
   padding:16px 18px 0;border-radius:12px;overflow:hidden
 }
+
+/* Keep raw dial differences visible, beside a separately signed displacement. */
+.lesson-layout .topic-demo[data-lesson="encoder-resolver"] :is(.demo-note,[data-enc-increment])[hidden]{display:none}
+.lesson-layout .topic-demo[data-lesson="encoder-resolver"].comparing-readings .demo-difference:not([hidden]){color:#c0d2dc}
+.lesson-layout .topic-demo [data-enc-increment]{
+  margin:10px 0 0;background:#173d48;border-inline-start:3px solid #87ddc5;
+  padding:9px 13px;border-radius:1px 8px 8px 1px;line-height:1.52
+}
+.lesson-layout .topic-demo [data-enc-increment]>div{
+  display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:1px 10px;
+  color:#eaf5f7;font-size:14px
+}
+.lesson-layout .topic-demo [data-enc-increment] output{
+  width:auto;color:#92f3d4;background:transparent;border:none;padding:0;
+  font:650 15px/1.45 var(--mt-mono,monospace);font-variant-numeric:tabular-nums
+}
+.lesson-layout .topic-demo [data-enc-increment][data-ambiguous="true"]{border-color:#ffd29a}
+.lesson-layout .topic-demo [data-enc-increment][data-ambiguous="true"] output{color:#ffd29a}
+.lesson-layout .topic-demo [data-enc-increment] p{
+  margin:4px 0 0;padding:0;font-size:14px;line-height:1.5;color:#d3e8ec;text-wrap:pretty
+}
+
+.lesson-prose figure.loop-comparison[id]{scroll-margin-block-start:94px}
 .lesson-prose figure.loop-comparison[hidden]{display:none}
 .loop-comparison .loop-shift{
   display:flex;align-items:center;gap:16px;min-height:36px;margin:0 4px 12px;
@@ -445,3 +489,17 @@ html:has(:is(.lesson-studio,.lab-studio)[open]){overflow:hidden;scrollbar-gutter
   border-top:1px solid #dce8e6;margin:10px 0 0;padding:12px 4px 14px;
   font-size:15px;color:#385761;line-height:1.75;text-align:left
 }
+
+.lesson-prose #reversal-plot .rv-controls{
+  display:flex;align-items:center;gap:14px;padding:0 3px 13px;margin:0 0 12px;border-bottom:1px solid #e0ebe9;
+  color:#294b57;font:550 15px/1.55 var(--mt-font,system-ui,sans-serif);font-variant-numeric:tabular-nums
+}
+.rv-controls button{border:1px solid #aac9c4;border-radius:7px;background:#eff8f6;color:#005d54;font:inherit;
+  min-width:68px;min-height:35px;padding:4px 12px;cursor:pointer}
+.rv-controls button:hover{background:#deefea}
+.rv-controls input{flex:1;max-width:none;min-width:72px;margin:0;accent-color:#00746a;cursor:pointer}
+.rv-controls :is(input,button):focus-visible{outline:2px solid #00746a;outline-offset:4px}
+.rv-controls output{min-width:72px;text-align:right;color:#005c55;font:inherit;font-weight:700}
+.rv-state{min-width:8.5em;text-align:center;color:#0b6059;border-left:1px solid #dbe7e4;padding-left:14px}
+.rv-state[data-limit]{color:#9d4218}
+#reversal-plot svg{touch-action:pan-y;user-select:none;cursor:crosshair}

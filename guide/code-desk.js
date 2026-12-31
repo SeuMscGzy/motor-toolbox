@@ -51,7 +51,24 @@
     return new Blob([...data,...directory,end.bytes],{type:'application/zip'});
   }
 
-  if (typeof module !== 'undefined' && module.exports) module.exports = {bundle};
+  // Display-only formatting of the vetted command lines embedded at build
+  // time. The desk never sends them to a shell or invokes local programs.
+  function commandFor(line,terminal){
+    if(terminal!=='PowerShell')return line;
+    const compiled=line.match(/^(?:gcc|cc) (.+) -o ([a-z0-9_]+)$/i);
+    if(compiled)return 'gcc '+compiled[1]+' -o '+compiled[2]+'.exe';
+    return line.replace(/^python3 /,'python ')
+      .replace(/^\.\/([a-z0-9_]+)(?= |$)/i,(_,name)=>'.\\'+name+'.exe')
+      // These numeric CSV traces use ASCII headers. Explicit encoding
+      // also keeps the old Windows PowerShell redirection default out.
+      .replace(/ > ([a-z0-9_]+\.csv)$/i,' | Set-Content -Encoding ascii $1');
+  }
+  function commandList(lines,terminal,flag=''){
+    return lines.filter(s=>!flag||!s.includes(' > ')||s.split(/\s+/).includes(flag))
+      .map(s=>commandFor(s,terminal));
+  }
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = {bundle,commandList};
   if (!host.document) return;
   const doc = host.document, library=doc.getElementById('examples');
   if (!library || !library.closest('.module-implement')) return;
@@ -62,18 +79,86 @@
     if(tag==='button')node.type='button';
     return node;
   };
-  function savePair(card) {
+  const launchers=[];
+  let terminal='Bash';
+  function commandControls(card,grid,tools){
+    const presets=JSON.parse(card.querySelector(':scope > summary').dataset.runs||'{}');
+    const panels=Array.from(grid.querySelectorAll('.language-panel'),panel=>{
+      const code=panel.querySelector(':scope > .code pre code');
+      return {code,name:panel.querySelector('.language-head').textContent.trim(),
+        lines:code.textContent.trimEnd().split(/\r?\n/)};
+    });
+    function field(label,name,options){
+      const group=el('label','command-field'),select=el('select','command-'+name);
+      group.append(el('span','',label),select);tools.append(group);
+      for(const [value,title] of options)select.add(new Option(title,value));
+      return select;
+    }
+    const term=field('终端','shell',[['Bash','Bash'],['PowerShell','PowerShell']]);
+    const entries=Object.entries(presets);
+    const run=entries.length?field('工况','run',[...entries,['','全部工况']]):null;
+    if(run&&location.hash==='#'+card.id){
+      const flag=new URLSearchParams(location.search).get('run');
+      if(flag&&Object.hasOwn(presets,flag))run.value=flag;
+    }
+    function render(){
+      term.value=terminal;
+      const flag=run?.value||'';
+      for(const {code,lines} of panels){
+        const view=commandList(lines,terminal,flag);
+        const cells=[];
+        for(const s of view){
+          if(cells.length)cells.push('\n');
+          cells.push(el('span','',s));
+        }
+        code.replaceChildren(...cells);
+        const pre=code.parentElement;
+        pre.scrollTop=0;pre.scrollLeft=0;
+        pre.setAttribute('aria-label',[terminal,presets[flag],'运行命令'].filter(Boolean).join(' · '));
+        const button=pre.parentElement.querySelector('.copy');
+        if(button?.dataset.label)button.textContent=button.dataset.label;
+      }
+    }
+    launchers.push(render);
+    term.addEventListener('change',()=>{
+      terminal=term.value;
+      for(const refresh of launchers)refresh();
+    });
+    function syncRun(){
+      if(!run||location.hash!=='#'+card.id)return;
+      const target=new URL(location.href);
+      if(!target.searchParams.has('run'))return;
+      if(run.value)target.searchParams.set('run',run.value);
+      else target.searchParams.delete('run');
+      try{history.replaceState(history.state,'',target.href);}catch{}
+    }
+    run?.addEventListener('change',()=>{render();syncRun();});
+    if(run)card.addEventListener('locate-run',event=>{
+      const flag=event.detail;
+      if(!Object.hasOwn(presets,flag))return;
+      run.value=flag;render();syncRun();
+      run.focus({preventScroll:true});
+    });
+    render();
+    return ()=>panels.map(({lines,name})=>{
+      const body=['# '+name+' · '+terminal];
+      for(const line of lines){
+        const key=line.split(/\s+/).find(s=>Object.hasOwn(presets,s));
+        if(key)body.push('# '+presets[key]);
+        body.push(commandFor(line,terminal));
+      }
+      return body.join('\n');
+    });
+  }
+
+  function savePair(card,commands) {
     const files=[];
     for(const link of card.querySelectorAll('a[download][data-source-id]')) {
       const source=doc.getElementById(link.dataset.sourceId);
       if(!source || !card.contains(source))throw Error('Missing preview');
       files.push([link.download,(source.content??source).textContent]);
     }
-    const commands=[];
-    for(const panel of card.querySelectorAll('.language-panel')){
-      const run=panel.querySelector(':scope > .code pre code');
-      if(run)commands.push(panel.querySelector('.language-head').textContent.trim()+'\n'+run.textContent.trimEnd());
-    }
+    // Keep all paired runs in commands.txt, even in single-language mode.
     if(commands.length)files.push(['commands.txt',commands.join('\n\n')+'\n']);
     const a=doc.createElement('a');
     a.download=card.id.slice(5)+'.zip';
@@ -234,16 +319,22 @@
     const get=el('button','case-zip','整组下载 .zip');
     const status=el('span','case-status');
     status.setAttribute('role','status');
-    tools.append(modes,status,get);
+    tools.append(modes);
+    const commands=commandControls(card,grid,tools);
+    get.title='整组源码与当前终端的全部命令';
+    tools.append(status,get);
     grid.before(tools);
+    let restore;
     get.addEventListener('click',()=>{
+      clearTimeout(restore);
       try {
-        savePair(card);
-        status.textContent='已生成压缩包';
+        savePair(card,commands());
+        status.textContent='';
+        get.textContent='已生成 .zip';
       } catch {
         status.textContent='未能打包，请分别下载源码';
       }
-      setTimeout(()=>status.textContent='',4000);
+      restore=setTimeout(()=>{status.textContent='';get.textContent='整组下载 .zip';},2800);
     });
     function checkHash(){
       const target=doc.getElementById(location.hash.slice(1));
@@ -341,7 +432,10 @@
     requestAnimationFrame(()=>{
       const hash='#'+card.id;
       if(card.open || location.hash===hash){
-        try{history.replaceState(history.state,'',card.open ? hash : '#examples')}catch{}
+        const target=new URL(location.href);
+        if(location.hash!==hash||!card.open)target.searchParams.delete('run');
+        target.hash=card.open?hash:'#examples';
+        try{history.replaceState(history.state,'',target.href)}catch{}
       }
     });
   });

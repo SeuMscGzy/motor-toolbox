@@ -118,15 +118,16 @@
   }
 
   function traces(g,state){
-    const {points,band}=state.analysis;
-    const map=state.map,invalid=points.some(p=>!p.valid);
+    const {points,band,comparison}=state.analysis;
+    const other=comparison?.shown||[];
+    const map=state.map,invalid=points.some(p=>!p.valid)||other.some(p=>!p.valid);
     g.append(make('rect',{width:W,height:H,fill:paper}));
     line(g,side,16,side,H-18);
-    if(points.length===1){singleTrace(g,state,points[0]);return;}
+    if(points.length===1&&!state.analysis.table){singleTrace(g,state,points[0]);return;}
     const marks=frequencyLabels(points,map);
     const panels=[['gain','幅值增益 / dB',44,181,colors[0]],['phase','相位差 / °',237,368,colors[1]]];
     for(const [key,title,yt,yb,color] of panels){
-      const [low,high]=axisValues(points,key,band.target);
+      const [low,high]=axisValues([...points,...other],key,band.target);
       const y=v=>yb-(v-low)*(yb-yt)/(high-low);
       state[key]=y;
       label(g,21,yt-16,title,16,color,'start',false,true);
@@ -146,21 +147,38 @@
           point(g,map(band.hz),y(band.target),'#fdedc9',5);
         }
       }
-      let last=null;
-      for(const p of points){
-        const cx=map(p.f),cy=Number.isFinite(p[key])?y(p[key]):yb-6;
-        if(p.valid){
-          if(last&&(key!=='phase'||Math.abs(p.phase-last.phase)<180))
-            line(g,map(last.f),y(last[key]),cx,cy,color,2.3);
-          last=p;
-        }else{
-          last=null;
-          if(!Number.isFinite(p[key]))line(g,cx,yt,cx,yb,'#875853',1,'4 6');
-          line(g,cx-5,cy-5,cx+5,cy+5,alert,2);
-          line(g,cx-5,cy+5,cx+5,cy-5,alert,2);
+      // Preserve every measured vertex. Starting a new dashed line for every
+      // pair makes a dense repeat sweep look solid. One path also avoids two
+      // DOM nodes per point when the CSV contains thousands of frequencies.
+      const draw=(series,stroke,compare=false)=>{
+        if(!series.length)return;
+        let trace='',rejected='',missing='',last=-Infinity;
+        const dots=[],connect=(a,b)=>a?.valid&&b?.valid&&(key!=='phase'||Math.abs(a.phase-b.phase)<180);
+        for(let i=0;i<series.length;i++){
+          const p=series[i],cx=Math.max(x0,Math.min(x1,map(p.f))),cy=Number.isFinite(p[key])?y(p[key]):yb-6;
+          if(!p.valid){
+            if(!Number.isFinite(p[key]))missing+='M'+cx+' '+yt+'V'+yb;
+            rejected+='M'+(cx-4)+' '+(cy-4)+'l8 8m-8 0l8 -8';
+            continue;
+          }
+          const before=connect(series[i-1],p),after=connect(p,series[i+1]);
+          trace+=(before?'L':'M')+cx.toFixed(3)+' '+cy.toFixed(3);
+          if(series.length<=48||!before||!after||cx-last>=33&&map(series.at(-1).f)-cx>=20){
+            dots.push([cx,cy]);
+            last=cx;
+          }
         }
-      }
-      for(const p of points)if(p.valid)point(g,map(p.f),y(p[key]),color,points.length>64?2.5:4);
+        if(trace)g.append(make('path',{d:trace,fill:'none',stroke,'stroke-linejoin':'round',
+          'data-sweep-curve':key,'stroke-width':compare?2:2.6,...(compare?{'stroke-dasharray':'6 5'}:{})}));
+        if(missing)g.append(make('path',{d:missing,fill:'none',stroke:'#875853','stroke-dasharray':'4 6'}));
+        if(rejected)g.append(make('path',{d:rejected,fill:'none',stroke:alert,'stroke-width':2}));
+        for(const [cx,cy] of dots){
+          if(compare)g.append(make('rect',{x:cx-3,y:cy-3,width:6,height:6,stroke,fill:paper,'stroke-width':1.7,'data-freq-overlay':key}));
+          else point(g,cx,cy,stroke,series.length>48?2.8:4);
+        }
+      };
+      draw(points,color);
+      draw(other,'#c3bcff',true);
     }
     for(const f of marks)label(g,map(f),390,fmt(f),14,muted,'middle',true);
     label(g,(x0+x1)/2,411,'激励频率 / Hz（对数坐标）',14,muted,'middle');
@@ -228,6 +246,40 @@
     }
   }
 
+  // A table cannot reconstruct the actual waveforms. Show the direction
+  // of the unit phasor relative to the setpoint, with the gain separately.
+  function phasor(g,p){
+    const left=846,right=W-22,cx=992,cy=220,r=78;
+    label(g,left,30,fmt(p.f,6)+' Hz',21,ink,'start',true,true);
+    label(g,right,29,p.valid?'纳入':'待复测',14,p.valid?colors[0]:alert,'end',false,true);
+    label(g,left,62,'幅值增益',14,muted);label(g,left+153,62,'相位差',14,muted);
+    const value=(n,suffix)=>n==null?'—':fmt(n,5)+' '+suffix;
+    label(g,left,89,value(p.gain,'dB'),18,colors[0],'start',true,true);
+    label(g,left+153,89,value(p.phase,'°'),18,colors[1],'start',true,true);
+    g.append(make('circle',{cx,cy,r,fill:'#123943',stroke:'#446b73','stroke-width':1.5}));
+    line(g,cx-r-9,cy,cx+r+9,cy,'#41636d');line(g,cx,cy-r-9,cx,cy+r+9,'#41636d');
+    label(g,cx,cy-r-17,'+90°',14,muted,'middle');
+    label(g,cx,cy+r+28,'−90°',14,muted,'middle');
+    label(g,cx+r+17,cy+5,'0°',14,muted);
+    label(g,cx-r-14,cy+5,'180°',14,muted,'end');
+    const reference=colors[0],feedback=p.valid?colors[1]:alert;
+    line(g,cx,cy,cx+r,cy,reference,2.4);
+    point(g,cx+r,cy,reference,4);
+    if(p.phase!=null){
+      const phi=-p.phase*Math.PI/180;
+      const u=Math.cos(phi),v=Math.sin(phi);
+      const x=cx+r*u,y=cy+r*v;
+      if(Math.abs(phi)>.001)g.append(make('path',{d:'M'+(cx+37)+' '+cy+' A37 37 0 0 '+(phi>0?1:0)+' '+(cx+37*u)+' '+(cy+37*v),
+        fill:'none',stroke:feedback,'stroke-width':2}));
+      line(g,cx,cy,x,y,feedback,2.6);
+      g.append(make('path',{d:'M'+x+' '+y+'l'+(-12*u-5*v)+' '+(-12*v+5*u)+'l'+(10*v)+' '+(-10*u)+'Z',fill:feedback}));
+    }
+    point(g,cx,cy,ink,2);
+    label(g,cx,353,'给定为 0°，箭头仅表示相位',14,muted,'middle');
+    label(g,cx,389,p.valid?(p.coherence==null?'频响表第 '+p.line+' 行':'相干度 '+fmt(p.coherence,4)):p.status,
+      16,p.valid?ink:alert,'middle',false,true);
+  }
+
   function create(container){
     const svg=container.querySelector('svg'),out=container.querySelector('output'),
       slider=container.querySelector('input[type=range]'),caption=container.querySelector('[data-window-span]');
@@ -242,16 +294,23 @@
       if(points.length>1){
         line(cursor,x,43,x,368,'#d5e7e6',1.3,'3 5');
         for(const key of ['gain','phase']){
+          const pair=state.analysis.comparison?.matches.get(p)?.point;
+          if(pair?.valid){
+            const center=Math.max(x0,Math.min(x1,map(pair.f)));
+            cursor.append(make('rect',{x:center-8,y:state[key](pair[key])-8,width:16,height:16,
+              fill:paper,stroke:'#c3bcff','stroke-width':2}));
+          }
           if(p.valid)point(cursor,x,state[key](p[key]),'#e7fffb',6);
         }
       }
-      miniature(cursor,state,p);
+      if(state.analysis.table)phasor(cursor,p);
+      else miniature(cursor,state,p);
       out.textContent=fmt(p.f,6)+' Hz';
       slider.value=String(index);
       const description=p.valid?'增益 '+fmt(p.gain)+' dB，反馈相位 '+fmt(p.phase)+'°':p.status;
       caption.textContent=description;
       slider.setAttribute('aria-valuetext',out.textContent+'，'+description);
-      const summary=points.length>1?'闭环幅频与相频曲线。':'单个频点的给定与反馈波形。';
+      const summary=state.analysis.table?'闭环频响表与相位图。':points.length>1?'闭环幅频与相频曲线。':'单个频点的给定与反馈波形。';
       svg.setAttribute('aria-label',summary+'当前频点 '+out.textContent+'，'+description);
       state.follow?.(index);
     }
@@ -283,7 +342,7 @@
         svg.replaceChildren(base,cursor);base.replaceChildren();traces(base,state);
         slider.max=String(points.length-1);
         slider.disabled=points.length===1;
-        container.querySelector('.dr-hint').textContent=points.length===1?'单个频点 · 对照记录与拟合':'点击曲线或拖动游标查看各频点';
+        container.querySelector('.dr-hint').textContent=points.length===1?(chart.analysis.table?'单个频点 · 增益与相位':'单个频点 · 对照记录与拟合'):'点击曲线或拖动游标查看各频点';
         container.querySelector('.dr-slider').classList.toggle('dr-single',points.length===1);
         jump(initial);
       },

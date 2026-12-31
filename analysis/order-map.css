@@ -5,7 +5,25 @@ body[data-measurement=order] #main [hidden]{display:none!important}
 #main .order-switch{display:flex;gap:2px;padding:4px;background:#e0ece9;border:1px solid #d9e6e3;border-radius:10px}
 #main .order-switch button{min-height:34px;border:0;background:transparent;color:#3d6264;border-radius:7px;font-weight:550}
 #main .order-switch button[aria-pressed=true]{background:#fff;color:#006759;box-shadow:0 2px 6px #14392e11;font-weight:650}
-#main #order-map{scroll-margin-top:100px}
+#main :is(#order-whole,#order-map,#emf-check){scroll-margin-top:100px}
+#main #emf-params:not([hidden]){display:flex;gap:12px 23px;align-items:center;flex-wrap:wrap;padding-bottom:10px}
+#main #emf-params :is(label,span){font-size:14px;line-height:1.56;color:#365c61}
+#main #emf-params label{display:inline-flex;align-items:center;gap:9px;font-weight:560}
+#main #emf-params #emf-confirmed{min-height:0;width:17px;height:17px;margin:0;accent-color:var(--green)}
+#main #emf-params #emf-poles{width:84px;min-height:34px;height:34px}
+#main #measure-form:has(#emf-poles:enabled) .measurement-fields{
+  grid-template-columns:1.15fr 1.15fr 1.2fr 1fr 1fr
+}
+#main #measure-emf-case{
+  min-width:175px;max-width:234px;width:auto;height:36px;min-height:36px;
+  border-color:#b9d6d0;background-color:#f3faf7;padding-block:3px;color:#075c51;font-size:14px
+}
+#main .measurement-results[data-emf] .measurement-metrics{grid-template-columns:repeat(5,minmax(0,1fr))}
+#main .measurement-results[data-emf] .measurement-detail{grid-template-columns:minmax(0,1.95fr) minmax(342px,1fr)}
+#main .measurement-results[data-emf] figcaption{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+#main .measurement-results[data-emf] #measure-legend span{margin-right:auto}
+#main .measurement-results[data-emf] td{padding-block:7px}
+#main .measurement-results[data-emf] td:last-child{white-space:nowrap}
 #main #order-params{display:flex;align-items:center;gap:14px 22px;flex-wrap:wrap;padding-bottom:10px}
 #main #order-params :is(label,span){font-size:14px;line-height:1.55;color:#395e60}
 #main #order-params label,#main .order-side label{display:inline-flex;align-items:center;gap:10px;font-weight:560}

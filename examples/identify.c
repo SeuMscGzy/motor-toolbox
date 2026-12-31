@@ -95,8 +95,49 @@ static int step_demo(int fall, int estimates)
     return 0;
 }
 
+/* Coherent open-circuit example. Wye motor, balanced fundamental, p=4.
+ * Exactly 0.24 s without duplicating the end point. For non-integer
+ * periods use a joint sinusoid fit instead of this single DFT bin. */
+typedef struct { double line_rms, psi, kt; } EmfResult;
+
+static int from_line_peak(double peak_v, double rpm, int pairs, EmfResult *out)
+{
+    if (!out || !isfinite(peak_v) || peak_v<=0 || !isfinite(rpm) || !rpm || pairs<1) return 0;
+    const double we=2*acos(-1.)*pairs*fabs(rpm)/60;
+    const double psi=peak_v/(sqrt(3.)*we), kt=1.5*pairs*psi;
+    if (!(psi>0 && isfinite(psi) && isfinite(kt))) return 0;
+    *out=(EmfResult){peak_v/sqrt(2.),psi,kt};
+    return 1;
+}
+
+static int emf_demo(int rpm, int emit)
+{
+    enum { N=4800, pairs=4 };
+    const double tau=2*acos(-1.), we=tau*pairs*rpm/60, amplitude=sqrt(3.)*we*.030;
+    double re=0, im=0;
+    if (emit) puts("time_s,emf_ab_V,speed_rpm,shaft_rev");
+    for (int k=0; k<N; ++k) {
+        const double t=k/20000., turns=rpm*t/60, a=we*t;
+        const double v=.35+amplitude*(sin(a+.3)+.06*sin(5*a-.7)+.03*sin(7*a+.2));
+        re+=v*cos(a);
+        im+=v*sin(a);
+        if (emit) printf("%.8f,%.9f,%d,%.10f\n",t,v,rpm,turns);
+    }
+    EmfResult f={0};
+    if (!from_line_peak(2*hypot(re,im)/N,rpm,pairs,&f)) return 1;
+    if (!emit) printf("%d,%.8f,%.9f,%.9f\n",rpm,f.line_rms,f.psi,f.kt);
+    return fabs(f.psi-.030)>1e-10 || fabs(f.kt-.180)>1e-10;
+}
+
 int main(int argc, char **argv)
 {
+    if (argc==2 && !strcmp(argv[1],"--emf")) return emf_demo(1500,1);
+    if (argc==2 && !strcmp(argv[1],"--emf750")) return emf_demo(750,1);
+    if (argc==2 && !strcmp(argv[1],"--emf-reverse")) return emf_demo(-750,1);
+    if (argc==2 && !strcmp(argv[1],"--flux")) {
+        puts("rpm,line_fundamental_rms_V,flux_Wb,kt_Nm_per_A_peak");
+        return emf_demo(1500,0) || emf_demo(750,0) || emf_demo(-750,0);
+    }
     if (argc==2 && (!strcmp(argv[1],"--step") || !strcmp(argv[1],"--fall")))
         return step_demo(!strcmp(argv[1],"--fall"),0);
     if (argc==2 && !strcmp(argv[1],"--estimates")) {
@@ -105,6 +146,11 @@ int main(int argc, char **argv)
     }
     if (argc!=1 && !(argc==2 && !strcmp(argv[1],"--selftest"))) return 2;
     if (argc==2 && (step_demo(0,1) || step_demo(1,1))) return 1;
+    if (argc==2) {
+        EmfResult f;
+        if (emf_demo(1500,0) || emf_demo(750,0) || emf_demo(-750,0) ||
+            from_line_peak(1.,0.,4,&f) || from_line_peak(1.,750.,0,&f)) return 1;
+    }
     RlFit q={0}, degenerate={0};
     RlResult out={0};
     double i, di, v, residual=0;

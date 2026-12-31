@@ -147,20 +147,28 @@
       return {...root.MotorRecordTransfer.pack(transfer,source,plot.index,channel),detached:true};
     }
     const file=$('file'),sample=$('sample');
-    const reader=MotorImport.create(file,2,importFile);
+    const reader=MotorImport.create(file,2,importFile,page.fromTable?(view,file)=>{
+      const table=page.fromTable(view);
+      if(!table)return false;
+      table.origin='本机频响表 · '+file.name;
+      reset(table);
+      return true;
+    }:null);
+    const frequencyMode=()=>data?.domain==='frequency';
     sample.querySelector('option[value=""]').disabled=true;
     function applyRange(window=null) {
+      if(frequencyMode()){set('min-hz','');set('max-hz','');return;}
       set('start',data.rows[window?.first??0][0]);
       set('end',data.rows[window?.last??data.rows.length-1][0]);
     }
     function calculate(){
       computed=null;clear();
       try{
-        const start=num('start'),end=num('end');
-        const r=span(data,{start,end});
-        const result=page.run(data,{start,end});
+        const interval=frequencyMode()?null:{start:num('start'),end:num('end')};
+        const r=interval&&span(data,interval);
+        const result=interval?page.run(data,interval):page.runTable(data);
         finish(result);computed=result;
-        info(r.n.toLocaleString('en-US')+' 点　·　'+time(r.start)+' 至 '+time(r.end)+'。'+(result.prefix||''));
+        info(frequencyMode()?result.prefix:r.n.toLocaleString('en-US')+' 点　·　'+time(r.start)+' 至 '+time(r.end)+'。'+(result.prefix||''));
         if(result.selected!=null&&result.selected>=0)selected=result.selected;
         $('config').open=false;
       }catch(e){
@@ -173,8 +181,13 @@
       reader.show(data);text('origin',data.origin);
       sample.value=kind;
       display('example',!!kind);
-      applyRange(range);preview(data);
-      page.defaults(data,kind,detect(data.names));
+      applyRange(range);
+      if(page.setDomain)page.setDomain(data);
+      if(frequencyMode())page.tableDefaults(data);
+      else{
+        preview(data);
+        page.defaults(data,kind,detect(data.names));
+      }
       page.sync(data,null);
       $('config').open=!kind;
       if(kind)calculate();
@@ -209,12 +222,13 @@
     form.addEventListener('submit',e=>{e.preventDefault();calculate();});
     form.addEventListener('input',changed);
     sample.addEventListener('change',selectExample);
-    $('example').onclick=()=>download(io.csv(data),data.source+'-'+sample.value+'.csv');
+    $('example').onclick=()=>download(frequencyMode()?page.tableCsv(data):io.csv(data),data.source+'-'+sample.value+'.csv');
     $('all').onclick=()=>{applyRange();changed(null);};
     RecordSpectrum.startCsv(file,selectExample,importFile);
     link=root.MotorRecordTransfer?.connect({
       section:'drive',resultSnapshot,
       snapshot:()=>{
+        if(frequencyMode())throw Error('频响表没有时间轴，不能按时域录波传递。');
         range=selection(data);
         return root.MotorRecordTransfer.pack(data,data.origin,range.first,selected,range);
       },

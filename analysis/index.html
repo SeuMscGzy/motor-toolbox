@@ -15,7 +15,7 @@
 <h2 id="scope-title" class="csv-sr">时序记录</h2>
 <div class="console-controls csv-source">
 <label class="file-input csv-open">打开本机 CSV<input id="csv" type="file" accept=".csv,.tsv,.txt,text/csv"></label>
-<label class="select-field">合成样例<select id="preset"><option value="current">三相电流 · 谐波与尖峰</option><option value="fault">故障录波 · 首次触发</option><option value="loop">电流环 · 母线跌落</option><option value="harmonics">谐波 · 三相与 dq</option><option value="speed">转速阶跃 · 两组响应</option><option value="wrap">位置角跨零 · 展开前后</option><option value="power">母线回馈 · 0.6 s 减速</option><option value="gentle">母线回馈 · 2.2 s 减速</option><option value="deadtime">等效死区 · 正负电流配对</option><option value="dt-mean">等效死区 · 多频复核</option><option value="dt-drift">等效死区 · 复核点偏移</option><option value="" disabled hidden>选择合成样例</option></select></label>
+<label class="select-field">合成样例<select id="preset"><option value="current">三相电流 · 谐波与尖峰</option><option value="fault">故障录波 · 首次触发</option><option value="loop">电流环 · 母线跌落</option><option value="harmonics">谐波 · 三相与 dq</option><option value="speed">转速阶跃 · 两组响应</option><option value="wrap">位置角跨零 · 展开前后</option><option value="power">母线回馈 · 0.6 s 减速</option><option value="gentle">母线回馈 · 2.2 s 减速</option><option value="deadtime">等效死区 · 正负电流配对</option><option value="dt-mean">等效死区 · 多频复核</option><option value="dt-drift">等效死区 · 复核点偏移</option><option value="dt-command">死区补偿 · 过零与限幅</option><option value="dt-inverted">死区补偿 · 方向写反</option><option value="" disabled hidden>选择合成样例</option></select></label>
 <a id="scope-example" href="./sample.csv" download>下载样例 CSV</a><span id="origin" class="csv-origin">合成样例 · 电流</span><button class="record-switch" type="button" data-record-switch hidden aria-haspopup="dialog"><svg focusable="false" width="16" height="16" viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h15l-4-4M18 14H3l4 4"/></svg>转到其他工具</button></div>
 <p class="info" id="source-note" aria-live="polite"></p>
 <div class="record-body"><div class="record-traces">
@@ -115,19 +115,26 @@
   <p class="pw-method">逐点相乘得到直流功率，正值表示取电。相邻功率点用直线连接，在过零处拆分正、负面积，按实际时间积分。轴功率按转矩与机械角速度相乘计算。电容只按测得的母线电压计算储能变化，不重复计入回馈量。</p>
 </div></details>
 <details id="deadtime-check" class="dt-record">
-<summary>等效死区测算<span>整周期配对与多频复核</span></summary>
+<summary id="duty-check">等效死区测算与补偿<span>周期积分、多频复核、补偿与装载</span></summary>
 <div class="dt-main">
 <div class="dt-range">
-  <label>记录类型<select id="dt-mode"><option value="trace">极点电压与相电流</option><option value="means">各档 PWM 频率的电压均值</option></select></label>
+  <label>记录类型<select id="dt-mode"><option value="trace">极点电压与相电流</option><option value="means">各档 PWM 频率的电压均值</option><option value="duty">补偿请求与实际装载</option></select></label>
   <button id="dt-close-table" type="button" hidden>返回上方波形记录</button>
   <span id="dt-domain">整份记录</span>
   <button id="dt-capture" type="button" disabled>取 A、B 之间</button>
   <button id="dt-whole" type="button" hidden>恢复整段</button>
 </div>
 <p id="dt-table-info" role="status" hidden></p>
+<p class="dt-instruction" id="dt-how-command" hidden>比较同一相在同一更新周期内的三列占空比。相电流以从桥臂流向绕组为正，按本例的逐相补偿方式，电流为正时应增大上管占空比。这里核对软件指令，门极互锁时间需另行测量。</p>
 <p class="dt-instruction" id="dt-how-wave">用桥臂中点对负母线的电压和同相电流配对。正电流从桥臂中点流向绕组。请确认通道已对时、没有削顶，计算期间母线、上管指令和温度基本不变。</p>
 <p class="dt-instruction" id="dt-how-means" hidden>每行填入同一档载波频率下，等幅正、负电流对应的两个极点电压均值。最低和最高频率用于拟合，其他频率只作复核。各档的母线、上管指令、电流幅值与器件温度应相近。无时间列的汇总表可用 pwm_Hz、positive_V、negative_V 作表头，直接用上方的「打开本机 CSV」读入。</p>
 <div class="dt-params">
+<label hidden>判向电流（A）<select id="dt-sense"></select></label>
+<label hidden>补偿前占空比<select id="dt-base"></select></label>
+<label hidden>请求占空比<select id="dt-request"></select></label>
+<label hidden>装载占空比<select id="dt-written"></select></label>
+<label hidden>过零排除带 ±（A）<input type="number" step="any" min="0" value="0.5" placeholder="按噪声填写" id="dt-band"></label>
+<label hidden>分辨限（百分点）<input type="number" step="any" min="0" max="100" value="0.05" placeholder="按精度填写" id="dt-tolerance"></label>
 <label>极点电压（V）<select id="dt-voltage"></select></label>
 <label>相电流（A）<select id="dt-current"></select></label>
 <label hidden>载波频率（Hz）<select id="dt-frequency"></select></label>
@@ -165,6 +172,12 @@
 <tbody id="dt-rows"></tbody></table></div>
 <p>点周期编号可在波形图上放大查看。周期编号和时间从整份记录首点起算。正负配对可消除共同偏置，但仍包含随电流换向的压降。计算结果用于量化电压误差，不能替代上下管实际互锁时间。</p>
 </details>
+<div id="dt-command-view" hidden></div>
+<details class="dt-method" id="dt-duty-help" hidden>
+<summary>如何对齐三列占空比</summary>
+<p>判向电流取自生成本次修正量的那一拍。三列占空比分别取补偿前、加上补偿后尚未限幅、比较寄存器实际装载时的指令。以同一桥臂、同一载波和相同的零序注入方式为准。若装载晚一拍，应先按真实事件对齐。不能把不同相或不同周期的差值解释成死区补偿。</p>
+<p>默认以 0 至 1 表示占空比。百分数列需标明 %。请求值可暂时越过 0 或 1。分辨限按两列之差填写，例如 50% 变成 50.05%，差为 0.05 个百分点。结合计数器量化和导出精度确定分辨限，结合噪声与纹波确定过零排除带。预设值只用于合成数据。</p>
+<p>请求增量和装载增量分别等于对应占空比减去补偿前的值。排除过零带后，增量与电流异号且超过分辨限才计为反向。若增量落在分辨限内，只能说没有分辨出修正。对有意采用相间重分配或零序平移的策略，还要结合线电压指令判断。导出表中 direction_checked 为 0 时，该行不参与方向判断，反向标志的占位值为 0。</p></details>
 <div id="dt-frequency-view" hidden></div>
 <div id="dt-collector" hidden>
 <div class="dt-tools"><strong>多频对照</strong><span id="dt-saved-count"></span><button type="button" id="dt-compare-csv">导出对照 CSV</button><button type="button" id="dt-clear">清空对照</button></div>

@@ -108,3 +108,30 @@
   .module-diagnose .instrument-directory a.analysis-tool-row{padding-block:13px;row-gap:3px}
 }
 @media print{.catalog-intake{display:none}}
+
+/* Search names and the logged quantities in the existing records tab. */
+.module-diagnose .desk-links #task-finder {margin-left:auto;padding:3px 0 6px}
+.module-diagnose .desk-links #task-finder[hidden],
+.module-diagnose .desk-links:not(:has([href="#records"][aria-current])) #task-finder,
+.module-diagnose #task-list[hidden],.module-diagnose .instrument-directory[hidden]{display:none!important}
+.module-diagnose #task-finder input[type=search]{width:clamp(358px,30vw,440px);padding-right:57px;height:41px}
+.module-diagnose #task-finder output{font-variant-numeric:tabular-nums}
+.module-diagnose #task-list{
+  background:#fff;border:1px solid var(--mt-border);border-radius:var(--mt-radius);
+  scroll-margin-top:calc(var(--mt-height) + 72px);box-shadow:var(--mt-shadow);overflow:hidden}
+.module-diagnose #task-list :is(.task-labels,a){
+  display:grid;grid-template-columns:1.08fr 1fr 1.18fr 24px;gap:26px;align-items:center;padding:14px 24px;
+  font:400 15px/1.6 var(--mt-font);color:#34535b;text-decoration:none;border:0;margin:0;background:none;
+  border-radius:0;scroll-margin-block:calc(var(--mt-height) + 84px) 24px}
+.module-diagnose #task-list .task-labels{background:#153b41;color:white;font-weight:620;font-size:16px;padding-block:12px}
+.module-diagnose #task-list :is(ul,li){display:block;padding:0;margin:0;list-style:none}
+.module-diagnose #task-list li+li{border-top:1px solid #dfeae6}
+.module-diagnose #task-list svg{width:37px;height:31px;flex:none}
+.module-diagnose #task-list strong{color:#053c3c;font-size:16px;display:flex;align-items:center;gap:15px;font-weight:650}
+.module-diagnose #task-list i{font:500 19px/1 var(--mt-font);color:var(--mt-accent)}
+.module-diagnose #task-list a:not([aria-disabled]):is(:hover,:focus-visible){background:#edf8f4}
+.module-diagnose #task-list a:focus-visible{outline:3px solid #008875;outline-offset:-4px}
+.module-diagnose #task-list a[aria-disabled]{cursor:default;background:#f8fafa}
+.module-diagnose #task-list .task-reason{color:#944419}
+.module-diagnose #task-list .task-empty{padding:45px 18px;text-align:center;margin:0;font:16px/1.8 var(--mt-font);color:var(--mt-muted)}
+

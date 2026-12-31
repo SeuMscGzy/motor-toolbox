@@ -2,13 +2,14 @@
    show elapsed time since the actual load marker on the chart. */
 (function(root){
   'use strict';
-  function create({$,plot,svg,fmt,axes,pointCursor,chartWindow,describeChart,makeTable}){
+  function create({$,download,calculate,plot,svg,fmt,axes,pointCursor,chartWindow,describeChart,makeTable}){
     const by=k=>document.getElementById('load-'+k),core=root.MotorLoadStep;
     const extra=['signal','event','band','hold'].map(by);
     const speed=n=>Number(n.toFixed(3))+' r/min';
     const ms=n=>Number(n.toFixed(4))+' ms';
     const clock=n=>fmt(n)+' s';
-    let data=null,active=false;
+    let data=null,active=false,items=[];
+    const labels={inside:'全程未越带',back:'已回到允许带内',short:'带内记录过短',outside:'末点仍在带外'};
     const selected=()=>by('signal').value===''?-1:+by('signal').value;
     function update(){
       if(!active||!data)return;
@@ -16,10 +17,11 @@
       const t0=$('start').valueAsNumber,t1=$('end').valueAsNumber;
       const list=core.events(data.rows,selected()).filter(e=>e.t>t0&&e.t<t1);
       const unit=DriveCore.describe(data.names[selected()]||'').unit;
-      menu.replaceChildren(...list.slice(0,256).map(e=>new Option(
+      items=list.slice(0,256);
+      menu.replaceChildren(...items.map(e=>new Option(
         clock(e.t)+'　'+fmt(e.before)+' → '+fmt(e.after)+(unit?' '+unit:''),String(e.index))));
       if(!list.length)menu.add(new Option('未找到切换，请核对负载列与选区',''));
-      else if(list.slice(0,256).some(e=>String(e.index)===old))menu.value=old;
+      else if(items.some(e=>String(e.index)===old))menu.value=old;
       by('tip').textContent=list.length>256?'显示前 256 次切换。可缩小时间范围后再选。':
         '以切换前的稳速段作检查，到下次负载或转速给定变化时截止。';
     }
@@ -38,11 +40,61 @@
       by('event').replaceChildren();
       update();
     }
+    function comparison(rows,edge,unit){
+      const section=$('series'),box=$('events');
+      const active=items.findIndex(e=>e.index===edge);
+      $('series-title').textContent='同一记录中的负载切换';
+      $('series-hint').textContent=(rows[active]?.error?'所选事件未能计算。':'上图显示第 '+(active+1)+' 次切换。')+
+        '点击时刻查看该段波形。偏差为反馈减给定，负号表示低于给定。'+
+        (rows.some(r=>r.error)?'每次独立检查，需复核的行只保留原因。':'');
+      const table=document.createElement('table');
+      const title=['切换时刻 / s','负载'+(unit?' / '+unit:''),'给定 / (r/min)','峰值偏差 / (r/min)',
+        '峰值时刻 / ms','回稳时间 / ms','末段带内 / ms','判读'];
+      const top=table.createTHead().insertRow();
+      for(const v of title){
+        const cell=document.createElement('th');cell.scope='col';cell.textContent=v;top.append(cell);
+      }
+      const body=table.createTBody();
+      for(const [index,r]of rows.entries()){
+        const tr=body.insertRow(),button=document.createElement('button');
+        button.type='button';button.textContent=fmt(r.t0);button.disabled=!!r.error;
+        button.setAttribute('aria-label','查看第 '+(index+1)+' 次负载切换，'+fmt(r.t0)+' 秒');
+        button.onclick=()=>{
+          by('event').value=String(items[index].index);
+          calculate();
+          const anchor=$('results').hidden?$('status'):$('summary');
+          anchor.tabIndex=-1;anchor.focus({preventScroll:true});anchor.scrollIntoView({block:'start'});
+        };
+        if(index===active)tr.setAttribute('aria-current','true');
+        tr.insertCell().append(button);
+        tr.insertCell().textContent=fmt(r.prior)+' → '+fmt(r.level);
+        if(r.error){
+          const why=tr.insertCell();why.colSpan=title.length-2;
+          why.textContent='需复核　'+r.error;why.className='step-alert';
+          continue;
+        }
+        for(const v of [r.goal,r.change,r.peakMs,r.status==='inside'?null:r.recoveryMs,r.dwell])
+          tr.insertCell().textContent=v==null?'—':String(Number(v.toFixed(4)));
+        const cell=tr.insertCell();cell.textContent=labels[r.status];
+        if(r.recovery===null)cell.className='step-alert';
+      }
+      table.setAttribute('aria-labelledby','measure-series-title');
+      section.hidden=false;box.replaceChildren(table);box.scrollTop=0;
+      const current=table.querySelector('[aria-current]');
+      if(current)box.scrollTop=Math.max(0,current.offsetTop-box.clientHeight/2);
+      $('series-export').onclick=()=>download(core.eventTable(rows),'motor-load-events.csv');
+    }
     function render(options){
-      const z=core.inspect(data,{...options,load:selected(),edge:by('event').value===''?-1:+by('event').value,
-        band:by('band').valueAsNumber,hold:by('hold').valueAsNumber});
+      const request={...options,load:selected(),edge:by('event').value===''?-1:+by('event').value,
+        band:by('band').valueAsNumber,hold:by('hold').valueAsNumber};
+      let z;
+      if(items.length>1){
+        const batch=core.compare(data,request,items);
+        comparison(batch.rows,request.edge,batch.rows[0].unit);
+        z=batch.current;
+        if(!z)throw Error(batch.rows[items.findIndex(e=>e.index===request.edge)]?.error||'请选择负载切换时刻。');
+      }else z=core.inspect(data,request);
       const ok=z.recovery!==null,rows=z.series;
-      const labels={inside:'全程未越带',back:'已回到允许带内',short:'带内记录过短',outside:'末点仍在带外'};
       const note=document.createElement('span');
       note.className='measure-reading'+(ok?'':' warn');
       note.textContent='给定 '+speed(z.goal)+'，允许偏差 ±'+speed(z.band)+'。'+

@@ -81,7 +81,7 @@
       $('send').hidden=!record;
       $('view').href='../analysis/'+desks[item.desk][0]+'.html'+item.tail;
       if(record){
-        const reason=state.error(item.desk)||(item.key==='phase'&&record.names.length<3?'三相相量计算需要三路电流。':'');
+        const reason=state.error(item.desk,item.key);
         $('send').disabled=!!reason;
         set('message',reason||'');
         set('send','带入'+desks[item.desk][1]+' ↗');

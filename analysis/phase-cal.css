@@ -39,3 +39,54 @@
   #main [data-zero] .measurement-detail{grid-template-columns:minmax(0,1.38fr) minmax(440px,1fr)}
   #main #cal-output{font-variant-numeric:tabular-nums}
 }
+
+/* Same sample selection for unbalance, harmonic sequence and calibration. */
+#sequence-check,#zero-check,#phase-balance{scroll-margin-top:150px}
+#main #measure-phase-case[hidden]{display:none}
+#main #measure-phase-case{
+  color:#005d54;border:1px solid #9ac9bc;font-size:14px;line-height:1.5;
+  border-radius:7px;padding:6px 10px;max-width:15rem;min-height:39px;
+  background-color:#eef8f5;font-weight:600;cursor:pointer
+}
+#main [data-sequence] .measurement-fields{
+  grid-template-columns:repeat(3,minmax(0,1.14fr)) repeat(2,minmax(0,1fr)) 1fr .78fr 1.04fr
+}
+#main [data-sequence] .measurement-detail{
+  grid-template-columns:minmax(0,1.62fr) minmax(355px,1fr);align-items:stretch;
+}
+#main [data-sequence] #measure-table{
+  position:relative;max-height:390px;overflow:auto;overscroll-behavior:contain;
+  font-variant-numeric:tabular-nums;scrollbar-width:thin
+}
+#main [data-sequence] #measure-table thead{position:sticky;top:0;z-index:1}
+#main [data-sequence] #measure-table :is(td,th){
+  text-align:right;font-size:14px;line-height:1.4;padding:6px 10px;white-space:nowrap;background:transparent
+}
+#main [data-sequence] #measure-table :is(td,th):first-child{text-align:center;width:58px}
+#main [data-sequence] #measure-table th{background:#e4eeea}
+#main [data-sequence] #measure-table tbody tr{cursor:pointer}
+#main [data-sequence] #measure-table tbody tr:is(:hover,:focus-within){background:#f1f5ee}
+#main [data-sequence] #measure-table tbody tr.seq-active{background:#d9f4ec;box-shadow:inset 3px 0 #007163}
+#main [data-sequence] #measure-table tbody tr.seq-pair{box-shadow:inset 3px 0 #7b938c;background:#edf1f2}
+#main [data-sequence] .seq-lead{color:#005e56;font-weight:700}
+#main [data-sequence] #measure-table button{
+  padding:0 5px;min-height:0;border-radius:3px;line-height:1.4;color:inherit;
+  font:inherit;background:transparent;border:0
+}
+#main [data-sequence] #measure-table button[aria-pressed=true]{font-weight:700;color:#005e56}
+#main [data-sequence] #measure-table [data-seq-choice]{
+  min-width:100%;padding:1px 2px;text-align:right;font-variant-numeric:tabular-nums
+}
+#main [data-sequence] #measure-table [data-seq-choice]:hover{text-decoration:underline;text-underline-offset:3px}
+#main [data-sequence] #measure-table [aria-current=true]{color:white;background:#006e61;box-shadow:0 0 0 2px #006e61}
+#main [data-sequence] #measure-table .seq-linked{outline:1px dashed #668797;outline-offset:2px}
+#main [data-sequence] #measure-plot{cursor:crosshair}
+#main [data-sequence] #measure-plot [data-seq-part]{cursor:pointer}
+#main [data-sequence] #measure-plot [data-seq-part]:hover{stroke:#fff;stroke-width:2}
+#main [data-sequence] #measure-legend{display:grid;gap:3px;line-height:1.55;font-size:14px;min-height:65px}
+#main [data-sequence] #measure-legend strong{font-weight:620;color:#b4f5e2;font-size:15px}
+#main [data-sequence] #phase-hint{font-size:14px}
+@media (max-width:1199px){
+ #main [data-sequence] .measurement-fields{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #main [data-sequence] .measurement-detail{grid-template-columns:minmax(0,1fr)}
+}

@@ -35,7 +35,9 @@
       }
     }else{
       cond.push(join([option('dr-mode'),text('#dr-config-note')]));
-      if(desk==='sweep-response'){
+      if(desk==='sweep-response'&&value('dr-mode')==='table'){
+        cond.push(text('#dr-info'));
+      }else if(desk==='sweep-response'){
         cond.push(join([selected('dr-',['ref','fb',...(value('dr-mode')==='tones'?['tone']:[]),'limited']),
           '筛选值 '+value('dr-limit')+'%']));
       }else if(desk==='current-loop'){
@@ -101,6 +103,10 @@
         spec.foot.push(text('#dr-pair-time'),(value('dr-mode')==='tracking'?'给定以虚线表示。':'')+'两次记录各用自己的采样时刻，指标取共同区间。');
       }else if(desk==='sweep-response'){
         spec.readout=join(['频点 '+text('#dr-plot output'),text('[data-window-span]')]);
+        if(visible('#dr-overlay-reading')){
+          spec.origin=spec.origin==='合成样例'?'合成样例与导入表':'导入记录与对照表';
+          spec.foot.push('主记录 A 为实线，对照 B 为虚线。指标和交点取自 A。'+text('#dr-overlay-reading'));
+        }
         spec.foot.push(text('#dr-inspector .dr-footnote'),'相位为反馈减给定，单位为度。闭环曲线无法直接给出开环相位裕度。');
       }else if(desk==='current-loop'&&value('dr-mode')==='angle'){
         spec.readout=text('#dr-inspector .fit-sample');
@@ -118,7 +124,8 @@
       }
     }else if(tool){
       if(!visible('#measure-results'))throw Error(fallback);
-      spec.subtitle=text('#measure-summary');
+      const description=get('measure-summary');
+      spec.subtitle=Array.from(description.childNodes,node=>clean(node.textContent)).filter(Boolean).join('　');
       spec.conditions=[text('#measure-status')];
       const cols=tool==='phase'?['a','b','c']:tool==='step'?['reference','signal']:['signal','shaft','kind'];
       const rl=tool==='step'&&get('measure-results').hasAttribute('data-rl');
@@ -126,13 +133,20 @@
       const load=tool==='step'&&get('measure-results').hasAttribute('data-load');
       if(load){
         spec.name='负载扰动 · 转速偏差与回稳时间';
-        spec.conditions.push(join([option('load-signal'),option('load-event')]));
+        spec.conditions.push(join([option('load-signal'),option('load-event'),
+          visible('#measure-load-case')?option('measure-load-case'):'']));
+        const valid=all('#measure-events tbody tr').filter(row=>!row.querySelector('button:disabled'));
+        if(valid.length>1&&valid.length<=4){
+          spec.foot.push('同一选区 · 切换时刻 / s　负载　峰值偏差 / (r/min)　回稳时间 / ms　状态',
+            ...valid.map(row=>join([0,1,3,5,7].map(i=>clean(row.cells[i].textContent)))));
+        }
         spec.foot.push('负载切换样点为时间零点。转速偏差等于反馈减给定。',text('#measure-table .record-context p'));
       }
       const zero=tool==='phase'&&get('measure-results').hasAttribute('data-zero');
       if(zero)spec.name='电流采样 · '+(get('cal-verified').checked?'零点与噪声':'静态统计');
       const config=zero?join([option('cal-format'),get('cal-verified').checked?'已确认零电流':'未确认零电流']):tool==='phase'?'基波 '+(value('measure-frequency')?value('measure-frequency')+' Hz':'未指定'):
-        load?'允许偏差 ±'+value('load-band')+' r/min · 保持 '+value('load-hold')+' ms':rl?'稳态窗口各 '+value('rl-zone')+'% · 波动限值 '+value('rl-limit')+'%':tool==='step'?'调节带 ±'+value('measure-band')+'%':option('measure-window');
+        tool==='order'&&visible('#emf-params')?'星形开路 · 极对数 '+value('emf-poles'):
+        load?'允许偏差 ±'+value('load-band')+' r/min · 保持 '+value('load-hold')+' ms':rl?'稳态窗口各 '+value('rl-zone')+'% · 波动限值 '+value('rl-limit')+'%':tool==='step'?'调节带 ±'+value('measure-band')+'% · 最短保持 '+value('measure-hold')+' ms':option('measure-window');
       spec.conditions.push(join([selected('measure-',cols),config]));
       spec.metrics=metricList('#measure-metrics');
       spec.figures=[get('measure-plot')];
@@ -144,8 +158,31 @@
           join(all('#rl-cross button').map(btn=>clean(btn.firstChild.textContent)+'　'+clean(btn.lastChild.textContent))),
           text('#measure-table .record-context p'),'已确认静止且电压、电流取自同一支路。读数为该接线、转子位置和电流附近的等效值。');
       }
-      if(tool==='phase')spec.foot.push('各相读数　'+join(all('#measure-table thead th').map(cell=>clean(cell.textContent))),...all('#measure-table tbody tr').slice(0,3).map(row=>join(Array.from(row.cells).map(cell=>clean(cell.textContent)))));
-      if(tool==='phase'&&visible('#phase-hint'))spec.foot.push(text('#phase-hint'));
+      if(tool==='step'&&!load&&!rl){
+        if(visible('#measure-step-case'))spec.conditions.push('合成工况　'+option('measure-step-case'));
+        if(visible('#measure-flag')&&value('measure-flag')!=='-1')
+          spec.conditions.push('限幅标志　'+option('measure-flag')+'　·　橙条为标志置位的区间');
+        spec.foot.push(join(all('#measure-table .record-crossings div').map(row=>join(Array.from(row.children).map(c=>clean(c.textContent))))),
+          ...all('#measure-table .record-context p, #measure-table .crossing-note').map(c=>clean(c.textContent)));
+      }
+      if(tool==='phase'&&visible('#measure-phase-case'))spec.conditions.push('合成工况　'+option('measure-phase-case'));
+      if(tool==='phase'&&get('measure-results').hasAttribute('data-sequence')){
+        spec.name='三相电流 · 谐波相序与旋向';
+        spec.conditions.push(join(['同步轴 '+option('measure-direction'),'拟合至第 '+all('#measure-table tbody tr').length+' 次']));
+        spec.readout=join([text('#measure-legend strong'),text('#measure-legend span')]);
+        spec.foot.push(text('#measure-table caption')+'　'+join(all('#measure-table thead th').map(cell=>clean(cell.textContent))),
+          ...all('#measure-table tbody tr:is(:first-child,.seq-active,.seq-pair)').map(row=>join(Array.from(row.cells).map(cell=>clean(cell.textContent)))),
+          '柱长为单相有效值。定子系以 ABC 为正序，转到同步系后，频率正负表示相对于同步轴的旋向。');
+      }else if(tool==='phase'){
+        spec.foot.push('各相读数　'+join(all('#measure-table thead th').map(cell=>clean(cell.textContent))),...all('#measure-table tbody tr').slice(0,3).map(row=>join(Array.from(row.cells).map(cell=>clean(cell.textContent)))));
+        if(visible('#phase-hint'))spec.foot.push(text('#phase-hint'));
+      }
+      else if(tool==='order'&&visible('#emf-params')){
+        spec.name='开路反电动势 · 永磁磁链辨识';
+        spec.readout=join([text('.measurement-chart figcaption'),text('#measure-legend span')]);
+        spec.foot.push(...all('#measure-table tbody tr').map(row=>join(Array.from(row.cells).map(c=>clean(c.textContent)))),
+          text('#measure-table .record-context p'),'三相基波对称。线电压常数按峰值计算，转矩常数按直轴电流为零时的交轴峰值电流计算。');
+      }
       else if(tool==='order'&&visible('#order-frame')){
         spec.name='转速阶次谱 · 分段阶次图';
         spec.conditions.push(join(['最高请求阶次 '+value('order-max'),value('order-hz')?'参考频率 '+value('order-hz')+' Hz':'']));
@@ -176,6 +213,16 @@
           const selected=$('#word-list button[aria-pressed=true]');
           spec.foot.push('选中变化　'+selected.title);
         }
+      }else if(visible('#dt-values>div')&&visible('#dt-command-view')){
+        spec.name='死区补偿 · 请求与装载核对';
+        spec.conditions.push(join([text('#dt-domain'),'过零带 ±'+value('dt-band')+' A',
+          '分辨限 '+value('dt-tolerance')+' 个百分点']),
+          join(['判向 '+option('dt-sense'),'补偿前 '+option('dt-base'),'请求 '+option('dt-request'),'装载 '+option('dt-written')]));
+        spec.metrics=metricList('#dt-values');
+        spec.foot.push(text('#dt-summary'),text('#dt-warning'),
+          join(all('#dt-command-view thead th').map(c=>clean(c.textContent))),
+          ...all('#dt-command-view tbody tr').map(row=>join(Array.from(row.cells).map(c=>clean(c.textContent)))),
+          text('#dt-command-view .dt-method'),'仅核对软件占空比，不能据此推断门极互锁时间。');
       }else if(visible('#dt-values>div')&&!visible('#dt-table-info')){
         spec.name=value('dt-mode')==='means'?'等效死区 · 多频复核':'等效死区 · 周期积分';
         spec.conditions.push(join([option('dt-mode'),text('#dt-domain'),

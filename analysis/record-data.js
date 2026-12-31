@@ -525,6 +525,9 @@
     for(let j=first;j<=last;++j)lines.push(data.rows[j].join(','));
     return lines.join('\n')+'\n';
   }
-  return {limits,unitLabels,signalLabel,factors,timeField,numeric,signalValue,makeClock,fields,linesOf,inspect,selection,parse,parseAsync,
+  // CSV result metadata may carry only canonical labels from the fixed list,
+  // never arbitrary text entered as a channel name.
+  const knownUnits=Object.freeze([...new Set(Object.values(displayUnits))]);
+  return {limits,unitLabels,signalLabel,knownUnits,factors,timeField,numeric,signalValue,makeClock,fields,linesOf,inspect,selection,parse,parseAsync,
           stats,nearest,envelope,quote,csv,mergeChannels};
 });

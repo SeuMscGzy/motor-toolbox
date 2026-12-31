@@ -132,7 +132,7 @@ window.createLessonMotion = (card,data) => {
       const trace1=path([[left(0),y+43],[left(a),y+43],[left(a),y+21],[left(max),y+21]],blue);
       const trace2=path([[left(0),y+65],[left(total),y+65],[left(total),y+43],[left(max),y+43]],gold);
       line(328,y+11,328,y+67,ink,1,'3 4');
-      label(447,y+26,'识别',blue,'end',14);label(447,y+58,'反馈',gold,'end',14);
+      label(447,y+26,'识别',blue,'end',15);label(447,y+58,'反馈',gold,'end',15);
       const bar=line(0,41,0,130,ink,1.4), lane=line(0,y+10,0,y+67,ink,1.5);
       const logic=dot(0,0,blue,4),response=dot(0,0,gold,4);
       follow(logic,t=>[left(12*t),y+(12*t<a?43:21)]);
@@ -149,7 +149,7 @@ window.createLessonMotion = (card,data) => {
         line(x,y+75,x,yp(vv),faint,1,'2 3');dot(x,yp(vv),c,4);
       }
       run([[67,yp(tw)],[240,yp(cs)],[413,yp(25)]],green);
-      label(432,y+23,'温度分布',ink,'end',14);
+      label(432,y+23,'温度分布',ink,'end',15);
     },
     selection(v){
       const [rpm,tq]=v;
@@ -246,7 +246,7 @@ window.createLessonMotion = (card,data) => {
       flow([240,158],[240,204],violet,3);
       const y=row(63);
       label(38,y+37,'电端 − 机电转换',ink,'start');
-      label(444,y+37,num(pe)+' − ('+num(pm)+') = '+num(v[2])+' W',violet,'end',14);
+      label(444,y+37,num(pe)+' − ('+num(pm)+') = '+num(v[2])+' W',violet,'end',15);
     },
     'modulation-tradeoffs'(v) {
       const value=v[0],x=234-.46*value,u=234+.92*value,shift=-.23*value;
@@ -323,7 +323,7 @@ window.createLessonMotion = (card,data) => {
         const x=63+j*88;
         if(j<4)line(x,y+22,x+88,y+22,faint,1.2,'4 3');
         dot(x,y+22,j===i?green:slate,5,j===i?green:faint);
-        label(x,y+52,s[j],j===i?green:ink,'middle',13.6);
+        label(x,y+52,s[j],j===i?green:ink,'middle',15);
       }
     },
     'hw-bench'(v) {
@@ -337,7 +337,7 @@ window.createLessonMotion = (card,data) => {
       for(const t of [-200,t0,0,t1,200]) {
         const col=t===0?ink:t===t0||t===t1?violet:faint;
         line(x(t),y+40,x(t),y+118,col,t===0?1.6:1,t===0?'':'3 4');
-        label(x(t),y+138,t===0?'触发':(t>0?'+':'')+num(t),col===faint?ink:col,'middle',14);
+        label(x(t),y+138,t===0?'触发':(t>0?'+':'')+num(t),col===faint?ink:col,'middle',15);
       }
       // An illustrative dropout begins before the trigger, deepens at t=0
       // and recovers at +150 ms. Crop it in physical time, not path length.

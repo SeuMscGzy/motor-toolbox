@@ -122,6 +122,8 @@
     const lead=offset+begin*period-pts[0][0],tail=span-offset-(begin+n)*period;
     return {cycles,rejects,plus,minus,pair,warning,mismatch,reads,lead:lead<tol?0:lead,tail:tail<tol?0:tail};
   }
+  let dutyReport=null;
+  const commandSeries=k=>['dt-command','dt-inverted'].includes(k);
   let data=null,kind='',initialized=false,downloadURL=null,report=null,summary=null,settings=null;
   let range=null,page=0,saved=[],handlers={},table=null,restore=null;
   const perPage=48;
@@ -348,7 +350,71 @@
     el('warning').textContent=r.warning;
     el('tools').hidden=false;el('export').textContent='导出各档均值 CSV';
   }
+  function renderCommands(input){
+    const z=multi.commands(data,input);
+    const when=t=>Math.abs(t)<.1?small(1000*t)+' ms':small(t)+' s';
+    el('domain').textContent=(synthetic()?'合成样例':'导入记录')+' · '+el('domain').textContent;
+    dutyReport=z;
+    const notes=[];
+    for(const [key,r]of Object.entries(z.read)){
+      if(!r.unit)notes.push('“'+r.label+'” 未标单位，按'+(key==='current'?' A':'占空比比例')+'读取');
+      if(r.unit==='%')notes.push('“'+r.label+'” 已从 % 换算');
+      if(key==='current'&&r.factor!==1)notes.push('“'+r.label+'” 已换算为 A');
+    }
+    el('units').textContent=notes.length?notes.join('。')+'。':'';
+    for(const [title,value]of [
+      ['参与判向',z.signed+' / '+z.n+' 点'],['请求反向',z.signed?z.wrong+' 点':'—'],
+      ['装载反向',z.signed?z.reversed+' 点':'—'],['请求与装载不符',z.different+' 点'],
+      ['最大绝对差',fmt(Math.abs(z.worst.gap))+' 个百分点']]){
+      const box=node('div');box.append(node('span',title),node('strong',value));el('values').append(box);
+    }
+    const body=el('command-view');
+    body.hidden=el('tools').hidden=false;
+    el('export').textContent='导出逐点核对 CSV';
+    const view=node('div','','dt-scroll'),table=node('table');
+    table.setAttribute('aria-label','按判向电流比较请求与实际装载的补偿');
+    const head=table.createTHead().insertRow(),rows=table.createTBody();
+    for(const name of ['判向电流','点数','请求增量中位数','装载增量中位数','请求反向','装载反向','未分辨出修正','请求与装载不符']){
+      const cell=node('th',name);cell.scope='col';head.append(cell);
+    }
+    for(const group of z.groups){
+      const g=group,s=g.sign>0?'正向':g.sign<0?'负向':'过零带';
+      const row=rows.insertRow(),valid=g.sign&&g.n;
+      for(const v of [s,g.n,fmt(g.requested),fmt(g.written),valid?g.wrong:'—',
+        valid?g.reversed:'—',valid?g.unchanged:'—',g.n?g.different:'—'])
+        row.insertCell().textContent=v;
+    }
+    view.append(table);
+    const method=node('p','表中增量以补偿前为基准，单位为百分点。过零带内只比数值，不判方向。'+
+      '请求与最终装载的差超过分辨限时计入“不符”，需对照限幅、量化和共同偏移记录判断原因。','dt-method');
+    body.append(view,method);
+    el('summary').textContent='排除过零带 '+(z.n-z.signed)+' 点。'+
+      (z.different?'最大差值出现在 '+when(z.worst.t)+'，请求减装载为 '+fmt(z.worst.gap)+' 个百分点。':
+        '所有点的请求与装载之差都在分辨限内。')+
+      (z.unchanged?'带外有 '+z.unchanged+' 点未分辨出装载修正。':'');
+    const warnings=[];
+    if(!z.signed)warnings.push('没有可判向的样本，请检查电流单位与过零排除带。');
+    else if(!z.groups[0].n||!z.groups[2].n)warnings.push('只覆盖一种电流方向，缺少另一方向的核对。');
+    if(z.firstWrong)warnings.push('首次反向修正在 '+when(z.firstWrong.t)+'。先核对相别、电流正方向和 PWM 更新时间，再检查补偿符号。');
+    el('warning').textContent=warnings.join('');
+    const actions=document.createDocumentFragment();
+    function inspect(title,at,cols){
+      const b=node('button',title);
+      b.onclick=()=>{
+        const half=Math.min(96,Math.max(3,Math.ceil(z.n/64)));
+        const a=Math.max(z.first,at-half),end=Math.min(z.last,at+half);
+        handlers.inspect(a,end,at,cols);
+      };
+      b.dataset.inspect='';actions.append(b);
+    }
+    if(z.firstWrong)inspect('定位首次反向',z.firstWrong.k,[input.current,input.base,input.request,input.written]);
+    if(z.different)inspect('定位最大差值',z.worst.k,[input.base,input.request,input.written]);
+    el('tools').prepend(actions);
+  }
   function refresh(){
+    dutyReport=null;
+    el('tools').querySelectorAll('[data-inspect]').forEach(b=>b.remove());
+    el('command-view').replaceChildren();el('command-view').hidden=true;
     report=null;settings=null;summary=null;page=0;
     el('values').replaceChildren();
     for(const id of ['units','warning','summary','notice'])el(id).textContent='';
@@ -356,16 +422,20 @@
     el('rows').replaceChildren();el('frequency-view').replaceChildren();
     if(!table)el('bus').readOnly=el('duty').readOnly=false;
     if(!box().open||!data)return;
-    const means=table||el('mode').value==='means';
+    const command=!table&&el('mode').value==='duty';
+    const means=!!table||el('mode').value==='means';
     el('mode').closest('label').hidden=!!table;
     el('capture').hidden=!!table;
     el('table-info').hidden=el('close-table').hidden=!table;
     el('collector').hidden=!!table||saved.length===0;
     el('save-sheet').hidden=true;
     el('frequency-view').removeAttribute('data-sheet');
-    el('how-wave').hidden=means;el('how-means').hidden=!means;
-    box().querySelector('.dt-settings').hidden=means;
-    for(const id of ['voltage','current','period'])el(id).closest('label').hidden=!!means;
+    el('how-wave').hidden=means||command;el('how-means').hidden=!means;
+    el('how-command').hidden=el('duty-help').hidden=!command;
+    box().querySelector('.dt-settings').hidden=means||command;
+    for(const id of ['voltage','current','period'])el(id).closest('label').hidden=means||command;
+    for(const id of ['bus','duty'])el(id).closest('label').hidden=command;
+    for(const id of ['sense','base','request','written','band','tolerance'])el(id).closest('label').hidden=!command;
     for(const id of ['frequency','positive','negative'])el(id).closest('label').hidden=!!table||!means;
     const input={range};
     for(const key of [...Object.keys(defaults),'frequency','positive','negative']){
@@ -379,6 +449,18 @@
     el('domain').textContent=table?'无时间列的汇总表 · '+table.rows.length+' 行':
       range?'已取区间 '+stamp(range.first)+' 至 '+stamp(range.last)+(compact?' μs':' s')+'（已固定）':'整份记录';
     try{
+      if(command){
+        if(kind&&!commandSeries(kind)){
+          el('summary').textContent='请选择死区补偿样例，或导入判向电流与三步占空比。';return;
+        }
+        if(el('band').value===''||el('tolerance').value===''){
+          el('summary').textContent='请按电流噪声与占空比分辨率填写过零排除带和分辨限。';return;
+        }
+        renderCommands({range,base:+el('base').value,request:+el('request').value,
+          written:+el('written').value,current:+el('sense').value,band:el('band').valueAsNumber,
+          tolerance:el('tolerance').valueAsNumber});
+        return;
+      }
       if(!table&&kind&&!['deadtime','dt-mean','dt-drift'].includes(kind)){
         el('summary').textContent='请选择等效死区样例，或打开含极点电压与相电流的记录。';return;
       }
@@ -420,6 +502,13 @@
     panel.addEventListener('input',refresh);
     panel.addEventListener('toggle',refresh);
     el('cycles').addEventListener('toggle',showRows);
+    el('mode').addEventListener('change',()=>{
+      if(kind&&!table){
+        const choice={trace:'deadtime',means:'dt-mean',duty:'dt-command'}[el('mode').value];
+        const presets=document.getElementById('preset');
+        if(choice&&presets.value!==choice){presets.value=choice;presets.dispatchEvent(new Event('change'));}
+      }else refresh();
+    });
     window.addEventListener('hashchange',()=>{if(location.hash==='#deadtime-check')panel.open=true;});
     el('prev').onclick=()=>{page=Math.max(0,page-1);showRows();};
     el('next').onclick=()=>{if(report&&(page+1)*perPage<report.cycles.length)page++;showRows();};
@@ -436,7 +525,8 @@
       el('mode').focus({preventScroll:true});
     };
     el('export').onclick=()=>{
-      if(summary)sendSummary(summary,summary.rows);else sendCycles();
+      if(dutyReport)csv(synthetic()?'deadtime-duty-example':'deadtime-duty',multi.commandRows(dutyReport));
+      else if(summary)sendSummary(summary,summary.rows);else sendCycles();
     };
     el('keep').onclick=()=>{
       if(!report||!settings)return;
@@ -458,8 +548,10 @@
     el('table-info').textContent='';
     showRange();
     const hit=multi.signals(d.names),means=kind==='dt-mean'||kind==='dt-drift'||!kind&&hit.means;
-    el('mode').value=means?'means':'trace';
-    if(k==='deadtime'||means||!k&&hit.pole)panel.open=true;
+    const set=core.dutySignals(d.names);
+    const command=commandSeries(k)||!k&&(d.operation==='duty'||set.found&&!means);
+    el('mode').value=command?'duty':means?'means':'trace';
+    if(k==='deadtime'||command||means||!k&&hit.pole)panel.open=true;
     else if(k)panel.open=location.hash==='#deadtime-check';
     const download=document.getElementById('scope-example');
     if(downloadURL){URL.revokeObjectURL(downloadURL);downloadURL=null;}
@@ -477,6 +569,13 @@
         download.textContent='下载本例 CSV';
       }
     }
+    for(const key of ['base','sense','request','written']){
+      const select=el(key);
+      select.replaceChildren(new Option('选择通道','-1'),...d.names.map((name,i)=>new Option(name,String(i))));
+      select.value=String(set[key==='sense'?'current':key]);
+    }
+    el('band').value=commandSeries(k)?'0.5':'';
+    el('tolerance').value=commandSeries(k)?'0.05':'';
     for(const key of ['frequency','positive','negative','voltage','current']){
       const select=el(key);
       select.replaceChildren(new Option('选择通道','-1'),...d.names.map((name,i)=>new Option(name,String(i))));

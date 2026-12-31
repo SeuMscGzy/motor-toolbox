@@ -81,5 +81,32 @@
       'event_s','before','after','band_rpm','min_hold_ms','peak_error_rpm','peak_time_ms','recovery_ms','status'],
       ...z.series.map((r,i)=>i===0?[...r,...meta]:[...r,...Array(meta.length).fill('')])];
   }
-  return {inspect,events,table};
+  // The visible event selector defines the batch. For adjacent events the
+  // post and pre intervals can overlap, but never include another edge.
+  // Retain samples only for the requested event.
+  function compare(data,options,list){
+    const rows=[],unit=core.describe(data.names[options.load]||'').unit;
+    let current;
+    for(const event of list.slice(0,256)){
+      const edge=event.index;
+      try{
+        const z=inspect(data,{...options,edge});
+        const {series,...sample}=z;
+        rows.push({...sample,n:series.length});
+        if(edge===options.edge)current=z;
+      }catch(error){
+        rows.push({error:error.message,prior:event.before,level:event.after,t0:event.t,
+          status:'invalid',band:options.band,hold:options.hold,unit});
+      }
+    }
+    return {rows,current};
+  }
+  function eventTable(rows){
+    const header=['event','event_s','load_before','load_after','load_unit','reference_rpm','band_rpm',
+      'min_hold_ms','pre_max_abs_error_rpm','peak_error_rpm','peak_time_ms','recovery_ms','final_dwell_ms',
+      'end_error_rpm','start_s','end_s','samples','status','check'];
+    return [header,...rows.map((r,i)=>[i+1,r.t0,r.prior,r.level,r.unit,r.goal,r.band,r.hold,r.preWorst,
+      r.change,r.peakMs,r.recoveryMs,r.dwell,r.endError,r.start,r.end,r.n,r.status,r.error].map(v=>v??''))];
+  }
+  return {inspect,events,table,compare,eventTable};
 });

@@ -178,13 +178,20 @@
     // Filter the visible inventory. Match model and document numbers as
     // single strings; never interpret a device suffix as a loose keyword.
     const compact=s=>normalize(s).replace(/[\s_-]+/g,'');
+    const runTerms=new Map();
+    const compactRun=s=>normalize(s).replace(/[\s，、,]+/g,'');
     const groups=[...desk.querySelectorAll('.code-case-group,.manual-reference-group')].map(group=>{
       const title=normalize((group.querySelector('h3 span')||group.querySelector('h3')).textContent);
       return {group,entries:[...group.querySelectorAll('details.code-case,tbody tr,.platform-manual-list li')].map(el=>{
         const summary=el.querySelector('summary');
-        const terms=[(summary||el).textContent,(summary||el).dataset.search,aliases[el.id],el.id,title,
+        const presets=JSON.parse(summary?.dataset.runs||'{}');
+        const runNames=new Map(Object.entries(JSON.parse(summary?.dataset.runIndex||'{}')));
+        const flags=new Set([...runNames.keys()].filter(k=>k.startsWith('--')));
+        for(const [flag,title] of Object.entries(presets))runNames.set(compactRun(title),flag);
+        runTerms.set(el,runNames);
+        const terms=[...Object.values(presets).map(compactRun),...runNames.keys(),(summary||el).textContent,(summary||el).dataset.search,aliases[el.id],el.id,title,
           summary?'C99 python 代码 示例 范例 源码 例程 程序':'原厂资料 手册 文档 型号'];
-        return {el,text:compact(terms.join(' ')),manual:!summary};
+        return {el,text:compact(terms.join(' ')),manual:!summary,flags};
       })};
     });
     function keywords(raw){
@@ -226,13 +233,17 @@
     }
     function filter(){
       const term=functionQuery();
-      const terms=keywords(search.value);
+      const flag=normalize(search.value).trim();
+      const byFlag=/^--[a-z][a-z0-9-]*$/.test(flag);
+      const byFile=/^[a-z0-9_-]+\.csv$/.test(flag);
+      const terms=keywords(search.value.replace(/[，、,]/g,' '));
       const hits=[];
       for(const {group,entries} of groups){
         let visible=0;
         for(const entry of entries){
           const {el}=entry;
-          el.hidden=term?!el.querySelector('summary')?.dataset.functions?.toLowerCase().split(' ').includes(term):!includesAll(entry,terms);
+          const flagHit=byFlag&&[...entry.flags].some(name=>name.startsWith(flag));
+          el.hidden=byFile?!runTerms.get(el).has(flag):byFlag?!flagHit:term?!el.querySelector('summary')?.dataset.functions?.toLowerCase().split(' ').includes(term):!includesAll(entry,terms);
           if(!el.hidden){visible++;hits.push(el)}
         }
         group.hidden=!visible;
@@ -267,6 +278,8 @@
       item?.focus({preventScroll:true});
       const term=functionQuery();
       if(term)only.dispatchEvent(new CustomEvent('locate-function',{detail:term}));
+      const run=runTerms.get(only)?.get(compactRun(search.value));
+      if(run)only.dispatchEvent(new CustomEvent('locate-run',{detail:run}));
     });
     filter();
   }

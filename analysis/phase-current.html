@@ -4,7 +4,8 @@
 <link rel="stylesheet" href="./motor-results.css"><link rel="stylesheet" href="./csv-desk.css">
 <link rel="stylesheet" href="./record-import.css"><script defer src="./record-data.js"></script><script defer src="./record-profiles.js"></script><script defer src="./record-import.js"></script><script defer src="./record-spectrum-core.js"></script><script defer src="./motor-results-core.js"></script><link rel="stylesheet" href="./record-transfer.css"><script defer src="./record-transfer.js"></script><link rel="stylesheet" href="./phase-cal.css">
 <script defer src="./drive-core.js"></script><script defer src="./drive-traces.js"></script>
-<script defer src="./phase-cal-core.js"></script><script defer src="./phase-cal.js"></script><script defer src="./motor-results.js"></script><link rel="stylesheet" href="./analysis-print.css"><script defer src="./analysis-print.js"></script><link rel="stylesheet" href="../nav.css"><script defer src="../desktop.js"></script></head>
+<script defer src="./harmonic-fit.js"></script><script defer src="./phase-sequence-core.js"></script>
+<script defer src="./phase-sequence.js"></script><script defer src="./phase-cal-core.js"></script><script defer src="./phase-cal.js"></script><script defer src="./motor-results.js"></script><link rel="stylesheet" href="./analysis-print.css"><script defer src="./analysis-print.js"></script><link rel="stylesheet" href="../nav.css"><script defer src="../desktop.js"></script></head>
 <body class="measurement-page" data-measurement="phase"><a class="skip" href="#main">跳到分析工具</a>
 <header class="header site-shell" data-site="../"><div class="wrap nav">
 <a class="logo" href="../index.html" aria-label="电机百宝箱首页"><img src="../mark.svg" width="36" height="36" alt=""><span>电机百宝箱<small>MOTOR TOOLBOX</small></span></a>
@@ -16,12 +17,16 @@
 <main id="main" class="wrap measurement-content">
 <header class="measurement-head"><h1>三相电流分析</h1><div class="phase-switch" role="group" aria-label="电流分析任务">
 <button type="button" id="phase-balance" aria-pressed="true">运行电流与相序</button>
+<button type="button" id="sequence-check" aria-pressed="false">谐波相序与旋向</button>
 <button type="button" id="zero-check" aria-pressed="false">零点与采样标定</button></div><p>比较三相电流的有效值和基波相位。把指针移到表中某一相，图中会突出相应的电流相量。</p></header>
 <form id="measure-form" class="measurement-form" novalidate>
 <div class="measurement-source csv-source"><label class="csv-open">打开本机 CSV<input id="measure-file" type="file" accept=".csv,text/csv"></label>
-<button type="button" id="measure-sample">载入合成样例</button><button type="button" id="measure-sample-export">下载样例 CSV</button>
+<button type="button" id="measure-sample">载入合成样例</button><select id="measure-phase-case" aria-label="三相合成工况" hidden disabled></select><button type="button" id="measure-sample-export">下载样例 CSV</button>
 <span id="measure-origin" class="csv-origin">内置合成样例</span><button class="record-switch" type="button" data-record-switch hidden aria-haspopup="dialog"><svg focusable="false" width="16" height="16" viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h15l-4-4M18 14H3l4 4"/></svg>转到其他工具</button></div>
-<div class="measurement-fields"><label>A 相列<select id="measure-a" name="a" required></select></label><label>B 相列<select id="measure-b" name="b" required></select></label><label>C 相列<select id="measure-c" name="c" required></select></label><label>起始时间（s）<input id="measure-start" name="start" type="number" step="any" required ></label><label>结束时间（s）<input id="measure-end" name="end" type="number" step="any" required ></label><label>电气基波（Hz）<input id="measure-frequency" name="frequency" type="number" step="any" required min="0"></label><label id="phase-rails" hidden>码值范围<select id="cal-format">
+<div class="measurement-fields"><label>A 相列<select id="measure-a" name="a" required></select></label><label>B 相列<select id="measure-b" name="b" required></select></label><label>C 相列<select id="measure-c" name="c" required></select></label><label>起始时间（s）<input id="measure-start" name="start" type="number" step="any" required ></label><label>结束时间（s）<input id="measure-end" name="end" type="number" step="any" required ></label><label>电气基波（Hz）<input id="measure-frequency" name="frequency" type="number" step="any" required min="0"></label><label hidden>最高阶次<input type="number" id="measure-order" min="2" max="50" step="1" value="13" required disabled></label>
+<label hidden>同步轴方向<select id="measure-direction" disabled>
+<option value="1">正转 · ABC</option><option value="-1">反转 · ACB</option></select></label>
+<label id="phase-rails" hidden>码值范围<select id="cal-format">
 <option value="none">不检查端点</option><option value="u8">8 位无符号</option><option value="u10">10 位无符号</option><option value="u12">12 位无符号</option><option value="u14">14 位无符号</option><option value="u16">16 位无符号</option><option value="u18">18 位无符号</option><option value="u20">20 位无符号</option><option value="u24">24 位无符号</option><option value="s8">8 位有符号</option><option value="s10">10 位有符号</option><option value="s12">12 位有符号</option><option value="s14">14 位有符号</option><option value="s16">16 位有符号</option><option value="s18">18 位有符号</option><option value="s20">20 位有符号</option><option value="s24">24 位有符号</option></select></label></div><div class="cal-zero-row" id="cal-zero-row" hidden>
 <label><input type="checkbox" id="cal-verified">已确认所选时段各相实际电流为零</label>
 <span>未确认时仅显示统计量。换算运行数据前，请核对采样链、增益和数据格式。</span></div>
@@ -47,7 +52,12 @@
 <button type="button" id="cal-view" hidden>在波形台查看电流</button></div>
 <p id="cal-run-note" role="status"></p></div></details></section>
 <details class="measurement-help"><summary>CSV 格式与读数口径</summary>
-<p>请选择同步、同单位且极性一致的三相电流。选择基波频率基本稳定的区间，填写实际电气频率。至少覆盖一个基波周期，相邻时刻的最大间隔不能超过该周期的 1/8。</p><p>支持逗号、分号或制表符分隔，可拖入 CSV、TSV 或 TXT。时间列可用 <code>time_s</code>、<code>Time [ms]</code> 或 <code>时间 (μs)</code> 等名称，导入后统一为秒。没有时间列时须提供固定采样率。最多 32 MiB、25 万点，可从 65 列中选取 16 个信号。</p><p>均值与有效值按采样时间加权。偏差率为各相有效值与三相平均有效值之差的最大绝对值除以该平均值。基波相量用填写的频率拟合，幅度为有效值，角度以 A 相为零。按 A→B→C 相序计算正序与负序，负序比以正序幅值为分母。区间均值同时受直流分量和取窗影响，校零应另查零电流记录。判断三相瞬时和时应使用三路独立测量，由另外两相重建的第三相会把相和人为限制为零。</p><p>零点统计至少需要 16 个样本。均值按样本计，标准差用 n−1 作分母，反映当前采样带宽内的离散程度。首尾变化为末四分之一与首四分之一的均值之差，正号表示后段较高。触及码值端点提示可能削顶，超界时先核对编码与位宽。</p>
+<p>请选择同步、同单位且极性一致的三相电流。选择基波频率基本稳定的区间，填写实际电气频率。至少覆盖一个基波周期，相邻时刻的最大间隔不能超过该周期的 1/8。</p><p>支持逗号、分号或制表符分隔，可拖入 CSV、TSV 或 TXT。时间列可用 <code>time_s</code>、<code>Time [ms]</code> 或 <code>时间 (μs)</code> 等名称，导入后统一为秒。没有时间列时须提供固定采样率。最多 32 MiB、25 万点，可从 65 列中选取 16 个信号。</p><p>对 N 个等间隔样本，若 N 乘采样间隔正好覆盖整数个基波周期，均值、有效值与基波拟合对每个点等权。其余情况按相邻时间间隔作梯形加权，首尾各占相邻间隔的一半。偏差率为各相有效值与三相平均有效值之差的最大绝对值除以该平均值。基波相量用填写的频率拟合，幅度为有效值，角度以 A 相为零。按 A→B→C 相序计算正序与负序，负序比以正序幅值为分母。若正序不高于最大相总有效值的十亿分之一，不显示比值。区间均值同时受直流分量和取窗影响，校零应另查零电流记录。判断三相瞬时和时应使用三路独立测量，由另外两相重建的第三相会把相和人为限制为零。</p><div id="phase-sequence-method" hidden>
+<p>选择电频率稳定、三相同步采集的时段。至少 64 个样本，按平均采样间隔计，分析窗口须覆盖两个基波周期，最大间隔偏差不得超过 1%。系统按实际采样时刻同时拟合直流和各次正余弦，最高阶次还受最长采样间隔限制。若转速变化过快或频率填错，拟合残差往往会增大。</p>
+<p>逐阶把三相相量分解为正序、负序和零序，读数为单相有效值。这里同时拟合多阶分量，运行相量页只拟合直流和基波。选区没有覆盖整周期时，两者对高次谐波的处理不同，基波读数可能略有差别。以 ABC 为正序，定子中正、负序的旋转频率分别为 +hf 和 −hf，h 为阶次，f 为电气基波频率。换到同步轴，再减去该轴的有符号电频率。零序在三相中同相，不产生旋转的 αβ 矢量。</p>
+<p>选中表格中的分量，图上会显示它在 A 相的初相。相位以选区的第一个样本为时间零点，按余弦定义，CSV 也使用这一约定。低于最大相交流有效值十亿分之一的分量在图中记作近零，初相留空。这只用于过滤计算舍入误差。实际分辨能力取决于测量噪声与采样精度。频率映射不推断转子零位，也不给出实际 d 轴或 q 轴各自的幅值。</p></div>
+<p>三相合成工况中的 100 Hz 记录与 sequence_harmonics 范例一致。交换 B、C 只改变通道顺序，B 相增益 0.9 只缩放 B 相。两种工况都保留原来的电角度，按变更后的三相电流重新计算 d、q 轴电流。</p>
+<p>零点统计至少需要 16 个样本。均值按样本计，标准差用 n−1 作分母，反映当前采样带宽内的离散程度。首尾变化为末四分之一与首四分之一的均值之差，正号表示后段较高。触及码值端点提示可能削顶，超界时先核对编码与位宽。</p>
 <p>只在已知无电流的时段把均值当作零点。对每路分别记录大小相同、方向相反的参考电流，灵敏度为正向与负向读数之差除以两倍参考电流幅值。运行电流等于原始读数减零点，再除以带符号的灵敏度。换算只生成新记录，不写入控制器。</p>
 <p><a href="../guide/harmonics.html#walk-sequence">原理学习 · 相序与序分量 →</a></p></details>
 <noscript><p>需要在浏览器中启用 JavaScript 才能计算 CSV。</p></noscript></main></body></html>

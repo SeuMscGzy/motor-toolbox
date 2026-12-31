@@ -145,6 +145,22 @@
       return hits.length===1?hits[0]:-1;
     });
   }
+  // A single, time-aligned chain. Do not combine several phases by guessing.
+  function dutySignals(names){
+    const labels=names.map(describe);
+    const field=(pattern,current=false)=>{
+      const matches=labels.flatMap(({unit,id},i)=>pattern.test(id)&&
+        (current?['','A']:['','pu','%']).includes(unit)?[i]:[]);
+      return matches.length===1?matches[0]:-1;
+    };
+    const base=field(/^(?:dutybase|dutybefore|dutyraw|base(?:duty)?|补偿前占空比|基础占空比)$/);
+    const request=field(/^(?:dutyrequested|dutyrequest|dutycompensated|dutyreq|补偿请求|补偿后占空比|限幅前占空比)$/);
+    const written=field(/^(?:dutywritten|dutyloaded|dutyfinal|dutyafter|最终占空比|装载占空比|实写占空比)$/);
+    const current=field(/^(?:iaused|icomp|iused|iacomp|补偿电流|判向电流|电流判向值)$/,true);
+    const fallback=labels.some(s=>/^(?:iaused|icomp|iused|iacomp|补偿电流|判向电流|电流判向值)$/.test(s.id))
+      ?current:field(/^(?:ia|iu|phasecurrent|相电流|a相电流)$/,true);
+    return {base,request,written,current:fallback,found:Math.min(base,request,written,fallback)>=0};
+  }
   function deadtimeSignals(names){
     const specs=names.map(describe);
     const locate=(rule,unit)=>{
@@ -261,5 +277,5 @@
     }
     return {total,longest,items:out};
   }
-  return {io,tau,number,positive,fail,span,describe,detect,loadSignals,loadEvents,angleSignals,powerSignals,windingSignals,wordType,wordColumn,rawPhases,deadtimeSignals,readColumn,channels,describeTrace,stretches};
+  return {io,tau,dutySignals,number,positive,fail,span,describe,detect,loadSignals,loadEvents,angleSignals,powerSignals,windingSignals,wordType,wordColumn,rawPhases,deadtimeSignals,readColumn,channels,describeTrace,stretches};
 });

@@ -20,7 +20,7 @@
 
 .selection-section>.selection-card-note{margin:12px 0 0;padding:0 clamp(12px,2vw,22px);font-size:.92rem}
 .selection-card-note:target{outline:2px solid #4e7e67;outline-offset:2px}
-.selection-section,.selection-example,.selection-card-note{scroll-margin-block-start:16px}
+.selection-section,.selection-example,.selection-card-note{scroll-margin-block-start:calc(var(--mt-height,68px) + 20px)}
 @media(min-width:1180px){#select-position .selection-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .device-manuals{margin-top:auto}
 @media screen and (min-width:980px){

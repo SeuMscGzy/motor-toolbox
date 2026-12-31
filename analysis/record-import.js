@@ -398,6 +398,7 @@
       const ticket=++revision;
       const active=()=>current()&&revision===ticket;
       const saved=configure&&file===last?.file ? last.opts : null;
+      let readingTable=false;
       try{
         const loaded=await openDocument(file,active);
         if(!loaded||!active())return null;
@@ -406,7 +407,9 @@
         // Some workbenches accept a separate summary table without a time axis.
         // It must not replace the waveform, enter a Fourier transform or receive a fake clock.
         if(!configure&&onTable&&view.clock.index<0&&view.hasHeader){
+          readingTable=true;
           const handled=onTable(view,file);
+          readingTable=false;
           if(handled)return null;
         }
         let chosen;
@@ -427,6 +430,9 @@
         return chosen.record;
       }catch(err){
         if(!active())return null;
+        // A recognised frequency table should never be re-offered as a
+        // time log with an invented clock. The former record stays intact.
+        if(readingTable)throw err;
         last={file,opts:saved};
         state.hidden=edit.hidden=false;
         edit.textContent='调整导入';
@@ -459,5 +465,5 @@
     });
     return {read,show};
   }
-  globalThis.MotorImport={create,selection};
+  globalThis.MotorImport={create,selection,decode};
 })();

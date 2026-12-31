@@ -50,7 +50,7 @@ function load(d,source,channel=0,start=0,tone=null,selection=null,transferred=fa
     start=Number($('start').value);
   }
   selectedHz=null;focusHz=null;toneHz=tone;
-  harmonics?.reset(tone);
+  harmonics?.reset(tone??d.tones?.frequency??null,d.tones?.order??null);
   sampleLink(d,tone!==null);
   reader?.show(d);
   data=d;orderRecord=d.rpm?d:null;
@@ -78,6 +78,7 @@ function update(initial=false){
     result=core.calculate(data.rows,channel,start,n,$('window').value,$('dc').checked);
     const r=result;
     $('status').textContent='已分析 '+data.rows.length+' 点记录中的第 '+start+'–'+(start+n-1)+' 点，选用 '+data.names[channel]+'。';
+    if(initial===true&&data.tones)$('status').textContent+='沿用三相记录的 '+fmt(data.tones.frequency,7)+' Hz 基波与 '+data.tones.order+' 次上限。';
     if(toneHz!==null){
       const pos=toneHz/r.df,nearest=Math.round(pos);
       const base='合成基波 '+toneHz+' Hz ';
@@ -111,7 +112,7 @@ function update(initial=false){
     }));
     if(!r.peaks.length)$('peaks').textContent='没有非零局部峰值。';
     $('result').hidden=false;$('export').disabled=false;draw();
-    harmonics?.window({frame:r,unit,name:data.names[channel],origin:data.rows[start][0],window:$('window').value,dc:$('dc').checked},initial===true&&toneHz!==null);
+    harmonics?.window({frame:r,unit,name:data.names[channel],origin:data.rows[start][0],window:$('window').value,dc:$('dc').checked},initial===true&&(toneHz!==null||!!data.tones));
   }catch(err){
     harmonics?.window(null);result=null;$('result').hidden=true;$('export').disabled=true;$('badges').replaceChildren();
     $('status').classList.add('error');$('status').textContent=err.message;
@@ -368,8 +369,11 @@ if ($('to-scope')) bridge=core.connectTransfer({
  button:$('to-scope'),target:'./index.html',section:'workbench',
  snapshot:()=>{
    const first=Number($('start').value);
-   return globalThis.MotorRecordTransfer.pack(data,$('source').textContent,first,Number($('channel').value),
+   const packet=globalThis.MotorRecordTransfer.pack(data,$('source').textContent,first,Number($('channel').value),
      {first,last:first+Number($('size').value)-1});
+   const fit=harmonics?.confirmed();
+   if(fit)packet.tones={...data.tones,...fit};
+   return packet;
  },
  receive:(d,source,sample,selected,selection)=>{
    resetSource();load(d,source,selected,sample,null,selection,true);

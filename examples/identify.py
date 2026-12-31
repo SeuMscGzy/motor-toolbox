@@ -1,7 +1,7 @@
 """Synthetic voltage/current fit: v = R*i + L*di/dt.
 --step / --fall emit synthetic branch data. This does not perform energized testing.
 """
-from math import sin, cos, pi, isfinite, exp, log
+from math import sin, cos, pi, isfinite, exp, log, hypot, sqrt
 
 def fit(rows):
     ii = jj = ij = iv = jv = 0.0
@@ -68,9 +68,61 @@ def step_check(fall):
     return values, (r, l, tau)
 
 
+def from_line_peak(peak_v, rpm, pairs):
+    """Wye connection. Peak line voltage and peak dq current convention."""
+    if not (isfinite(peak_v) and peak_v > 0 and isfinite(rpm) and rpm
+            and type(pairs) is int and pairs > 0):
+        raise ValueError("need positive line peak, nonzero speed and positive pole pairs")
+    we = 2*pi*pairs*abs(rpm)/60
+    psi = peak_v/(sqrt(3)*we)
+    kt = 1.5*pairs*psi
+    if not (0 < psi and isfinite(psi) and isfinite(kt)):
+        raise ValueError("out of range")
+    return peak_v/sqrt(2), psi, kt
+
+
+def emf_trace(rpm):
+    we = 2*pi*4*rpm/60
+    amplitude = sqrt(3)*we*.030
+    for k in range(4800):
+        t = k/20000
+        a = we*t
+        v = .35 + amplitude*(sin(a+.3)+.06*sin(5*a-.7)+.03*sin(7*a+.2))
+        yield t, v, rpm, rpm*t/60
+
+
+def emf_check(rpm, emit=False):
+    # 0.24 s covers an integer number of periods for all three presets.
+    # No duplicate endpoint. Use joint regression on arbitrary time cuts.
+    re = im = 0.
+    if emit:
+        print("time_s,emf_ab_V,speed_rpm,shaft_rev")
+    for t, v, rpm, turns in emf_trace(rpm):
+        a = 2*pi*4*turns
+        re += v*cos(a)
+        im += v*sin(a)
+        if emit:
+            print(f"{t:.8f},{v:.9f},{rpm},{turns:.10f}")
+    rms, psi, kt = from_line_peak(2*hypot(re, im)/4800, rpm, 4)
+    if not emit:
+        print(f"{rpm},{rms:.8f},{psi:.9f},{kt:.9f}")
+    assert abs(psi-.030) < 1e-10 and abs(kt-.180) < 1e-10
+
+
 if __name__ == "__main__":
     import sys
     mode = sys.argv[1:]
+    speeds = {"--emf": 1500, "--emf750": 750, "--emf-reverse": -750}
+    if len(mode) == 1 and mode[0] in speeds:
+        emf_check(speeds[mode[0]], True)
+        sys.exit(0)
+    if mode in (["--flux"], ["--selftest"]):
+        if mode == ["--flux"]:
+            print("rpm,line_fundamental_rms_V,flux_Wb,kt_Nm_per_A_peak")
+        for speed in speeds.values():
+            emf_check(speed)
+        if mode == ["--flux"]:
+            sys.exit(0)
     if mode in (["--step"], ["--fall"]):
         rows, _ = step_check(mode == ["--fall"])
         print("time_s,terminal_V,winding_A")

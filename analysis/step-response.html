@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="./record-import.css"><script defer src="./record-data.js"></script><script defer src="./record-profiles.js"></script><script defer src="./record-import.js"></script><script defer src="./record-spectrum-core.js"></script><script defer src="./motor-results-core.js"></script><link rel="stylesheet" href="./record-transfer.css"><script defer src="./record-transfer.js"></script><link rel="stylesheet" href="./rl-step.css">
 <script defer src="./drive-core.js"></script><script defer src="./drive-traces.js"></script>
 <script defer src="./load-step-core.js"></script><script defer src="./load-step.js"></script>
-<script defer src="./rl-step-core.js"></script><script defer src="./rl-step.js"></script><script defer src="./motor-results.js"></script><link rel="stylesheet" href="./analysis-print.css"><script defer src="./analysis-print.js"></script><link rel="stylesheet" href="../nav.css"><script defer src="../desktop.js"></script></head>
+<script defer src="./step-series.js"></script><script defer src="./rl-step-core.js"></script><script defer src="./rl-step.js"></script><script defer src="./motor-results.js"></script><link rel="stylesheet" href="./analysis-print.css"><script defer src="./analysis-print.js"></script><link rel="stylesheet" href="../nav.css"><script defer src="../desktop.js"></script></head>
 <body class="measurement-page" data-measurement="step"><a class="skip" href="#main">跳到分析工具</a>
 <header class="header site-shell" data-site="../"><div class="wrap nav">
 <a class="logo" href="../index.html" aria-label="电机百宝箱首页"><img src="../mark.svg" width="36" height="36" alt=""><span>电机百宝箱<small>MOTOR TOOLBOX</small></span></a>
@@ -18,16 +18,24 @@
 <header class="measurement-head"><h1>阶跃响应</h1><div class="response-switch" role="group" aria-label="记录类型">
 <button id="closed-step" type="button" aria-pressed="true">闭环响应</button>
 <button id="load-step" type="button" aria-pressed="false">负载扰动</button>
-<button id="rl-step" type="button" aria-pressed="false">绕组 R、L 辨识</button></div><p>选择一次给定变化，查看反馈的上升时间、超调量和调节时间。给定与反馈须使用同一单位。</p></header>
+<button id="rl-step" type="button" aria-pressed="false">绕组 R、L 辨识</button></div><p>选择给定与反馈，测量上升时间、超调量与调节时间。多次阶跃可在同一张表里比较。</p></header>
 <form id="measure-form" class="measurement-form" novalidate>
 <div class="measurement-source csv-source"><label class="csv-open">打开本机 CSV<input id="measure-file" type="file" accept=".csv,text/csv"></label>
-<button type="button" id="measure-sample">载入合成样例</button><button type="button" id="measure-sample-export">下载样例 CSV</button>
+<button type="button" id="measure-sample">载入合成样例</button><select id="measure-step-case" aria-label="阶跃合成工况" hidden disabled>
+<option value="speed">转速 · 500 → 800 r/min</option>
+<option value="unit">一阶系统 · 单位阶跃</option>
+<option value="steps">电流 · q 轴往返阶跃</option></select>
+<select id="measure-load-case" aria-label="速度环设计固有频率" hidden disabled>
+<option value="--fn8">固有频率 · 8 Hz</option><option value="--csv" selected>固有频率 · 12 Hz</option>
+<option value="--fn18">固有频率 · 18 Hz</option></select><button type="button" id="measure-sample-export">下载样例 CSV</button>
 <span id="measure-origin" class="csv-origin">内置合成样例</span><button class="record-switch" type="button" data-record-switch hidden aria-haspopup="dialog"><svg focusable="false" width="16" height="16" viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h15l-4-4M18 14H3l4 4"/></svg>转到其他工具</button></div>
-<div class="measurement-fields"><label>给定列<select id="measure-reference" name="reference" required></select></label><label>反馈列<select id="measure-signal" name="signal" required></select></label><label>给定跳变时刻（s）<input id="measure-start" name="start" type="number" step="any" required ></label><label>结束时间（s）<input id="measure-end" name="end" type="number" step="any" required ></label><label>稳定带（±%）<input id="measure-band" name="band" type="number" step="any" required value="2" min="0.001" max="25"></label><label hidden>负载指令或标志<select disabled id="load-signal"></select></label>
+<div class="measurement-fields"><label>给定列<select id="measure-reference" name="reference" required></select></label><label>反馈列<select id="measure-signal" name="signal" required></select></label><label>给定跳变时刻（s）<input id="measure-start" name="start" type="number" step="any" required ></label><label>结束时间（s）<input id="measure-end" name="end" type="number" step="any" required ></label><label>稳定带（±%）<input id="measure-band" name="band" type="number" step="any" required value="2" min="0.001" max="25"></label><label title="0 表示不另设时长，仍须至少连续两个样本在带内">最短保持（ms）<input id="measure-hold" type="number" min="0" step="any" value="0" required></label>
+<label hidden>负载指令或标志<select disabled id="load-signal"></select></label>
 <label hidden>允许偏差（±r/min）<input type="number" disabled id="load-band" min="0.000001" step="any" value="6" required></label>
 <label hidden>最短保持（ms）<input type="number" disabled id="load-hold" min="0.000001" step="any" value="10" required></label>
 <label hidden>首尾各占（%）<input type="number" disabled id="rl-zone" min="2" max="25" step="any" value="10" required></label>
-<label hidden>波动限值（%）<input type="number" disabled id="rl-limit" min="0.01" max="10" step="any" value="2" required></label></div><div id="measure-steps" hidden><span id="measure-detected"></span><label>选择阶跃<select id="measure-jump"></select></label></div><div id="load-row" hidden><label>负载切换<select disabled id="load-event"></select></label><span id="load-tip"></span></div>
+<label hidden>波动限值（%）<input type="number" disabled id="rl-limit" min="0.01" max="10" step="any" value="2" required></label></div><div id="measure-steps" hidden><span id="measure-detected"></span><label>选择阶跃<select id="measure-jump"></select></label></div><div id="measure-response" hidden><label hidden>限幅标志<select id="measure-flag" disabled></select></label><span>标志为 1 的时段在图上方用橙条标出</span></div>
+<div id="load-row" hidden><label>负载切换<select disabled id="load-event"></select></label><span id="load-tip"></span></div>
 <div class="rl-check" hidden><label><input type="checkbox" id="rl-known">已确认转子静止，电压、电流取自同一支路，电流流入电压正端</label>
 <button type="button" id="rl-direction" hidden>换成下降样例</button></div>
 <div class="measurement-actions"><button class="measure-primary" type="submit">计算结果</button><button type="button" id="measure-export" disabled>导出结果 CSV</button><p id="measure-status" class="measurement-status" role="status"></p></div>
@@ -35,12 +43,20 @@
 <section id="measure-results" class="measurement-results" hidden aria-labelledby="measure-summary">
 <h2 id="measure-summary">结果</h2><dl id="measure-metrics" class="measurement-metrics"></dl>
 <div class="measurement-detail"><figure class="measurement-chart"><figcaption>给定、反馈与目标允许带</figcaption><svg id="measure-plot" viewBox="0 0 820 300" role="img" aria-label="给定、反馈与目标允许带"></svg><p id="measure-legend"></p></figure>
-<div id="measure-table"></div></div></section>
+<div id="measure-table"></div></div></section><section id="measure-series" hidden aria-labelledby="measure-series-title">
+<header><h3 id="measure-series-title">同一记录中的各次阶跃</h3><button type="button" id="measure-series-export">导出各段 CSV</button></header>
+<p id="measure-series-hint"></p><div id="measure-events" role="region" aria-label="各段响应读数" tabindex="0"></div></section>
 <details class="measurement-help"><summary>CSV 格式与读数口径</summary>
-<p>请选择给定和反馈，例如 reference[rpm]、feedback[rpm]。用给定开始变化的样本作阶跃起点，在下一次给定变化之前结束分析。</p><p>支持逗号、分号或制表符分隔，可拖入 CSV、TSV 或 TXT。时间列可用 <code>time_s</code>、<code>Time [ms]</code> 或 <code>时间 (μs)</code> 等名称，导入后统一为秒。没有时间列时须提供固定采样率。最多 32 MiB、25 万点，可从 65 列中选取 16 个信号。</p><p>以新给定与阶跃前一拍反馈的距离作为幅值基准，下降阶跃按下降方向读。10% 与 90% 的穿越时刻在相邻样点间线性估计，超调按记录到的峰值计算。带内时间从最后一次入带的样点算起，至记录末点的样本都要在带内，且至少有两个。绝对误差按实际时间间隔作梯形积分。</p><div id="load-info" hidden>
+<p>给定和反馈须使用相同单位，例如 reference[rpm]、feedback[rpm]。以给定改变的第一拍为时间零点，保留跳变前的稳定平台。每段至少有三个跳变后样本。重复阶跃最多列出 256 段，以录波选区为准，手动修改起止时间仅影响上方单段读数。</p><p>支持逗号、分号或制表符分隔，可拖入 CSV、TSV 或 TXT。时间列可用 <code>time_s</code>、<code>Time [ms]</code> 或 <code>时间 (μs)</code> 等名称，导入后统一为秒。没有时间列时须提供固定采样率。最多 32 MiB、25 万点，可从 65 列中选取 16 个信号。</p><p>以跳变前一拍的反馈为起点，以新给定为终点。沿变化方向找首次穿越 10% 与 90% 的时刻，按相邻两点线性插值。首点已越过阈值时不计算完整的上升时间。超调用记录内的峰值，误差为给定减反馈，绝对误差按实际采样间隔作梯形积分。</p><div id="step-info">
+<p>最短保持时间只用于确认调节时间。填 0 仍须至少两个连续样本入带，直到选区末点都不再越带。调节时间取最后一次入带的起点。若最大采样间隔超过本段中位值的 4 倍，先复核时间轴与丢帧，再分析连续响应。</p>
+<p>文件中若能识别出单独的限幅标志，可选用该列。仅接受 0 和 1，计数表示带标志的样本数，含义以控制器定义为准。回看给定、限幅标志和电压后再判断限幅原因。给定平台内若有负载突变，先把分析终点移到突变前。</p>
+<p>结果 CSV 中时刻和时长都以列名中的单位为准。跳变时刻和结束时间使用录波时间轴，其余时刻相对跳变点。settled 表示保持到记录末端，short 表示带内观察不足，outside 表示末点仍在带外，invalid 表示该段需复核。</p>
+</div>
+<div id="load-info" hidden>
 <p>请选择机械转速给定、反馈和独立负载指令或同步标志。转速可用 r/min、r/s、rad/s、deg/s，未写单位时按 r/min 计算。若控制器有斜坡，请选斜坡后的给定。负载列可用 <code>load_Nm</code>、<code>load_cmd</code> 或离散的 <code>load_flag</code>。不要用电磁转矩、速度谷值或电流上升时刻代替负载事件。</p>
 <p>切换前后各需至少 3 个同值样点。带噪的实测转矩应配同步事件标志。切换前的保持窗口内至少要有 3 点，且速度已经在允许带内。若负载和转速指令同时改变，或事件附近出现超过中位间隔 4 倍的采样空隙，本次不计算。分析止于下一次负载或给定变化的前一拍，或所选区间末点。</p>
 <p>偏差等于转速反馈减给定，保留绝对值最大点的符号。回稳时间从负载切换样点算起，直到最后一次进入允许带并持续到分析结束，带内至少有 3 点，且时长达到设定值。保持时间用于确认，未加到回稳读数中。若记录到的是加载指令，读数也包含负载装置本身的延迟。CSV 中 inside 表示全程未越带，back 表示回稳，short 表示带内记录不足，outside 表示末点在带外。</p>
+<p>合成样例的速度给定为 600 r/min。负载在 0.32 s 从零增加到 0.45 N·m，0.56 s 卸载。三组速度环的设计阻尼比均为 0.9。切换固有频率，比较同一次加载的速度跌落和回稳时间，或在下表选择卸载，查看偏差方向如何变化。固有频率是设计参数，并非实测带宽。</p>
 <p><a href="../guide/pi.html#load-disturbance" target="_blank" rel="noopener">原理学习 · 负载变化与转速恢复 →</a></p></div>
 <div id="rl-info" hidden>
 <p>选取同一静止支路的平均端电压 <code>terminal_V</code> 和电流 <code>winding_A</code>，单位可用 V、mV 或 A、mA。未注明时按 V 和 A 读。不能用直流母线电压、占空比、调节器给定或电流闭环响应来辨识。</p>

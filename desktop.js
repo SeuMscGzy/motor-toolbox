@@ -70,6 +70,7 @@
   // literal alternatives. Use only the compact index, never page contents.
   function fieldScore(raw, clues, aliases) {
     const q=raw.normalize('NFKC').toLowerCase().replace(/[\s，,。．？！?!、]/g,'').replaceAll('启动','起动')
+      .replace(/正反向电流(?=响应|阶跃|升降)/g,'正负电流')
       .replace(/是什么(?:原因|引起|导致|情况|问题|故障)|怎么回事|为什么|请问|请帮我|如何排查|怎样排查|怎么排查|怎么处理|怎么办|总是|老是|怎么会|怎么就|偶尔/g,'');
     if(q.length<2 || /手册|源码|代码|工作台|公式|推导|复测|动画|原理|定义|教程|测算|是什么|什么是|csv|导入|绘制|工具|设计|仿真|示例/.test(q))return 0;
     const hits=(clues||[]).map(group=>group.reduce((len,t)=>q.includes(t)?Math.max(len,t.length):len,0));
@@ -89,7 +90,7 @@
   const launch = bar.querySelector('.site-find');
   const root = new URL(bar.dataset.site, location.href);
   const url = path => new URL(path, root).href;
-  let deskConfig,deskIndex,intakePath;
+  let deskConfig,deskIndex,intakePath,phraseFor,itemsByPath;
   let dialog, field, list, status, loading, index, choice = 0;
   let deferredChoice=0, deferredEnter=false;
   function cancelPending(){deferredChoice=0;deferredEnter=false;}
@@ -115,6 +116,7 @@
         const topics=new Map(window.motorFinder.filter(row=>row[0]==='topic'&&!row[6]).map(row=>[row[3],row[1]]));
         const records=window.motorFinder.find(row=>row[8]?.rules);
         deskConfig=records?.[8];intakePath=records?.[2];
+        phraseFor=engineeringLookup(records?.[9]);
         deskIndex=new Map(window.motorFinder.filter(([type,,,,,,,clues])=>type==='tool'&&clues)
           .sort((a,b)=>a[7][0]-b[7][0]).map(row=>[row[7][0],{path:row[2],words:row[7].slice(1)}]));
         index = window.motorFinder.map(([type,title,path,slug,aliases,formula,section,clues]) => {
@@ -131,6 +133,7 @@
           const vocabulary=type==='faq'?aliases.split(' ').map(normalize):null;
           return {type,display,path,slug,key,formula,section,clues,vocabulary,title:normalize(display),aliases:normalize([aliases,label[type],hint].join(' '))};
         });
+        itemsByPath=new Map(index.map(item=>[item.path,item]));
         resolve();
       };
       script.onerror = () => { script.remove();loading=null;reject(new Error('index')); };
@@ -168,7 +171,36 @@
     const result=chooseDesk(query,deskConfig,deskIndex);
     return result?.intake?intakePath:result?.path;
   }
+  // Exact engineering phrases only: keep polarity, numbers, negations and model suffixes.
+  function engineeringLookup(config){
+    if(!config?.rows)return ()=>null;
+    const {rows,prefix,suffix,filler}=config,terms=new Map();
+    for(const row of rows)for(const key of row[0])terms.set(key,row);
+    return input=>{
+      let text=input.normalize('NFKC').toLowerCase().replaceAll('启动','起动')
+        .replace(/[\s「」《》“”"'、，,。!！?？:：·]/g,'');
+      for(let turn=0;turn<6&&text;turn++){
+        const hit=terms.get(text);
+        if(hit)return hit;
+        const head=prefix.find(v=>text.startsWith(v)),tail=suffix.find(v=>text.endsWith(v));
+        if(!head&&!tail)break;
+        text=text.slice(head?.length||0,text.length-(tail?.length||0));
+      }
+      if(!text)return null;
+      for(const word of filler)text=text.replaceAll(word,'');
+      return terms.get(text)||null;
+    };
+  }
   function find(raw) {
+    const match=phraseFor?.(raw);
+    if(match){
+      const hits=match[1].map(path=>itemsByPath.get(path)).filter(Boolean);
+      if(hits.length)return hits.map(item=>{
+        const run=item.type==='code'&&match[2];
+        return [item.badge||label[item.type],item.display+(run?' · '+run:''),
+          run?item.path.replace('#','?run='+encodeURIComponent(run)+'#'):item.path];
+      });
+    }
     const practice=/(?:怎么|如何|怎样)?(?:实操|调试步骤|调试技巧|上机调试|现场调试)|怎么调试|如何调试|怎样调试/;
     const intent = /动画|演示|动图/.test(raw) ? '动画' : practice.test(raw) ? '调试' : /复测|测量与复测|验证/.test(raw) ? '复测' : /公式|推导/.test(raw) ? '公式' : '';
     const tokens = raw.toLowerCase().replace(practice,' ').replace(/测量与复测|复测|验证|动画|演示|动图|公式|推导|看一下|在哪[儿里]?|怎么走|有没有|想看|请问|打开|怎么|为什么|[?？。！]|一下/g,' ')
@@ -178,14 +210,15 @@
     const wantsCode=/代码|源码|例程|范例|示例程序|程序|编程|(?:^|[^a-z0-9])(?:python3?|c99|c|py|code)(?![a-z0-9])/i.test(raw);
     const literal=normalize(raw).replace(/[?？。！]/g,'');
     const brief=literal.replace(/^(?:请问|我想看|打开|查找|请解释一下|请解释)/,'');
-    const analysisDesk=(!intent||intent==='复测')&&analysisRoute(brief);
+    // Keep intent words such as “我想看” and “打开” until the task rules have run.
+    const analysisDesk=(!intent||intent==='复测')&&(analysisRoute(raw)||brief!==literal&&analysisRoute(brief));
     const hardware=raw.normalize('NFKC').toLowerCase()
       .replace(/\b(stm|amc|ina|drv|tms|tle|tmcs|tmp|iso|mcp|ad|ucc|ldc|heds|as|rm|sprui|spruj|sprz|acs|maxon)\s+(?=\d)/g,'$1');
     const models=new Set((hardware.match(/\b(?:[a-z]{1,10}-?\d[a-z0-9]*(?:-[a-z0-9]+)*|734439)\b/g)||[]).map(t=>t.replaceAll('-','')));
     const animation=brief.replace(/[《》「」、,，！!?？:“”"']/g,'')
-      .replace(/^(?:请问|请|给我|帮我|我想|能否|可以|找一下|看一下|看看|查看|打开|播放|演示一下|演示|看)+/,'')
+      .replace(/^(?:请问|请|给我|帮我|我想|能否|可以|找一下|看一下|看看|查看|打开|播放一下|播放|演示一下|演示|看)+/,'')
       .replace(/(?:可以吗|哪里看|在哪里|在哪|呢|吗|吧)$/,'');
-    const subject=animation.replace(/(?:的)?(?:动画演示|互动演示|交互动画|动态演示|动画|演示|动图|仿真)$/,'');
+    const subject=animation.replace(/(?:的)?(?:动画演示|互动演示|交互动画|动态演示|动画|演示|动图|仿真|图)$/,'');
     const drawing=[];
     let picture=brief.replace(/[《》「」、,，！!?？:“”"']/g,'').replace(/(?:吗|呢|在哪|在哪里|在哪儿|看看|吧|是什么样的)$/,'');
     const suffix=/(?:示意图|原理图|结构图|电路图|接线图|时序图|流程图|框图|插图|配图|图示|图解|图)$/;
@@ -200,6 +233,10 @@
       }
     }
     for(const item of index) {
+      if(item.section==='passage'&&(item.title===literal||item.title===brief)){
+        matches.push({row:[item.badge,item.display,item.path],score:2.3e6});
+        continue;
+      }
       const spec=item.type==='manual'&&item.clues;
       if(spec?.models?.some(model=>models.has(model))){
         const names=spec.terms.filter(word=>literal.includes(word));
@@ -228,7 +265,7 @@
       if(item.inline){
         if(item.section==='motion'){
           const name=item.title.replace(/[《》「」、,，！!?？:“”"']/g,'');
-          if(animation===name||subject!==animation&&(subject===name||item.terms.includes(subject))){
+          if(animation===name||(subject!==animation||/播放|演示/.test(brief))&&(subject===name||item.terms.includes(subject))){
             matches.push({row:[item.badge,item.display,item.path],score:6e5});
           }
           continue;
@@ -245,16 +282,17 @@
           const diagram=intent==='动画'||/时序图|波形图|示意图|采样图/.test(brief);
           const name=brief.replace(/的|怎么|如何|怎样|请问|一下|-/g,'');
           if((!intent||intent==='动画')&&!/工具|csv|代码|手册|导入|工作台/.test(brief)&&
-             (item.terms.some(t=>name.includes(t))||item.path.includes('current-sensing.html#')&&/^(?:相)?电流采样$/.test(name))){
+             (item.terms.some(t=>name.includes(t)||brief.includes(t))||item.path.includes('current-sensing.html#')&&/^(?:相)?电流采样$/.test(name))){
             matches.push({row:[item.badge,item.display,item.path],score:diagram===(item.section==='diagram')?(item.path.includes('#harmonic-')&&/成因|形成|产生|原因|为什么/.test(brief)?95e3:8e4):7e4});
             continue;
           }
         }
         if(item.section==='method'&&!intent){
           const clean=brief.replace(/的|怎么|如何|怎样|请问|一下/g,'');
-          const exactMethod=item.terms.some(s=>s===brief||s===clean||s.length>=4&&(clean.includes(s)||brief.includes(s)));
-          if(exactMethod&&!/工具|csv|工作台|代码|导入/.test(brief)){
-            matches.push({row:[item.badge,item.display,item.path],score:9e4});
+          const specificity=item.terms.reduce((score,s)=>Math.max(score,
+            s===brief||s===clean?100+s.length:s.length>=4&&(clean.includes(s)||brief.includes(s))?s.length:0),0);
+          if(specificity&&!/工具|csv|工作台|代码|导入/.test(brief)){
+            matches.push({row:[item.badge,item.display,item.path],score:9e4+specificity});
             continue;
           }
         }
@@ -412,7 +450,7 @@
     if(!dialog)setup();
     if(!dialog.open)dialog.showModal();
     cancelPending();
-    field.value=value;field.focus();display();
+    field.value=value;field.focus();if(value)field.select();display();
     if(!index)getIndex().then(()=>{
       if(!dialog.open)return;
       display();
@@ -428,10 +466,57 @@
   // legacy redirect needs neither the 200 KiB index nor its parsed objects.
   launch.addEventListener('focus',warm,{once:true});
   launch.hidden=false;
+  // Only chapter filters can seed a global lookup. Keep logs, uploaded file
+  // names, assistant drafts and other arbitrary form values outside the index.
+  const scopes=new Map([
+    ['route-search','#route-results > p'],['resource-search','.desk-empty'],
+    ['faq-search','.faq-empty'],['verify-search','.verify-empty'],
+    ['article-search','[data-empty-search]'],['tri-search','#tri-empty']
+  ]);
+  function fromFilter(input){
+    return input && scopes.has(input.id) ? input.value.trim().slice(0,120) : '';
+  }
+  function attachFallback(){
+    for(const [id,selector] of scopes){
+      const local=document.getElementById(id), message=document.querySelector(selector);
+      if(!local||!message||message.querySelector('.mt-expand-search'))continue;
+      const action=document.createElement('button');
+      action.type='button';action.className='mt-expand-search';action.textContent='搜索全站 ↵';
+      action.setAttribute('aria-haspopup','dialog');
+      const offer=()=>{
+        const query=fromFilter(local);
+        if(!query||message.hidden||!message.getClientRects().length)return;
+        open(query);
+      };
+      if(id==='faq-search'){
+        // Stay in the FAQ when the current category alone hid the match.
+        const button=message.querySelector('button');
+        if(button){
+          button.dataset.canExpand='1';
+          button.addEventListener('click',event=>{
+            if(!button.classList.contains('mt-expand-search'))return;
+            event.preventDefault();
+            offer();
+          },true);
+          continue;
+        }
+      }
+      action.onclick=offer;
+      message.append(action);
+      local.addEventListener('keydown',e=>{
+        if(e.key!=='Enter'||e.isComposing||e.keyCode===229||e.defaultPrevented||
+          !fromFilter(local)||message.hidden||!message.getClientRects().length)return;
+        e.preventDefault();offer();
+      });
+    }
+  }
+  // The verification filter is built by library.js after this deferred script.
+  if(document.readyState==='complete')attachFallback();
+  else document.addEventListener('DOMContentLoaded',attachFallback,{once:true});
   launch.addEventListener('click',()=>open());
   document.addEventListener('keydown',e=>{
     if(e.isComposing||e.repeat||!(e.metaKey||e.ctrlKey)||e.key.toLowerCase()!=='k'||document.querySelector('dialog[open]'))return;
-    e.preventDefault();open();
+    e.preventDefault();open(fromFilter(e.target));
   });
   // Offer direct local results without taking the Enter key away from 小箱.
   function suggestOnHome(input) {
