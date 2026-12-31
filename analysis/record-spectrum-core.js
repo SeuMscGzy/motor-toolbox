@@ -1,6 +1,7 @@
 /* Offline oscilloscope CSV parser and radix-2 amplitude spectrum. */
 (function(root,factory) {
-  const api={...factory(),startCsv,connectTransfer};
+  const input=typeof module==='object' && module.exports ? require('./record-data.js') : root.MotorData;
+  const api={...factory(input),startCsv,connectTransfer};
   if(typeof module!=='undefined' && module.exports) module.exports=api;
   else root.RecordSpectrum=api;
 
@@ -40,25 +41,12 @@
     };
     button.ownerDocument.head.append(retry);
   }
-})(globalThis, function(){
+})(globalThis, function(input){
   'use strict';
-  const number=/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
   const maxPoints=65536;
-  function parse(text,minSamples=64){
-    const lines=text.replace(/^\uFEFF/,'').trim().split(/\r?\n/);
-    const names=(lines.shift()||'').split(',').map(s=>s.trim());
-    if(names.length<2||names.length>9||names[0]!=='time_s'||new Set(names).size!==names.length||names.some(s=>!s||s.length>55||s.includes('"')))
-      throw Error('首列必须是 time_s，后接 1–8 个不重复的简短列名；不支持引用字段。');
-    if(lines.length<minSamples||lines.length>20000)throw Error('总记录应有 '+minSamples+' 至 20,000 个样本。');
-    const rows=lines.map((line,i)=>{
-      const cells=line.split(',').map(s=>s.trim());
-      if(cells.length!==names.length||cells.some(v=>!number.test(v)))throw Error('第 '+(i+2)+' 行有空值、非数字或列数不一致。');
-      const row=cells.map(Number);
-      if(row.some(v=>!Number.isFinite(v)||Math.abs(v)>1e100))throw Error('第 '+(i+2)+' 行超出可处理数值范围。');
-      return row;
-    });
-    for(let i=1;i<rows.length;i++)if(rows[i][0]<=rows[i-1][0])throw Error('第 '+(i+2)+' 行的时间没有严格递增。');
-    return { names:names.slice(1), rows };
+  function parse(text,minSamples=64,options={}){
+    if(!input)throw Error('记录读取组件未加载。请重新打开本页。');
+    return input.parse(text,minSamples,options);
   }
   function sample(coherent=true){
     return {names:['A 相 [A]','B 相 [A]'],rows:Array.from({length:2048},(_,i)=>{
@@ -71,7 +59,7 @@
     const f=720;
     return {names:['合成 720 Hz [归一化]'],rows:Array.from({length:1024},(_,i)=>[i/fs,Math.cos(2*Math.PI*f*i/fs)])};
   }
-  function calculate(rows,channel,start,n,kind='hann',removeMean=true){
+  function calculate(rows,channel,start,n,kind='hann',removeMean=true,band=0){
     if(!Array.isArray(rows)||!rows.length||!Array.isArray(rows[0]))throw Error('记录为空或格式无效。');
     const validSize=Number.isInteger(n)&&n>=64&&n<=maxPoints&&(n&(n-1))===0;
     if(!validSize||!Number.isInteger(start)||start<0||start+n>rows.length||!Number.isInteger(channel)||channel<0||channel>=rows[0].length-1)throw Error('请选择有效的通道和 FFT 窗。');
@@ -114,6 +102,14 @@
           [wr,wi]=[wr*c-wi*s,wr*s+wi*c];
         }
       }
+    }
+    // A moving order map uses only a bounded band of single-sided peak
+    // amplitudes. Keep its normalization identical to the ordinary FFT.
+    if(Number.isInteger(band)&&band>0){
+      const amplitude=new Float64Array(Math.min(band,n/2+1));
+      for(let k=1;k<amplitude.length;k++)
+        amplitude[k]=Math.hypot(re[k],im[k])*(k===n/2?1:2)/weightSum;
+      return amplitude;
     }
     const df=fs/n, bins=Array.from({length:n/2+1},(_,k)=>({frequency:df*k,amplitude:Math.hypot(re[k],im[k])/weightSum*(k===0||k===n/2?1:2)}));
     const peaks=bins.map((b,i)=>({...b,i})).filter((b,i)=>i>0&&b.amplitude>localPeak*1e-9&&b.amplitude>=bins[i-1].amplitude&&(i===bins.length-1||b.amplitude>bins[i+1].amplitude)).sort((a,b)=>b.amplitude-a.amplitude).slice(0,5);

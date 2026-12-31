@@ -1,8 +1,8 @@
 /* Time-domain, three-phase and order measurements on existing CSV records. */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./record-spectrum-core.js'));
-  else root.MotorResults = factory(root.RecordSpectrum);
-})(globalThis, function (fft) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./record-spectrum-core.js'),require('./record-data.js'));
+  else root.MotorResults = factory(root.RecordSpectrum,root.MotorData);
+})(globalThis, function (fft,io) {
   'use strict';
 
   const tau = 2 * Math.PI;
@@ -12,11 +12,17 @@
     return fft.parse(text, limits[tool]);
   }
 
+  const shaftKinds={rpm:'rpm','r/min':'rpm','r/s':'rps','rad/s':'omega','deg/s':'dps',rev:'rev',deg:'deg','°':'deg',rad:'rad'};
+  function shaftKind(name){
+    const unit=io.signalLabel(name||'').unit;
+    return Object.hasOwn(shaftKinds,unit)?shaftKinds[unit]:unit?'unsupported':'';
+  }
+  const toRpm={rpm:1,rps:60,omega:60/tau,dps:1/6};
   // Reserve recognized columns before filling in the gaps. CSV column order is
   // arbitrary, and the two order-tracking channels can both contain shaft data.
-  function suggestedColumns(names, tool) {
+  function suggestedColumns(names, tool, selectedChannel=-1) {
     const labels = names.map(name => name.trim().replace(/\s*[\[［(（][^\]］)）]*[\]］)）]$/, '').trim());
-    const axes = /rpm|shaft|机械角|轴角|机械转速|转速|speed|(?:^|[_\s\[(])(?:rev|deg)(?:$|[\])_\s])|°/i;
+    const axes = /rpm|\b(?:rad|rev|turns?|r)\/s\b|shaft|theta[_\s]?m(?:echanical)?(?:$|[\s_[(])|mech(?:anical)?[_\s]?angle|机械角|轴角|机械转速|转速|speed|(?:^|[_\s\[(])(?:rev|deg)(?:$|[\])_\s])|°/i;
     const tests = {
       step: {
         reference: /reference|(?:^|[\s_-])(?:ref|cmd|setpoint)(?:[\s_-]|$)|command|给定|目标|指令/i,
@@ -30,6 +36,32 @@
       order: {shaft: axes, signal: /vibration|accel|torque|振动|转矩|加速度|signal|信号/i},
     }[tool];
     const selected = {}, used = new Set();
+    if(tool==='step'){
+      const norm=label=>label.toLowerCase().replace(/(?:_| )(?:ma|a|v|rpm|hz|nm|pu)$/,'')
+        .replace(/reference|command|setpoint|feedback|actual|measured|meas|ref|cmd|fb|给定|目标|指令|实测|反馈|实际|[_\s-]/g,'');
+      const pairs=[];
+      labels.forEach((name,r)=>{
+        if(!tests.reference.test(name))return;
+        const t=norm(name);
+        const y=labels.findIndex((label,i)=>i!==r&&!tests.reference.test(label)&&norm(label)===t);
+        if(y>=0)pairs.push({reference:r,signal:y,score:(r===selectedChannel||y===selectedChannel?10:0)+(t==='iq'?2:0)});
+      });
+      if(pairs.length){
+        const {reference,signal}=pairs.sort((a,b)=>b.score-a.score)[0];
+        return {reference,signal};
+      }
+    }
+    if(tool==='order'){
+      const feedback=names.findIndex(name=>{
+        const kind=shaftKind(name);
+        if(!['rpm','rps','omega','dps'].includes(kind)||/ref|cmd|command|setpoint|target|difference|error|给定|目标|偏差|指令|电角|electrical|elec_/i.test(name))return false;
+        return /speed|rpm|shaft|velocity|omega|转速|机械角速度|转频|轴速/i.test(name);
+      });
+      if(feedback>=0){selected.shaft=feedback;used.add(feedback);}
+    }
+    if(tool==='order' && selectedChannel>=0 && selectedChannel<names.length && !used.has(selectedChannel) && !axes.test(names[selectedChannel])){
+      selected.signal=selectedChannel;used.add(selectedChannel);
+    }
     for (const matchOnly of [true, false]) {
       for (const [key, test] of Object.entries(tests)) {
         if (key in selected) continue;
@@ -47,6 +79,24 @@
     return selected;
   }
 
+  // Find isolated reference changes. Never replace the actual reference by
+  // a filtered or reconstructed plateau. The step analysis rechecks the data.
+  function stepWindows(rows,column,range=null) {
+    const first=Math.max(1,range?.first??0),last=range?.last??rows.length-1;
+    const windows=[];
+    let k=first;
+    while(k<=last-2){
+      const before=rows[k-1][column],target=rows[k][column];
+      const delta=Math.abs(target-before);
+      const tol=32*Number.EPSILON*Math.max(1e-100,Math.abs(target),Math.abs(before));
+      if(delta<=tol){k++;continue;}
+      let stop=k;
+      while(stop<last&&Math.abs(rows[stop+1][column]-target)<=delta*1e-6+tol)stop++;
+      if(stop-k>=2)windows.push({start:k,end:stop,before,target});
+      k=stop+1;
+    }
+    return windows;
+  }
   function windowRows(data, start, end, minimum) {
     const {rows} = data;
     if (!Number.isFinite(start) || !Number.isFinite(end) || start >= end ||
@@ -118,7 +168,7 @@
     for (let i = 1; i < rows.length; i++) {
       iae += (Math.abs(error[i - 1]) + Math.abs(error[i])) * (rows[i][0] - rows[i - 1][0]) / 2;
     }
-    const maximum = Math.max(...progress);
+    const maximum = progress.reduce((best,v)=>Math.max(best,v),-Infinity);
     const peak = rows[progress.indexOf(maximum)];
     return {
       t0, end: rows.at(-1)[0], initial, target, crossings, rise: t90 === null || t10 === null ? null : t90 - t10,
@@ -136,7 +186,7 @@
       throw Error('基波频率须为正，区间须覆盖至少一个基波周期。');
     }
     const gaps = rows.slice(1).map((row, i) => row[0] - rows[i][0]);
-    if (Math.max(...gaps) * frequency > 1 / 8 * (1 + 1e-10)) {
+    if (gaps.reduce((best,v)=>Math.max(best,v),0) * frequency > 1 / 8 * (1 + 1e-10)) {
       throw Error('所选区间有较大的时间空档。基波每周期至少要有 8 点的采样密度。');
     }
     // Trapezoid weights use elapsed time, including half weights at the endpoints.
@@ -190,23 +240,27 @@
     };
   }
 
-  function order(data, {signal, shaft, kind, start, end, window}) {
+  function motion(data,{signal,shaft,kind,start,end}) {
     const [signalIndex, shaftIndex] = columns(data, [signal, shaft]);
-    const {rows} = windowRows(data, start, end, 64);
-    const fromSpeed = kind === 'rpm';
-    if (!fromSpeed && kind !== 'rev' && kind !== 'deg') throw Error('请选择累计轴角或转速的单位。');
+    const {rows,first} = windowRows(data, start, end, 64);
+    const fromSpeed=Object.hasOwn(toRpm,kind);
+    const factor=fromSpeed?toRpm[kind]:1;
+    if (!fromSpeed && kind !== 'rev' && kind !== 'deg' && kind !== 'rad') throw Error('请选择累计轴角或转速的单位。');
     const direction = Math.sign(fromSpeed ? rows[0][shaftIndex] : rows[1][shaftIndex] - rows[0][shaftIndex]);
     if (!direction || (fromSpeed && rows.some(row => Math.sign(row[shaftIndex]) !== direction))) {
       throw Error('转轴停转或反转。请选择同向且连续旋转的区间。');
     }
+    const actual=shaftKind(data.names[shaftIndex-1]);
+    if(actual==='unsupported')throw Error('该列的单位不能直接用作机械转速或轴角。请按实测量换算，例如电气频率还需极对数。');
+    if(actual && actual!==kind)throw Error('轴数据单位与列名不一致，请核对机械转速与累计机械轴角。');
     const origin = rows[0][shaftIndex];
     const turns = [0];
     let largestGap = 0, smallestGap = Infinity, rpmMin = Infinity, rpmMax = 0;
     for (let i = 1; i < rows.length; i++) {
       const before = rows[i - 1], now = rows[i], dt = now[0] - before[0];
       const travelled = fromSpeed
-        ? turns[i - 1] + direction * ((before[shaftIndex] + now[shaftIndex]) / 120) * dt
-        : direction * (now[shaftIndex] - origin) / (kind === 'deg' ? 360 : 1);
+        ? turns[i - 1] + direction * factor * ((before[shaftIndex] + now[shaftIndex]) / 120) * dt
+        : direction * (now[shaftIndex] - origin) / (kind === 'deg' ? 360 : kind === 'rad' ? tau : 1);
       const gap = travelled - turns[i - 1];
       const averageRpm = 60 * gap / dt;
       if (!(gap > 0) || !Number.isFinite(travelled) || !Number.isFinite(averageRpm)) {
@@ -215,15 +269,21 @@
       turns.push(travelled);
       largestGap = Math.max(largestGap, gap);
       smallestGap = Math.min(smallestGap, gap);
-      rpmMin = Math.min(rpmMin, fromSpeed ? Math.abs(now[shaftIndex]) : averageRpm);
-      rpmMax = Math.max(rpmMax, fromSpeed ? Math.abs(now[shaftIndex]) : averageRpm);
+      rpmMin = Math.min(rpmMin, fromSpeed ? Math.abs(now[shaftIndex])*factor : averageRpm);
+      rpmMax = Math.max(rpmMax, fromSpeed ? Math.abs(now[shaftIndex])*factor : averageRpm);
     }
     if (fromSpeed) {
-      rpmMin = Math.min(rpmMin, Math.abs(origin));
-      rpmMax = Math.max(rpmMax, Math.abs(origin));
+      rpmMin = Math.min(rpmMin, Math.abs(origin)*factor);
+      rpmMax = Math.max(rpmMax, Math.abs(origin)*factor);
     }
     const span = turns.at(-1);
     if (span < 2) throw Error('所选区间不足两圈。请延长记录或选择另一段连续旋转。');
+    return {rows,first,signalIndex,shaftIndex,turns,smallestGap,largestGap,rpmMin,rpmMax,span,direction};
+  }
+
+  function order(data, options) {
+    const {rows,signalIndex,turns,smallestGap,largestGap,rpmMin,rpmMax,span,direction}=motion(data,options);
+    const {window}=options;
     // Do not thin the original angular sampling grid before the FFT.
     const n = 2 ** Math.ceil(Math.log2((span / smallestGap) * (1 - 1e-10)));
     if (n > fft.maxPoints) throw Error('区间内转角间隔差异过大或跨度过长。请缩短分析区间，避开停转和时间空档后再计算。');
@@ -278,5 +338,5 @@
     return {names:['vibration[mm/s]', 'speed[rpm]', 'shaft_rev'], rows};
   }
 
-  return {parse, suggestedColumns, step, phase, order, sample};
+  return {parse, shaftKind, suggestedColumns, stepWindows, step, phase, motion, order, sample};
 });

@@ -2,22 +2,28 @@
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>阶跃响应 · 电机百宝箱</title><link rel="icon" href="../mark.svg"><link rel="stylesheet" href="../style.css">
 <link rel="stylesheet" href="./motor-results.css"><link rel="stylesheet" href="./csv-desk.css">
-<script defer src="./record-spectrum-core.js"></script><script defer src="./motor-results-core.js"></script><script defer src="./motor-results.js"></script><link rel="stylesheet" href="../nav.css"><script defer src="../desktop.js"></script></head>
+<link rel="stylesheet" href="./record-import.css"><script defer src="./record-data.js"></script><script defer src="./record-profiles.js"></script><script defer src="./record-import.js"></script><script defer src="./record-spectrum-core.js"></script><script defer src="./motor-results-core.js"></script><link rel="stylesheet" href="./record-transfer.css"><script defer src="./record-transfer.js"></script><link rel="stylesheet" href="./rl-step.css">
+<script defer src="./drive-core.js"></script><script defer src="./drive-traces.js"></script>
+<script defer src="./rl-step-core.js"></script><script defer src="./rl-step.js"></script><script defer src="./motor-results.js"></script><link rel="stylesheet" href="./analysis-print.css"><script defer src="./analysis-print.js"></script><link rel="stylesheet" href="../nav.css"><script defer src="../desktop.js"></script></head>
 <body class="measurement-page" data-measurement="step"><a class="skip" href="#main">跳到分析工具</a>
 <header class="header site-shell" data-site="../"><div class="wrap nav">
 <a class="logo" href="../index.html" aria-label="电机百宝箱首页"><img src="../mark.svg" width="36" height="36" alt=""><span>电机百宝箱<small>MOTOR TOOLBOX</small></span></a>
 <nav class="site-nav" aria-label="主导航"><a href="../guide/learn.html">原理学习</a><a href="../guide/implement.html">具体实施</a><a href="../guide/diagnose.html" aria-current="location">分析工具</a></nav>
 <div class="site-actions">
 <button type="button" class="site-find" aria-label="站内搜索" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.2"/><path d="m16 16 5 5"/></svg>搜索<kbd>Ctrl K</kbd></button>
-<a class="ask-top" href="../assistant.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 3v-3a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2z"/><path d="M8 9h8m-8 4h5"/></svg>问百宝箱</a>
+<a class="ask-top" href="../assistant.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 3v-3a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2z"/><path d="M8 9h8m-8 4h5"/></svg>问小箱</a>
 </div></div></header>
 <main id="main" class="wrap measurement-content">
-<header class="measurement-head"><h1>阶跃响应</h1><p>选择一次给定变化，查看反馈的上升时间、超调量和调节时间。给定与反馈须使用同一单位。</p></header>
+<header class="measurement-head"><h1>阶跃响应</h1><div class="response-switch" role="group" aria-label="记录类型">
+<button id="closed-step" type="button" aria-pressed="true">闭环响应</button>
+<button id="rl-step" type="button" aria-pressed="false">绕组 R、L 辨识</button></div><p>选择一次给定变化，查看反馈的上升时间、超调量和调节时间。给定与反馈须使用同一单位。</p></header>
 <form id="measure-form" class="measurement-form" novalidate>
 <div class="measurement-source csv-source"><label class="csv-open">打开本机 CSV<input id="measure-file" type="file" accept=".csv,text/csv"></label>
 <button type="button" id="measure-sample">载入合成样例</button><button type="button" id="measure-sample-export">下载样例 CSV</button>
-<span id="measure-origin" class="csv-origin">内置合成样例</span></div>
-<div class="measurement-fields"><label>给定列<select id="measure-reference" name="reference" required></select></label><label>反馈列<select id="measure-signal" name="signal" required></select></label><label>给定跳变时刻（s）<input id="measure-start" name="start" type="number" step="any" required ></label><label>结束时间（s）<input id="measure-end" name="end" type="number" step="any" required ></label><label>稳定带（±%）<input id="measure-band" name="band" type="number" step="any" required value="2" min="0.001" max="25"></label></div>
+<span id="measure-origin" class="csv-origin">内置合成样例</span><button class="record-switch" type="button" data-record-switch hidden aria-haspopup="dialog"><svg focusable="false" width="16" height="16" viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h15l-4-4M18 14H3l4 4"/></svg>转到其他工具</button></div>
+<div class="measurement-fields"><label>给定列<select id="measure-reference" name="reference" required></select></label><label>反馈列<select id="measure-signal" name="signal" required></select></label><label>给定跳变时刻（s）<input id="measure-start" name="start" type="number" step="any" required ></label><label>结束时间（s）<input id="measure-end" name="end" type="number" step="any" required ></label><label>稳定带（±%）<input id="measure-band" name="band" type="number" step="any" required value="2" min="0.001" max="25"></label><label hidden>首尾各占（%）<input type="number" disabled id="rl-zone" min="2" max="25" step="any" value="10" required></label>
+<label hidden>波动限值（%）<input type="number" disabled id="rl-limit" min="0.01" max="10" step="any" value="2" required></label></div><div id="measure-steps" hidden><span id="measure-detected"></span><label>选择阶跃<select id="measure-jump"></select></label></div><div class="rl-check" hidden><label><input type="checkbox" id="rl-known">已确认转子静止，电压、电流取自同一支路，电流流入电压正端</label>
+<button type="button" id="rl-direction" hidden>换成下降样例</button></div>
 <div class="measurement-actions"><button class="measure-primary" type="submit">计算结果</button><button type="button" id="measure-export" disabled>导出结果 CSV</button><p id="measure-status" class="measurement-status" role="status"></p></div>
 </form>
 <section id="measure-results" class="measurement-results" hidden aria-labelledby="measure-summary">
@@ -25,6 +31,11 @@
 <div class="measurement-detail"><figure class="measurement-chart"><figcaption>给定、反馈与目标允许带</figcaption><svg id="measure-plot" viewBox="0 0 820 300" role="img" aria-label="给定、反馈与目标允许带"></svg><p id="measure-legend"></p></figure>
 <div id="measure-table"></div></div></section>
 <details class="measurement-help"><summary>CSV 格式与读数口径</summary>
-<p>首列 time_s，后接给定和反馈，例如 reference[rpm]、feedback[rpm]。用给定开始变化的样本作阶跃起点，在下一次给定变化之前结束分析。 文件最多 2 MiB、20,000 点。</p><p>以新给定与阶跃前一拍反馈的距离作为幅值基准，下降阶跃按下降方向读。10% 与 90% 的穿越时刻在相邻样点间线性估计，超调按记录到的峰值计算。带内时间从最后一次入带的样点算起，至记录末点的样本都要在带内，且至少有两个。绝对误差按实际时间间隔作梯形积分。</p>
+<p>请选择给定和反馈，例如 reference[rpm]、feedback[rpm]。用给定开始变化的样本作阶跃起点，在下一次给定变化之前结束分析。</p><p>支持逗号、分号或制表符分隔，可拖入 CSV、TSV 或 TXT。时间列可用 <code>time_s</code>、<code>Time [ms]</code> 或 <code>时间 (μs)</code> 等名称，导入后统一为秒。没有时间列时须提供固定采样率。最多 32 MiB、25 万点，可从 65 列中选取 16 个信号。</p><p>以新给定与阶跃前一拍反馈的距离作为幅值基准，下降阶跃按下降方向读。10% 与 90% 的穿越时刻在相邻样点间线性估计，超调按记录到的峰值计算。带内时间从最后一次入带的样点算起，至记录末点的样本都要在带内，且至少有两个。绝对误差按实际时间间隔作梯形积分。</p><div id="rl-info" hidden>
+<p>选取同一静止支路的平均端电压 <code>terminal_V</code> 和电流 <code>winding_A</code>，单位可用 V、mV 或 A、mA。未注明时按 V 和 A 读。不能用直流母线电压、占空比、调节器给定或电流闭环响应来辨识。</p>
+<p>选区须包含一次清晰的电压阶跃和两端稳态，至少 32 点。两端按选区时长取窗，各至少 4 点。平台均值按采样时间加权。波动限值以各自阶跃量为基准，检查平台峰峰值、电压偏离平台的幅度以及跳变前一拍的电流偏差。若电压过渡跨越多拍、反复跳变，或电流变化太快而采样过疏，请先核对原始记录。</p>
+<p>用两段平均电压之差除以平均电流之差得到 R。电流完成 10% 到 90% 变化所用的时间除以 ln 9 得到 τ，L = Rτ。按上升或下降方向在相邻实测点间线性插值。用 10% 位置和 τ 反算曲线起点，再用 63.2% 位置和整段电流残差复核。残差为实测减模型，峰值百分数以电流变化量为分母。若模型起点明显超出边沿区间，或误差超过限值，结果会提示复核。</p>
+<p>读数只对应当前接线、转子位置和电流范围内的等效支路。线间读数不能直接当作单相参数或 d、q 轴电感。</p>
+<p><a href="../guide/identify.html">原理学习 · 电机绕组电阻与电感的辨识 →</a></p></div>
 <p><a href="../guide/experiment.html#step-metrics">原理学习 · 阶跃指标怎样定义 →</a></p></details>
 <noscript><p>需要在浏览器中启用 JavaScript 才能计算 CSV。</p></noscript></main></body></html>

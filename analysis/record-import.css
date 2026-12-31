@@ -1,0 +1,113 @@
+/* One file reader, consistent units and keyboard controls across the instrument pages. */
+.csv-source.drag-file{outline:3px dashed #168974;outline-offset:6px;border-radius:8px}
+.instrument-page .record-intake,.record-intake{
+  display:flex;gap:14px;align-items:baseline;justify-content:space-between;
+  font:14px/1.65 var(--mt-font);color:#30555b;margin:10px 0 2px;
+  padding:7px 12px 7px 15px;border-radius:7px;background:#edf6f3;border-left:3px solid #15846e
+}
+.record-intake[hidden],.record-map [hidden],.record-intake [hidden]{display:none!important}
+.record-intake span{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.record-intake:is(.nonuniform,.error){color:#774219;background:#fcf4e8;border-color:#bd7531}
+body .record-intake button.intake-edit{
+  flex:none;min-height:0;background:transparent;padding:3px 6px;margin:0;border:0;
+  font:600 14px/1.5 var(--mt-font);color:var(--mt-hover);text-decoration:underline;
+  text-decoration-color:#aacac1;text-underline-offset:4px;cursor:pointer
+}
+body .record-intake button.intake-edit:hover{color:var(--mt-accent);text-decoration-color:currentColor}
+dialog.record-map{
+  width:min(958px,92vw);max-width:none;max-height:92vh;border:1px solid #ccdbd7;padding:0;
+  border-radius:16px;font:15px/1.55 var(--mt-font);color:var(--mt-ink);background:#fff;
+  box-shadow:0 30px 100px #071e225c;margin:auto;overflow:hidden;color-scheme:light
+}
+dialog.record-map::backdrop{background:#0a2532a1;backdrop-filter:blur(3px)}
+.record-map *{box-sizing:border-box;font-family:var(--mt-font)}
+.record-map form{display:flex;flex-direction:column;max-height:min(90vh,880px);padding:0;background:white;margin:0;border:0}
+.record-map .map-heading,.record-map .map-bottom,.record-map .map-sub{
+  display:flex;align-items:center;justify-content:space-between;gap:12px
+}
+.record-map .map-heading{padding:21px 26px 16px;border-bottom:1px solid #dbe6e3}
+.record-map .map-heading h2{margin:0;font-size:22px;font-weight:680;line-height:1.5;color:var(--mt-ink);padding:0}
+.record-map .map-heading p{max-width:690px;font:13px/1.6 var(--mt-mono);color:var(--mt-muted);margin:4px 0 0;word-break:break-all}
+.record-map .map-scroll{overflow:auto;overscroll-behavior:contain;padding:18px 26px 20px;min-height:0}
+.record-map .map-bottom{border-top:1px solid var(--mt-border);padding:16px 26px;background:#f6f9f8}
+.record-map label{
+  display:flex;flex-direction:column;gap:6px;min-width:0;margin:0;
+  font:550 14px/1.6 var(--mt-font);color:#3e595f
+}
+.record-map .map-time,.record-map .map-layout>div{
+  display:grid;grid-template-columns:minmax(145px,1.3fr) minmax(140px,.8fr) minmax(145px,.9fr) auto;
+  gap:15px;align-items:end
+}
+.record-map .map-time:has(label[hidden]){grid-template-columns:minmax(160px,1.8fr) minmax(150px,1fr) auto}
+.record-map .map-time:has(label[hidden]):has(.map-check[hidden]){grid-template-columns:1.7fr 1fr}
+.record-map .map-check{flex-direction:row;align-items:center;height:38px;white-space:nowrap}
+.record-map button,.record-map select,.record-map input{
+  font:14px/1.45 var(--mt-font);border:1px solid #b4c7c5;border-radius:7px;background:#fff;color:#183942;
+  box-shadow:none;height:38px;min-height:0;padding:6px 9px;margin:0;min-width:0;max-width:100%
+}
+.record-map input:not([type=checkbox]),.record-map select{width:100%}
+.record-map input[type=checkbox]{accent-color:var(--mt-accent);width:16px;height:16px;min-width:16px;vertical-align:middle;padding:0}
+.record-map select{appearance:auto}
+body dialog.record-map :is(input:not([type=checkbox]),select){
+  background:#fff;color:#1c3b43;border:1px solid #b7ccca;
+  font-weight:400;font-size:14px;box-shadow:none
+}
+body dialog.record-map table input:not([type=checkbox]){height:33px;min-height:0;padding:4px 7px}
+.record-map :is(button,summary,select,input[type=checkbox]){cursor:pointer}
+.record-map button{border:1px solid var(--mt-border);padding:7px 15px;flex:none;font-weight:570}
+.record-map button:hover{background:#e3f1ec}
+.record-map button.map-apply{background:var(--mt-accent);color:#fff;border-color:transparent}
+.record-map button.map-apply:hover{background:var(--mt-hover)}
+.record-map button.map-apply:disabled{cursor:default;opacity:.55}
+.record-map button.map-x{font:24px/1 Arial;color:#40626b;background:transparent;border:0;padding:2px 10px}
+.record-map button.map-x:hover{background:#e9f1ef}
+.record-map .map-layout{border:0;margin:16px 0 0;padding:0;background:transparent;box-shadow:none}
+.record-map .map-layout summary{font:550 14px/1.6 var(--mt-font);color:var(--mt-accent);padding:0;margin:0;width:fit-content}
+.record-map .map-layout>div{padding:12px 14px 14px;background:#f3f7f6;border-radius:10px;margin-top:10px}
+.record-map .map-sub{border-top:1px solid var(--mt-border);padding-top:16px;margin:18px 0 10px}
+.record-map .map-sub h3{font-size:16px;color:#1c3c45;margin:0;white-space:nowrap}
+.record-map .map-sub h3 span{font-size:13px;font-weight:550;color:#446a6b;margin-left:6px}
+.record-map .map-hint,.record-map .map-sub p{color:var(--mt-muted);font-size:13px;margin:0;line-height:1.6}
+.record-map .map-hint{margin-top:11px}
+.record-map .map-scroll table{width:100%;table-layout:fixed;min-width:0;border:0;background:none;margin:0;border-collapse:collapse}
+.record-map .map-scroll :is(th,td){
+  border:0;border-bottom:1px solid #e4edeb;padding:6px;text-align:left;font:14px/1.45 var(--mt-mono);
+  color:#30515c;vertical-align:middle;overflow-wrap:anywhere;background:white
+}
+.record-map .map-scroll th{font:550 13px/1.5 var(--mt-font);background:#eef5f3;color:#416268;padding-block:7px}
+.record-map .map-scroll :is(th,td):first-child{width:5%;text-align:center}
+.record-map .map-scroll :is(th,td):nth-child(2){width:24%}
+.record-map .map-scroll :is(th,td):nth-child(3){width:17%}
+.record-map .map-scroll :is(th,td):nth-child(4){width:13%}
+.record-map .map-scroll :is(th,td):nth-child(5),.record-map .map-scroll :is(th,td):nth-child(6){width:12%}
+.record-map .map-scroll tbody select{width:100%;min-width:0;height:33px;font:14px/1.4 var(--mt-font);padding:3px 4px}
+.record-map tbody input:not([type=checkbox]){height:33px;font:14px/1.5 var(--mt-mono);padding:4px 7px}
+.record-map tr.unused td:not(:first-child){opacity:.57}
+.record-map .map-status{font-size:14px;margin:0 auto 0 0;line-height:1.6;color:var(--mt-muted);overflow-wrap:anywhere}
+.record-map .map-status.bad{color:#96371e}
+.record-map :focus-visible{outline:3px solid #4baf98;outline-offset:1px}
+
+.record-map .map-time{grid-template-columns:minmax(182px,1fr) 170px 156px auto 126px;gap:14px}
+.record-map .map-time:has(label[hidden]){grid-template-columns:minmax(220px,1fr) 184px auto 134px}
+.record-map .map-time:has(label[hidden]):has(.map-check[hidden]){grid-template-columns:1.3fr 1fr}
+.record-map .map-format{margin:14px 0 0;display:flex;gap:13px;align-items:center;background:#edf6f2;border:1px solid #d2e7e0;border-radius:10px;padding:10px 14px}
+.record-map .map-format>label:first-child{min-width:222px}
+.record-map .map-format label:not(:first-child){min-width:171px}
+.record-map .map-format p,.record-map .map-assist{font-size:14px;line-height:1.65;color:#30535a;margin:0}
+.record-map .map-assist{margin-top:9px;color:#6c4b16}
+.record-map tr.preset-used:not(.unused) .map-title{color:#075c52;background:#f4fbf8;border-color:#92c5b8}
+.record-map .map-format p{overflow-wrap:anywhere}
+.record-map .map-heading p{max-width:650px}
+.record-map .map-time>label:has([name=counter]){grid-column:auto}
+
+.record-map .map-scroll th{position:sticky;z-index:1;top:-1px;box-shadow:inset 0 -1px #d8e7e3}
+.record-map .map-raw-name{display:block;overflow-wrap:anywhere;color:#3a5a60;font:12px/1.35 var(--mt-mono);margin:3px 3px 0}
+.record-map .map-scroll tbody input{scroll-margin-block-start:53px}
+.record-map .map-scroll :is(th,td):nth-child(2){width:28%}
+.record-map .map-scroll :is(th,td):nth-child(3){width:14%}
+.record-map .map-scroll :is(th,td):nth-child(4){width:14%}
+.record-map .map-format>label:first-child{min-width:239px}
+
+.record-map .map-instrument{padding:11px 14px;border-radius:8px;line-height:1.7;font-size:14.5px;background:#e7f4ef;color:#184e48;margin:0 0 13px;overflow-wrap:anywhere}
+.record-map .map-source-label{display:block;max-width:18em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#446561;font:500 13px/1.6 var(--mt-font);margin-top:3px}
+.record-map .map-layout[hidden],.record-map .map-instrument[hidden]{display:none!important}

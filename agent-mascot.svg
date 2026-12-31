@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 205" role="img" aria-label="问百宝箱智能体小箱">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 205" role="img" aria-label="问小箱智能体小箱">
   <style>
     .body{animation:bob 3.2s ease-in-out infinite}
-    .shadow{animation:shadow 3.2s ease-in-out infinite}
+    .shadow{opacity:.11;transform-box:fill-box;transform-origin:center;animation:shadow 3.2s ease-in-out infinite}
     .eye{transform-box:fill-box;transform-origin:center;animation:blink 5s infinite}
-    .antenna{animation:pulse 1.8s ease-in-out infinite}
+    .antenna{transform-box:fill-box;transform-origin:center;animation:pulse 1.8s ease-in-out infinite}
     .arm-r{transform-box:fill-box;transform-origin:bottom left;animation:wave 4.8s ease-in-out infinite}
     @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
     @keyframes shadow{0%,100%{transform:scaleX(1);opacity:.12}50%{transform:scaleX(.9);opacity:.08}}
@@ -16,8 +16,10 @@
   <g class="body">
     <line x1="100" y1="42" x2="100" y2="21" stroke="#143b36" stroke-width="4" stroke-linecap="round"/>
     <circle class="antenna" cx="100" cy="15" r="7" fill="#e3a23f" stroke="#8a5a1f" stroke-width="2"/>
-    <path class="arm-r" d="M158 118 Q181 116 184 94" fill="none" stroke="#143b36" stroke-width="5" stroke-linecap="round"/>
+    <g class="arm-r">
+    <path d="M158 118 Q181 116 184 94" fill="none" stroke="#143b36" stroke-width="5" stroke-linecap="round"/>
     <circle cx="184" cy="92" r="6" fill="#e3a23f" stroke="#8a5a1f" stroke-width="2"/>
+    </g>
     <path d="M42 118 Q19 116 16 94" fill="none" stroke="#143b36" stroke-width="5" stroke-linecap="round"/>
     <circle cx="16" cy="92" r="6" fill="#e3a23f" stroke="#8a5a1f" stroke-width="2"/>
     <path d="M40 92 Q40 62 100 62 Q160 62 160 92 Z" fill="#2d806b" stroke="#143b36" stroke-width="4" stroke-linejoin="round"/>
@@ -27,12 +29,14 @@
     <rect x="86" y="121" width="28" height="30" rx="6" fill="#f0c56a" stroke="#8a5a1f" stroke-width="2.5"/>
     <circle cx="100" cy="133" r="4.5" fill="#8a5a1f"/>
     <rect x="97" y="138" width="6" height="8" rx="2" fill="#8a5a1f"/>
-    <ellipse class="eye" cx="76" cy="85" rx="11" ry="12" fill="#fffdf8" stroke="#143b36" stroke-width="2"/>
-    <ellipse class="eye" cx="124" cy="85" rx="11" ry="12" fill="#fffdf8" stroke="#143b36" stroke-width="2"/>
+    <g class="eye">
+    <ellipse cx="76" cy="85" rx="11" ry="12" fill="#fffdf8" stroke="#143b36" stroke-width="2"/>
+    <ellipse cx="124" cy="85" rx="11" ry="12" fill="#fffdf8" stroke="#143b36" stroke-width="2"/>
     <circle class="pupil" cx="78" cy="87" r="5" fill="#142031"/>
     <circle class="pupil" cx="126" cy="87" r="5" fill="#142031"/>
     <circle cx="80" cy="85" r="1.8" fill="#fff"/>
     <circle cx="128" cy="85" r="1.8" fill="#fff"/>
+    </g>
     <path d="M92 105 Q100 112 108 105" fill="none" stroke="#143b36" stroke-width="3" stroke-linecap="round"/>
     <circle cx="61" cy="101" r="5" fill="#d98a5f" opacity=".55"/>
     <circle cx="139" cy="101" r="5" fill="#d98a5f" opacity=".55"/>

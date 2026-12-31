@@ -1,0 +1,88 @@
+/* Waveform tool · keep position, event and window controls by the traces. */
+#scope [hidden]{display:none!important}
+#scope .scope-signals,#scope .cursor-pair,#scope .paired-tools{
+ display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap;
+}
+#scope .scope-signals{justify-content:space-between;margin-bottom:10px}
+#scope #channels{margin:0;min-width:0;flex:1 1 340px;gap:6px}
+#scope #channels label{font-family:Consolas,"Microsoft YaHei",monospace;max-width:100%;min-width:0;overflow-wrap:anywhere;line-height:1.5;border-radius:6px}
+#scope #channels label:not(:has(:checked)) i{background:#688388!important}
+#scope #scope-plot{display:block;width:100%;height:auto;max-height:none;cursor:crosshair;touch-action:none}
+#scope #reading{font-variant-numeric:tabular-nums;gap:4px 15px;padding:10px 14px;white-space:pre-wrap;overflow-wrap:anywhere}
+#scope #reading span{max-width:100%;white-space:pre-wrap}
+#scope .transport{margin-top:10px}
+#scope .transport output{min-width:88px;text-align:end}
+#scope .cursor-pair{margin-top:10px;line-height:1.45;font-size:14px;color:var(--muted)}
+#scope .paired-tools{width:100%;gap:7px}
+#scope #pair-delta{flex:1 1 194px;font-weight:650;font-size:14px;color:var(--green);letter-spacing:0}
+#scope :is(.cursor-pair,.transport,.event-controls,#scope-layout,.scope-modes) button{min-height:34px;padding:5px 10px}
+#scope #pin-a{color:var(--green);border-color:#80b2ab}
+#scope :is(#scope-layout,.scope-modes,.paired-tools>div){
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;
+ background:#eaf1ee;box-shadow:inset 0 0 0 1px #e2ebe7;padding:3px;border-radius:8px
+}
+#scope :is(#scope-layout,.scope-modes,.paired-tools>div) button{
+ border-color:transparent;border-radius:6px;background:transparent;min-height:29px;
+ padding:4px 11px;color:var(--muted);white-space:nowrap;line-height:1.25;
+}
+#scope :is(#scope-layout,.scope-modes,.paired-tools>div) button[aria-pressed=true]{
+ color:#07584e;background:white;border-color:#c7dcd5;box-shadow:0 1px 2px #26544710
+}
+#scope :is(#scope-layout,.scope-modes,.paired-tools>div) button:hover{background:white;color:var(--green)}
+#scope .scope-modes{margin-bottom:12px}
+#scope .record-inspector{min-width:0}
+#scope .event-controls{display:grid;gap:8px;min-width:0}
+#scope .event-controls :is(fieldset,label,div){min-width:0}
+#scope .event-controls :is(div,label){display:flex;gap:5px}
+#scope .event-controls label{flex-direction:column;gap:3px}
+#scope .event-controls :is(select,input,button){width:100%;min-width:0;height:34px;min-height:34px;padding:4px 7px}
+#scope .event-controls button{white-space:nowrap}
+#scope #event-status{margin:0;overflow-wrap:anywhere}
+#scope .error{color:#a33618}
+#scope fieldset{border:none;border-top:1px solid var(--rule);margin:2px 0 0;padding:5px 0 0}
+#scope legend{font-size:14px;font-weight:600;color:var(--ink);padding-right:8px}
+#scope #event-clip{margin-top:8px}
+#scope #scope-stats{margin:15px 0 0}
+#scope #scope-stats summary{font-size:14px;color:var(--ink);font-weight:620;cursor:pointer}
+#scope #metrics{display:block;overflow:auto;padding:0;margin:10px 0 0;background:none}
+#scope #metrics table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap;font-size:14px;line-height:1.6}
+#scope #metrics :is(th,td){padding:7px 11px;border:0;border-bottom:1px solid var(--rule);color:var(--ink);text-align:right}
+#scope #metrics th{font-weight:600}
+#scope #metrics th:first-child{text-align:left;white-space:normal;overflow-wrap:anywhere;min-width:6em;max-width:14em}
+#scope #metrics thead th{background:#eff5f3;color:#37575a}
+#scope #metrics td{font:15px/1.6 Consolas,monospace}
+#scope #metrics tr:hover td{background:#f7faf9}
+#scope #scope-traces{min-width:0}
+@media(min-width:961px) and (max-width:1220px){
+ #scope .record-body{grid-template-columns:minmax(0,1fr) 247px;gap:13px}
+ #scope .record-inspector{padding-inline-start:13px}
+ #scope #pair-delta{font-size:13px}
+ #scope .paired-tools button{padding-inline:7px}
+}
+
+/* The word timeline uses the same scope and time axis as event search. */
+#main #scope .record-inspector .scope-modes{grid-template-columns:.87fr 1fr 1fr}
+#main #scope .record-inspector .scope-modes button{padding-inline:3px;font-size:14px}
+#scope #word-panel{min-width:0;font-size:14px;line-height:1.5}
+#scope #word-panel p{margin:6px 0;overflow-wrap:anywhere}
+#scope #word-panel :is(button,input,select){min-width:0;min-height:32px;height:auto;padding:4px 8px;line-height:1.35;font-size:14px}
+#scope #word-panel button{white-space:nowrap;font-weight:580}
+#scope #word-panel select{width:100%;margin-top:3px;overflow:hidden;text-overflow:ellipsis}
+#scope #word-panel .word-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(112px,1fr);gap:7px}
+#scope #word-panel label{min-width:0}
+#scope #word-panel :is(.word-reference,.word-nav,.word-clip,#word-bank){display:flex;justify-content:space-between;gap:6px;align-items:center;margin:6px 0;color:#284c52;font-variant-numeric:tabular-nums}
+#scope #word-panel :is(.word-reference,#word-bank) span{overflow-wrap:anywhere;min-width:0}
+#scope #word-panel :is(.word-reference,#word-bank) button{color:var(--green);background:none;border-color:transparent;font-size:13px;min-height:25px;padding:1px 3px}
+#scope #word-panel :is(.word-reference,#word-bank) button:hover{background:#e6f3f0}
+#scope #word-list{display:grid;gap:5px}
+#scope #word-list button{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:1px 4px;width:100%;padding:6px 9px;text-align:left;white-space:normal;overflow-wrap:anywhere;color:#264854;background:white;border:1px solid var(--rule);box-shadow:none;font-weight:500}
+#scope #word-list button[aria-pressed=true],#scope #word-list button:hover{color:#07584e;background:#e6f5f0;border-color:#479983}
+#scope #word-list button b{font-size:14px;font-weight:675;font-variant-numeric:tabular-nums}
+#scope #word-list button span{font:14px/1.35 Consolas,"Microsoft YaHei",monospace;text-align:left;min-width:0}
+#scope #word-list button .word-edges{flex-basis:100%;font-family:inherit;font-size:13px}
+#scope .word-clip label{display:flex;align-items:center;gap:4px;white-space:nowrap}
+#scope .word-clip input{width:69px;text-align:right}
+#scope #word-save{width:100%;color:var(--green)}
+#scope #word-note{font-size:13px}
+#scope #word-summary.error,#scope #word-note.error{color:#9d341c}
+#main #fault-timeline{scroll-margin-top:calc(var(--mt-height,68px) + 24px)}

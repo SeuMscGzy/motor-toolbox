@@ -358,3 +358,90 @@ html:has(:is(.lesson-studio,.lab-studio)[open]){overflow:hidden;scrollbar-gutter
  .lesson-layout #harmonic-lab>#hx-board #hx-bins{margin-block:2px 6px}
  .lesson-layout #harmonic-lab>#hx-board #hx-bins button{height:6.4rem}
 }
+
+/* Read the sentence and inspect its named states without leaving the diagram. */
+.lesson-layout #weave-title.has-cues {
+  border-left:2px solid #6bb2aa;
+  line-height:1.92;
+  text-wrap:pretty;
+  color:#2a414b;
+  padding:.05rem 0 .05rem .85rem;
+}
+.lesson-layout #weave-title.has-cues::before {
+  content:"点选演示";
+  display:inline;
+  color:#45665f;
+  padding-right:.65rem;
+  margin-right:.6rem;
+  border-right:1px solid #b8d4cd;
+  font-size:.85em;
+  font-weight:600;
+  white-space:nowrap;
+}
+.lesson-layout #weave-title .lesson-cue {
+  display:inline;
+  vertical-align:baseline;
+  color:#006b61;
+  border:0;
+  border-radius:.18em;
+  box-shadow:none;
+  background:transparent;
+  padding:0 .04em;
+  margin:0;
+  min-height:0;
+  min-width:0;
+  text-indent:0;
+  font:inherit;
+  font-weight:600;
+  font-variant-numeric:tabular-nums;
+  text-decoration:underline dotted #339387;
+  text-decoration-thickness:1.5px;
+  text-underline-offset:4px;
+  text-decoration-skip-ink:none;
+  white-space:nowrap;
+  cursor:pointer;
+}
+.lesson-layout #weave-title .lesson-cue:hover,
+.lesson-layout #weave-title .lesson-cue:focus-visible {
+  background:#def3ec;
+  color:#00514a;
+  text-decoration-style:solid;
+}
+.lesson-layout #weave-title .lesson-cue:focus-visible {outline:2px solid #177465;outline-offset:3px}
+.lesson-layout #weave-title .lesson-cue:active {background:#bce8da}
+@media print {
+  .lesson-layout #weave-title.has-cues::before {content:none}
+  .lesson-layout #weave-title .lesson-cue {text-decoration:none;color:inherit}
+}
+.lesson-layout #weave-title .lesson-cue[aria-current] {
+  color:#004b43;
+  background:#cceee3;
+  box-shadow:0 0 0 2px #cceee3;
+  text-decoration-style:solid;
+  text-decoration-color:#04796b;
+}
+
+/* Current-loop article. The two panels share a logarithmic frequency scale. */
+.lesson-prose figure.loop-comparison{
+  display:block;margin:22px 0 27px;background:#fff;border:1px solid #c9dcda;
+  padding:16px 18px 0;border-radius:12px;overflow:hidden
+}
+.lesson-prose figure.loop-comparison[hidden]{display:none}
+.loop-comparison .loop-shift{
+  display:flex;align-items:center;gap:16px;min-height:36px;margin:0 4px 12px;
+  font:600 15px/1.45 var(--mt-font,system-ui,sans-serif);color:#183e48
+}
+.loop-shift input{flex:1;min-width:80px;max-width:none;margin:0;accent-color:#007369;cursor:pointer}
+.loop-shift input:focus-visible{outline:2px solid #007369;outline-offset:4px}
+.loop-shift output{min-width:5em;text-align:right;color:#006d63;font-variant-numeric:tabular-nums}
+.loop-shift span{display:flex;gap:8px;align-items:center;font-weight:500;color:#49646c}
+.loop-shift span:before,.loop-shift label:before{content:"";display:inline-block;width:28px;border-top:2px dashed #6e858d}
+.loop-shift label:before{margin-right:8px;vertical-align:middle;border-top:3px solid #006d63}
+.lesson-prose figure.loop-comparison svg{
+  display:block;width:100%;height:auto;overflow:visible;
+  font-family:var(--mt-font,system-ui,sans-serif);font-variant-numeric:tabular-nums
+}
+.lesson-prose figure.loop-comparison figcaption{
+  border-top:1px solid #dce8e6;margin:10px 0 0;padding:12px 4px 14px;
+  font-size:15px;color:#385761;line-height:1.75;text-align:left
+}

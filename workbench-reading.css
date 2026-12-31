@@ -389,3 +389,187 @@
 :root[data-workbench="lab-hardware-chain"] .lab-explanation h3,
 :root[data-workbench="lab-position-sensors"] .ps-map-story .lab-explanation h3,
 :root[data-workbench="analysis-order-ramp"] .lab-explanation h3{color:#e4f7f3}
+
+/* Standalone lessons. The host article already provides its own title and
+   instructions, so the embedded view retains the plot's full dark canvas. */
+[data-laboratory] .lab-motif{
+  display:block;aspect-ratio:13/7;width:170px;max-width:100%;margin:0 auto;
+  background-image:url("./lab/lesson-lines.svg");background-repeat:no-repeat;
+  background-size:400% 400%;background-position:calc(100% * var(--tx) / 3) calc(100% * var(--ty) / 3)
+}
+html.experiment-embed [data-bench-title]{display:none!important}
+@media screen and (min-width:960px) {
+  html:root[data-laboratory][data-workbench]:not(.experiment-embed) body:has(>.site-shell){
+    background:var(--mt-bg);
+    --lab-edge:#355b62;--lab-panel:#13343d;--lab-plot:#0e2a33;
+    --lab-card:#fcfefd;--lab-dim:#425f65;
+  }
+  :root[data-laboratory]:not(.experiment-embed) body>main#main{padding-top:0}
+  :root[data-laboratory]:not(.experiment-embed) body [data-bench-title]{
+    display:grid;align-items:center;grid-template-columns:minmax(0,1fr) minmax(245px,25%);
+    width:100%;max-width:none;margin:0 auto;gap:4.6%;
+    padding:22px 0 20px;border:0;border-radius:0;
+    color:var(--mt-ink);background:none;box-shadow:none;text-align:left;letter-spacing:0
+  }
+  :root[data-laboratory]:not(.experiment-embed) body>[data-bench-title]{width:var(--mt-width)}
+  :root[data-laboratory]:not(.experiment-embed) [data-bench-title] .lab-overview{
+    display:block;padding:0;max-width:100%;min-width:0;margin:0;border:0;background:none
+  }
+  :root[data-laboratory]:not(.experiment-embed) body [data-bench-title] .lab-overview h1{
+    font:720 clamp(28px,2.24vw,34px)/1.36 var(--mt-font);letter-spacing:-.025em;
+    margin:5px 0 8px;max-width:none;color:var(--mt-ink);text-wrap:balance;
+  }
+  :root[data-laboratory]:not(.experiment-embed) body [data-bench-title] .lab-kind{
+    margin:0;color:var(--mt-accent);letter-spacing:.03em;font:650 14px/1.45 var(--mt-font)
+  }
+  :root[data-laboratory]:not(.experiment-embed) body [data-bench-title] .lab-summary{
+    color:var(--lab-dim);font:400 16px/1.8 var(--mt-font);
+    margin:0;max-width:57em;text-align:left;letter-spacing:0;text-wrap:pretty;
+  }
+  :root[data-laboratory]:not(.experiment-embed) body [data-bench-title] .lab-echo{
+    display:grid;justify-items:center;gap:6px;min-width:0;text-align:center;
+    margin:0;padding:0;border:0;background:transparent
+  }
+  :root[data-laboratory]:not(.experiment-embed) body [data-bench-title] p.workbench-origin{
+    margin:0;padding:0;font:500 13px/1.6 var(--mt-font);color:var(--mt-muted)
+  }
+  :root[data-laboratory]:not(.experiment-embed) body [data-bench-title] p.workbench-origin span{
+    font:inherit;color:inherit;margin:0 .35em 0 0
+  }
+  :root[data-laboratory]:not(.experiment-embed) body [data-bench-title] p.workbench-origin a{
+    color:var(--mt-accent);font:600 14px/1.55 var(--mt-font);text-decoration:none
+  }
+  :root[data-laboratory]:not(.experiment-embed) body [data-bench-title] p.workbench-origin a:hover{
+    text-decoration:underline;text-underline-offset:4px
+  }
+  :root[data-laboratory]:not(.experiment-embed) body.instrument-page main#main .instrument-start[role=note]{
+    margin:0;padding:10px 0 13px;border-top:1px solid var(--mt-border);
+    border-inline-start:0;line-height:1.68;
+  }
+  :root[data-laboratory]:not(.experiment-embed) body main#main .instrument-start[role=note] > :is(strong,span,p){
+    color:var(--lab-dim);font:400 14px/1.65 var(--mt-font)
+  }
+  :root[data-laboratory]:not(.experiment-embed) body main#main .instrument-start[role=note]>strong{color:var(--mt-ink);font-weight:630}
+  :root[data-laboratory]:not(.experiment-embed) body main#main .instrument-start[role=note]>span{color:var(--mt-accent);font-weight:630}
+  :root[data-laboratory]:not(.experiment-embed) body main#main .walk-ready{
+    --walk-bg:var(--lab-card);--walk-ink:var(--mt-ink);--walk-sub:var(--lab-dim);
+    --walk-border:#cbded9;--walk-accent:var(--mt-accent);
+    background:white;color:var(--mt-ink);border:1px solid var(--walk-border);border-left:4px solid var(--mt-accent);
+    border-radius:12px;margin:0 0 15px;padding:13px 20px;box-shadow:var(--mt-shadow)
+  }
+  :root[data-laboratory]:not(.experiment-embed) main#main .walk-ready .walk-nav button:not([disabled]){
+    background:var(--mt-accent);color:white;border-color:var(--mt-accent);font-weight:600;box-shadow:none
+  }
+  :root[data-laboratory]:not(.experiment-embed) main#main .walk-ready .walk-nav button:hover:not(:disabled){background:var(--mt-hover)}
+  :root[data-laboratory]:not(.experiment-embed) main#main .walk-ready .walk-nav button:disabled{
+    background:var(--mt-soft);color:#52666b;border-color:var(--mt-border);opacity:1
+  }
+  :root[data-laboratory]:not(.experiment-embed) main#main .walk-ready :is(.walk-catalog,.walk-frame,.walk-library,.walk-observation){
+    background:none;border-color:var(--mt-border);color:var(--lab-dim)
+  }
+  :root[data-laboratory]:not(.experiment-embed) main#main .walk-ready :is(.walk-nav span,.walk-nav output,p.walk-intro,summary){color:var(--lab-dim)}
+  :root[data-laboratory]:not(.experiment-embed) main#main .walk-ready h3{color:var(--mt-ink)}
+  :root[data-laboratory]:not(.experiment-embed) main#main .walk-ready [data-walk-step]{color:var(--mt-ink);background:white}
+  :root[data-laboratory]:not(.experiment-embed) main#main .walk-ready [data-walk-step]:is([aria-pressed=true],:hover){
+    background:var(--mt-tint);color:var(--mt-hover);border-color:#a2cdc2
+  }
+  :root[data-laboratory]:not(.experiment-embed) main#main :is(.walk-ready,[data-bench-title]) :is(a,button,summary):focus-visible{
+    outline:2px solid var(--mt-accent);outline-offset:4px
+  }
+  :root[data-laboratory]:not(.experiment-embed) body>main#main>:is(.stage,.panel,.notes,.or-panel,.rs-console,.scope-console,.bench,.chain,article,.prediction,.results,.method){
+    border-color:var(--lab-edge);border-radius:var(--mt-radius);
+    background:var(--lab-panel);color:#edf7f5;
+  }
+  :root[data-laboratory]:not(.experiment-embed) body>main#main>:is(.workbench-explanation,.lab-explanation,.instrument-note,.instrument-journey,.or-notes,.rs-method,footer){
+    color:var(--mt-ink);border-color:var(--mt-border);
+  }
+  :root[data-laboratory]:not(.experiment-embed) body>main#main .instrument-journey{
+    margin-top:24px;border-top:1px solid var(--mt-border)
+  }
+}
+
+@media screen and (min-width:960px){
+  :root[data-laboratory]:not(.experiment-embed) main#main :is(.instrument-journey-title span,.instrument-journey a,.instrument-note a,.lab-explanation a,footer a,.or-notes a){
+    color:var(--mt-accent);text-underline-offset:4px
+  }
+  :root[data-laboratory]:not(.experiment-embed) main#main .instrument-journey :is(p,li),
+  :root[data-laboratory]:not(.experiment-embed) main#main>.lab-explanation :is(h3,p),
+  :root[data-laboratory]:not(.experiment-embed) main#main>:is(footer,.or-notes) > :is(p,span,h2),
+  :root[data-laboratory]:not(.experiment-embed) body footer.or-footer .wrap{
+    color:var(--lab-dim)
+  }
+  :root[data-laboratory]:not(.experiment-embed) main#main :is(.instrument-journey,.instrument-note)>a:hover,
+  :root[data-laboratory]:not(.experiment-embed) main#main :is(.instrument-journey,.lab-explanation,.or-notes,footer) a:hover{
+    color:var(--mt-hover);text-decoration:underline
+  }
+  :root[data-workbench=lab-index]:not(.experiment-embed) body main#main .transport{
+    color:var(--lab-dim);background:white;padding:12px 18px;border:1px solid var(--mt-border);
+    box-shadow:var(--mt-shadow);border-radius:12px;margin:0 0 14px
+  }
+  :root[data-workbench=lab-index]:not(.experiment-embed) main#main #motion-note{color:var(--lab-dim)}
+  :root[data-workbench=lab-index]:not(.experiment-embed) main#main .transport button{
+    color:white;background:var(--mt-accent);border-radius:8px;border:1px solid var(--mt-accent);font:600 15px/1.5 var(--mt-font)
+  }
+  :root[data-workbench=lab-index]:not(.experiment-embed) main#main .transport button.secondary{
+    background:white;color:var(--mt-accent);border-color:#a3beb9
+  }
+  :root[data-workbench=lab-index]:not(.experiment-embed) main#main .transport button:hover{background:var(--mt-hover);color:white}
+  :root[data-workbench=lab-index]:not(.experiment-embed) body>main#main>section.experiment{
+    padding:0;background:none;margin-bottom:34px;border:0;box-shadow:none
+  }
+  :root[data-workbench=lab-index]:not(.experiment-embed) main#main .section-head{padding-block:10px;color:var(--mt-ink)}
+  :root[data-workbench=lab-index]:not(.experiment-embed) main#main .section-head :is(h2,p){color:var(--mt-ink)}
+  :root[data-workbench=lab-index]:not(.experiment-embed) main#main .section-head :is(a,span,.eyebrow){color:var(--mt-accent)}
+  :root[data-laboratory]:not(.experiment-embed) body>main#main>:is(.method,.results){
+    margin:22px 0;padding:24px 28px
+  }
+  :root[data-workbench=lab-hardware-chain]:not(.experiment-embed) body>main#main>.notes{margin:22px 0;padding:22px 26px}
+  :root[data-workbench=analysis-fourier]:not(.experiment-embed) body main#main .plots{
+    background:var(--lab-panel);border-radius:var(--mt-radius);border-color:var(--lab-edge)
+  }
+  :root[data-workbench=analysis-fourier]:not(.experiment-embed) body main#main .lesson-grid :is(p,h3){color:var(--lab-dim)}
+  :root[data-workbench=analysis-fourier]:not(.experiment-embed) body main#main .lesson-grid :is(h3,span){color:var(--mt-ink)}
+  :root[data-workbench=analysis-spectrum-exercises]:not(.experiment-embed) main#main .rs-method article{
+    color:#e7f4f5
+  }
+  :root[data-workbench=analysis-order-ramp]:not(.experiment-embed) main#main .or-notes .lab-explanation a,
+  :root[data-workbench=analysis-order-ramp]:not(.experiment-embed) main#main .or-notes .or-grid a,
+  :root[data-workbench=analysis-fourier]:not(.experiment-embed) main#main .wrap.fft-crosslink a{color:#89edda}
+}
+
+/* Controls follow a guided observation only when its author requested a
+   concrete graph or readout. The article itself retains its own scroll. */
+.walk-reading,.walk-back{display:none}
+@media screen and (min-width:960px) and (min-height:540px){
+  :root[data-laboratory] main#main .walk-ready .walk-nav.walk-follow{
+    position:fixed;z-index:42;top:var(--mt-height);left:50%;transform:translateX(-50%);
+    display:flex;flex-wrap:nowrap;width:var(--mt-width);box-sizing:border-box;
+    border:1px solid #b6d3ce;border-top:0;border-radius:0 0 12px 12px;
+    background:white;padding:12px 18px;gap:12px;box-shadow:0 10px 20px #081f2921;
+    line-height:1.5;font-family:var(--mt-font);text-align:left
+  }
+  :root[data-laboratory] main#main .walk-ready .walk-nav.walk-follow button{
+    flex:0 0 auto;min-height:36px;white-space:nowrap
+  }
+  :root[data-laboratory] main#main .walk-ready .walk-nav.walk-follow button.walk-back:not(:disabled){
+    display:inline-flex;background:white;color:var(--mt-accent);border-color:#b1cbc7;font-weight:500
+  }
+  :root[data-laboratory] main#main .walk-ready .walk-nav.walk-follow button.walk-back:not(:disabled):hover{background:var(--mt-soft)}
+  :root[data-laboratory] main#main .walk-ready .walk-follow .walk-reading{display:block;flex:1;min-width:0}
+  :root[data-laboratory] main#main .walk-follow .walk-reading b{font-size:16px;color:var(--mt-ink)}
+  :root[data-laboratory] main#main .walk-follow .walk-reading p{
+    margin:3px 0 0;text-wrap:pretty;font:400 14.5px/1.6 var(--mt-font);color:var(--lab-dim)
+  }
+  :root[data-laboratory] main#main .walk-focus{outline:2px solid #fba957;outline-offset:4px}
+  :root.experiment-embed[data-laboratory] main#main .walk-ready .walk-nav.walk-follow{
+    top:0;width:calc(100% - 28px);padding:10px 15px;--lab-dim:#425f65;--walk-sub:#47676a;
+    --walk-accent:#006f60;color:var(--mt-ink)
+  }
+  :root.experiment-embed[data-laboratory] main#main .walk-nav.walk-follow [data-walk-progress]{color:var(--lab-dim)}
+  :root.experiment-embed[data-laboratory] main#main .walk-nav.walk-follow :is([data-walk-prev],[data-walk-next]):disabled{
+    border:1px solid #c3d4cd;background:var(--mt-soft);color:#425f65;opacity:1
+  }
+  :root.experiment-embed[data-laboratory] main#main .walk-nav.walk-follow :is([data-walk-prev],[data-walk-next]):not(:disabled){
+    color:white;background:var(--mt-accent)
+  }
+}

@@ -1,5 +1,5 @@
 <!doctype html>
-<html data-workbench="analysis-spectrum-exercises" lang="zh-CN">
+<html data-laboratory data-workbench="analysis-spectrum-exercises" lang="zh-CN">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101a30">
 <title>频谱对照实验 · 电机百宝箱</title>
@@ -13,10 +13,10 @@
 <nav class="site-nav" aria-label="主导航"><a href="../guide/learn.html" aria-current="location">原理学习</a><a href="../guide/implement.html">具体实施</a><a href="../guide/diagnose.html">分析工具</a></nav>
 <div class="site-actions">
 <button type="button" class="site-find" aria-label="站内搜索" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.2"/><path d="m16 16 5 5"/></svg>搜索<kbd>Ctrl K</kbd></button>
-<a class="ask-top" href="../assistant.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 3v-3a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2z"/><path d="M8 9h8m-8 4h5"/></svg>问百宝箱</a>
+<a class="ask-top" href="../assistant.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 3v-3a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2z"/><path d="M8 9h8m-8 4h5"/></svg>问小箱</a>
 </div></div></header>
 <main id="main" class="wrap">
-<header class="record-header"><h1 id="fft-title">采样区间与窗函数对频谱的影响</h1><p>从同一份记录里截取两段数据，得到的谱峰可能不同。先在时域图上确认起止时刻和运行状态，再比较单边幅值谱。固定采样区间，只改变窗函数，可以把加窗的影响和工况变化区分开来。</p></header>
+<header class="record-header" data-bench-title><div class="lab-overview"><p class="lab-kind">频域分析实验　·　合成记录</p><h1 id="fft-title">采样区间与窗函数对频谱的影响</h1><p class="lab-summary">从同一份记录里截取两段数据，得到的谱峰可能不同。先在时域图上确认起止时刻和运行状态，再比较单边幅值谱。固定采样区间，只改变窗函数，才能区分加窗和工况变化各自的影响。</p></div><div class="lab-echo"><span aria-hidden="true" class="lab-motif" style="--tx:2;--ty:2"></span><p class="workbench-origin"><span>原理正文</span> <a href="../guide/spectrum.html#steps">频谱与加窗</a></p></div></header>
 <section id="workbench" class="rs-console" aria-labelledby="bench-title">
 <header class="rs-console-head"><div><h2 id="bench-title">记录、通道与分析窗</h2></div><span id="rs-source" class="rs-tag">离线 · 合成样例</span></header>
 <div class="rs-source-tools"><details class="record-examples"><summary>合成样例与原始 CSV</summary><div><button id="rs-coherent" type="button">50 Hz · 落在频点</button><button id="rs-leak" type="button">53 Hz · 介于两点之间</button><a href="./spectrum-sample.csv" download>格式样例 CSV</a></div><p>在“频率范围”里选“局部放大”，用 512 点窗比较 50 Hz 和 53 Hz。再把窗长改为 256 点，切换两组样例，观察相邻谱线的高度。</p></details></div>

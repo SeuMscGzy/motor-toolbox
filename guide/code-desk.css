@@ -1,0 +1,205 @@
+/* The index stays visible while a listing is open, without obscuring its first line. */
+.module-implement :is(.code-library,.manual-reference-library).has-directory{
+  display:grid;grid-template-columns:clamp(208px,18vw,240px) minmax(0,1fr);
+  align-items:start;gap:clamp(20px,2.5vw,36px);margin-top:0
+}
+.module-implement .example-directory{
+  position:sticky;top:calc(var(--mt-height) + 74px);max-height:calc(100vh - var(--mt-height) - 96px);
+  overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:2px 16px 12px 0;
+  border-right:1px solid var(--mt-border);font-family:var(--mt-font)
+}
+.module-implement .directory-label{
+  color:var(--mt-muted);padding:0 10px 10px;font-size:14px;line-height:1.6;font-weight:600
+}
+.module-implement button.directory-link{
+  display:grid;grid-template-columns:auto 1fr auto;align-items:baseline;gap:10px;
+  font:500 14px/1.6 var(--mt-font);padding:11px 10px;margin:3px 0;min-height:0;cursor:pointer;
+  text-align:left;background:none;color:#304c55;width:100%;border-radius:8px;border:0
+}
+.module-implement .directory-link:hover{background:#eaf1ef;color:var(--mt-accent)}
+.module-implement .directory-link[aria-current]{
+  color:#005e52;background:#dcefe9;font-weight:650
+}
+.module-implement .directory-number,.module-implement .directory-count{font:13px/1 var(--mt-mono);color:#587378}
+.module-implement .directory-link[aria-current] .directory-number{color:var(--mt-accent);font-weight:700}
+.module-implement .example-list{min-width:0}
+.catalog-layout .module-implement .example-list .code-case-group{margin:0 0 30px;scroll-margin-top:calc(var(--mt-height) + 72px)}
+.module-implement .example-list .code-environment{margin:0 0 17px}
+.module-implement .example-list .code-environment summary{
+  display:flex;align-items:center;gap:9px;cursor:pointer;list-style:none;
+  font-size:14px;font-weight:500;line-height:1.6
+}
+.module-implement .example-list .code-environment summary::before{
+  content:'>_';display:inline-flex;align-items:center;justify-content:center;color:var(--mt-accent);
+  font:600 13px/1.15 var(--mt-mono);border:1px solid #b3cbc6;border-radius:5px;padding:2px 4px 3px;background:white
+}
+.module-implement .example-list .code-environment summary::after{
+  content:"";width:6px;height:6px;transform:rotate(45deg);border:solid currentColor;
+  border-width:0 1.5px 1.5px 0;margin:-4px 3px 0 4px
+}
+.module-implement .example-list .code-environment[open] summary::after{transform:rotate(225deg);margin-top:4px}
+.manual-layout.catalog-layout .module-implement .example-list .code-case-group>h3,
+.manual-layout.catalog-layout .module-implement .example-list .code-case>summary{
+  display:grid;grid-template-columns:minmax(12rem,1.34fr) minmax(9.5rem,.94fr) minmax(10rem,1.1fr) 1rem;
+  align-items:center;gap:.8rem;padding-inline:18px
+}
+.manual-layout.catalog-layout .module-implement .example-list .code-case-group>h3 span{
+  font-size:18px;line-height:1.65;letter-spacing:.01em;margin-left:-18px
+}
+.manual-layout.catalog-layout .module-implement .example-list .code-case-group>h3 small{
+  display:flex;align-items:center;gap:8px;color:#52676c;font-size:13px;font-weight:550;letter-spacing:.02em
+}
+.module-implement .example-list .code-case-group>h3 small::before{
+  content:'';width:7px;height:7px;border-radius:50%;background:#188679
+}
+.module-implement .example-list .code-case-group>h3 small+small::before{background:#b0642d}
+.manual-layout.catalog-layout .module-implement .example-list .code-case>summary strong{
+  font:550 15.5px/1.63 var(--mt-font);text-wrap:pretty
+}
+.manual-layout.catalog-layout .module-implement .example-list .code-case>summary small{
+  font:14px/1.55 var(--mt-mono);color:#44626a;overflow-wrap:anywhere
+}
+.catalog-layout .module-implement .example-list .code-case>summary{min-height:54px;padding-block:13px}
+.catalog-layout .module-implement .example-list .code-case[open]>summary{background:#e2f2ed}
+.catalog-layout .module-implement .example-list .code-case[open]>summary strong{color:var(--mt-hover)}
+.module-implement .source-actions{display:flex;align-items:center;gap:16px;padding:14px 16px 0}
+.module-implement .source-modes{display:inline-flex;align-items:center;gap:2px;padding:3px;background:#eef3f2;border-radius:8px}
+.module-implement .source-actions button{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:6px 13px;margin:0;min-height:0;border-radius:6px;font:550 14px/1.45 var(--mt-font);
+  color:#425f65;background:none;border:0;cursor:pointer
+}
+.module-implement .source-actions button[aria-pressed=true]{
+  color:var(--mt-hover);background:#fff;box-shadow:0 1px 4px #203e401e
+}
+.module-implement .source-actions button:hover{color:var(--mt-accent)}
+.module-implement .case-status{color:#49646b;font:13px/1.5 var(--mt-font);margin-left:auto}
+.module-implement .source-actions .case-zip{
+  background:var(--mt-accent);color:white;border-radius:8px;font-weight:600;
+  padding:8px 14px;white-space:nowrap
+}
+.module-implement .source-actions .case-zip:hover{color:white;background:var(--mt-hover)}
+.module-implement .source-actions .case-zip::before{
+  content:'';width:16px;height:16px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20' fill='none' stroke='white' stroke-width='1.7' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M10 2v10m-4-4 4 4 4-4M2.5 12v4a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-4'/%3E%3C/svg%3E")
+}
+.module-implement .example-list .code-case>.language-grid{margin:12px 16px 16px}
+.module-implement .example-list .code-case>.language-grid.is-single{grid-template-columns:minmax(0,1fr)}
+.module-implement .example-list .code-case .language-panel{min-width:0}
+.module-implement .example-list .language-grid:not(.is-single) .code-head{padding-inline:11px}
+.module-implement .example-list .language-grid:not(.is-single) .language-panel>.code pre{
+  font-size:13px;line-height:1.68;padding-inline:12px
+}
+.module-implement .example-list .code-case .language-panel .language-head{padding:12px 14px}
+.module-implement .example-list .code-case .language-download{max-width:100%;font-size:13px}
+.module-implement .example-list .code-case .language-panel .code-preview pre{max-height:min(54vh,42rem)}
+.module-implement .example-list .code-case .language-panel .code-preview[open] .code-head{border-radius:0}
+@media screen and (max-width:1150px){
+  .module-implement :is(.code-library,.manual-reference-library).has-directory{grid-template-columns:190px minmax(0,1fr);gap:18px}
+  .module-implement .example-directory{padding-right:9px}
+  .module-implement button.directory-link{font-size:13.5px;padding-inline:6px;gap:6px}
+  .module-implement .directory-count{display:none}
+  .manual-layout.catalog-layout .module-implement .example-list .code-case>summary small{font-size:13px}
+  .manual-layout.catalog-layout .module-implement .example-list .code-case>summary strong{font-size:15px}
+}
+@media print,screen and (max-width:995px){
+  .module-implement :is(.code-library,.manual-reference-library).has-directory{display:block}
+  .module-implement .example-directory{display:none}
+}
+@media print{.module-implement .source-actions{display:none}}
+/* The manuals use the same shelf as the paired examples. On a narrow
+   browser window the original in-page list remains available instead. */
+@media screen and (min-width:996px){
+  .desk-ready .manual-reference-library.has-directory .resource-jumps{display:none}
+}
+.catalog-layout .module-implement .example-list .manual-reference-group{margin:0 0 32px}
+.module-implement .manual-reference-library .example-list>p{
+  margin:0 0 17px;line-height:1.6;font-size:14px;color:var(--mt-muted)
+}
+.module-implement.is-filtered .manual-reference-library .example-list>p{display:none}
+.module-implement .example-list .manual-reference-table{table-layout:fixed}
+.module-implement .example-list .manual-reference-table :is(td,th){
+  padding:13px 15px;overflow-wrap:anywhere;text-align:left;min-width:0;line-height:1.6
+}
+.module-implement .example-list .manual-reference-table th:nth-child(1){width:21%}
+.module-implement .example-list .manual-reference-table th:nth-child(2){width:22%}
+.module-implement .example-list .manual-reference-table th:nth-child(4){width:21%}
+.module-implement .example-list .manual-reference-table thead th{padding-block:9px}
+.module-implement .example-list .manual-reference-table tbody th{
+  font:650 15px/1.6 var(--mt-mono);letter-spacing:-.02em
+}
+.module-implement .example-list .manual-reference-table tbody td:nth-child(3){font-size:14px;color:#456067}
+.module-implement .manual-reference-table tbody th small{font:500 13px/1.5 var(--mt-font);color:var(--mt-muted);letter-spacing:normal}
+.module-implement .manual-reference-table a,.module-implement .platform-manual-list a{
+  font:550 14px/1.6 var(--mt-font);letter-spacing:0;white-space:normal;text-wrap:pretty
+}
+.module-implement .manual-reference-table a+a{margin-top:7px}
+.module-implement .platform-manual-list{
+  border:1px solid var(--mt-border);border-radius:var(--mt-radius);box-shadow:var(--mt-shadow);
+  overflow:hidden;padding:0;background:white;margin:0
+}
+.module-implement .platform-manual-list li{
+  padding:16px 18px;border-top:none;border-bottom:1px solid var(--mt-border);margin:0
+}
+.module-implement .platform-manual-list li:last-child{border-bottom:0}
+.module-implement .platform-manual-list li[id^="manual-ref-"]{
+  display:grid;grid-template-columns:minmax(13rem,33%) minmax(0,1fr) 8.5rem;
+  align-items:center;gap:4px 20px
+}
+.module-implement .platform-manual-list li:hover{background:#f5faf8}
+.module-implement .platform-manual-list strong{
+  font:600 15.5px/1.6 var(--mt-font);color:var(--mt-ink);overflow-wrap:anywhere;text-wrap:pretty
+}
+.module-implement .platform-manual-list small{display:block;font:500 13px/1.6 var(--mt-mono);color:var(--mt-muted)}
+.module-implement .platform-manual-list p{font:15px/1.65 var(--mt-font);margin:0;color:#3c565c}
+.module-implement .platform-manual-list .document-links{
+  display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:flex-end
+}
+.module-implement .platform-manual-list .document-links a{margin:0}
+.module-implement .platform-manual-list li:has(.document-links a+a) .document-links{
+  grid-column:1/-1;justify-content:flex-start;margin-top:6px
+}
+.module-implement .platform-manual-list li:has(.document-links a+a) p{grid-column:2/-1}
+.module-implement .example-list .manual-reference-table tbody tr:target,
+.module-implement .platform-manual-list li:target{background:#e4f4ee}
+.module-implement .manual-reference-table tr:target th,.module-implement .platform-manual-list li:target{
+  box-shadow:inset 3px 0 var(--mt-accent)
+}
+@media screen and (max-width:1260px){
+  .module-implement .example-list .manual-reference-table :is(td,th){padding-inline:10px}
+}
+
+.module-implement .example-list .code-preview[open] .code-head:has(.function-list){
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center
+}
+.module-implement .code-case .function-list{
+  font:14px/1.5 var(--mt-mono);border:1px solid #507279;background:#163940;
+  color:#eafffb;border-radius:6px;min-width:0;max-width:100%;width:fit-content;
+  height:31px;padding:3px 7px;cursor:pointer;color-scheme:dark
+}
+.module-implement .code-case .function-list:hover{border-color:#88ada7}
+.module-implement .code-case .function-list:focus-visible{outline:2px solid #8ce4c8;outline-offset:1px}
+.module-implement .code-case .code-preview .function-list+b{display:none}
+.module-implement .code-case .language-panel .code-preview pre code>span.function-here{
+  background:#24555e;box-shadow:inset 3px 0 #9be8c5
+}
+.module-implement .code-case .language-panel .code-preview pre code>span.function-here::before{color:#9be8c5}
+@media print{
+  .module-implement .code-case .function-list{display:none}
+  .module-implement .code-case .code-preview .function-list+b{display:block}
+}
+
+/* Shared rows line up the command blocks, summaries and two source panes. */
+@supports(grid-template-rows:subgrid){
+  @media screen and (min-width:996px){
+    .module-implement .example-list .code-case>.language-grid:not(.is-single){
+      row-gap:0;grid-template-rows:auto auto auto auto;align-items:stretch
+    }
+    .module-implement .example-list .language-grid:not(.is-single)>.language-panel{
+      display:grid;grid-template-rows:subgrid;grid-row:1/5;grid-template-columns:minmax(0,1fr);align-items:stretch
+    }
+    .module-implement .example-list .language-grid:not(.is-single)>.language-panel:nth-child(2){grid-column:2}
+    .module-implement .example-list .language-grid:not(.is-single) .code-preview[open]{
+      background:var(--mt-night)
+    }
+  }
+}

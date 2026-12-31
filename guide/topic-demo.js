@@ -1046,6 +1046,61 @@
     return {update,capture,opened:()=>dialog.open};
   }
 
+  // Wire selected phrases to their actual controls; keep plain text when scripting is off.
+  // Work with the rendered text nodes to preserve formula spans and avoid parsing HTML.
+  function wireExamples(card,cues,activate) {
+    if(!cues?.length) return;
+    const paragraph=document.getElementById('weave-title');
+    if(!paragraph) return;
+    const nodes=document.createTreeWalker(paragraph,NodeFilter.SHOW_TEXT);
+    const marks=[];
+    let index=0;
+    for(let node=nodes.nextNode();node;node=nodes.nextNode()){
+      let start=0;
+      while(index<cues.length){
+        const cue=cues[index], word=cue[0], at=node.nodeValue.indexOf(word,start);
+        if(at<0)break;
+        marks.push({node,at,cue});
+        start=at+word.length;
+        index++;
+      }
+    }
+    if(index!==cues.length)return;
+    card.id=card.id||'lesson-illustration';
+    const clear=()=>paragraph.querySelector('[aria-current]')?.removeAttribute('aria-current');
+    for(const type of ['input','change','pointerdown','click','keydown']){
+      card.addEventListener(type,clear,true);
+    }
+    for(const control of document.querySelectorAll('[data-lesson-compare-jump]'))control.addEventListener('click',clear);
+    for(const {node,at,cue} of marks.reverse()){
+      const label=cue[0],button=document.createElement('button');
+      button.type='button';
+      button.className='lesson-cue';
+      button.textContent=label;
+      button.title='在图中查看「'+label+'」';
+      button.setAttribute('aria-label',button.title);
+      button.setAttribute('aria-controls',card.id);
+      const chunk=node.splitText(at);
+      chunk.splitText(label.length);
+      chunk.replaceWith(button);
+      button.addEventListener('click',()=>{
+        clear();
+        activate(...cue.slice(1));
+        button.setAttribute('aria-current','true');
+        // Keep the next phrase and the diagram together, even when this
+        // sentence was reached at the bottom of the reader's viewport.
+        const diagram=card.querySelector('.lesson-scene svg')||card.querySelector('.demo-desk');
+        const end=diagram.getBoundingClientRect().bottom;
+        const top=paragraph.getBoundingClientRect().top;
+        const safe=Math.max(76,document.querySelector('header[data-site]')?.getBoundingClientRect().bottom||0)+10;
+        if(top<safe-5 || end>innerHeight-8){
+          window.scrollBy({top:top-safe,left:0,behavior:'instant'});
+        }
+      });
+    }
+    paragraph.classList.add('has-cues');
+  }
+
   for (const card of document.querySelectorAll('[data-topic-demo]')) {
     const q = selector => card.querySelector(selector);
     const data = JSON.parse(q('[data-demo-data]').textContent);
@@ -1539,7 +1594,12 @@
       movingToMinimum=Boolean(model && value===model.start && value>model.min);
       show(value);
     }
-    input.addEventListener(namedCases?'change':'input',()=>selectPosition(Number(input.value)));
+    input.addEventListener(namedCases?'change':'input',()=>{
+      // The disabled, transient "adjusted" option displays a free d-axis
+      // setting. It is not an index into the four named operating points.
+      if(fw&&input.value==='adjusted')return;
+      selectPosition(Number(input.value));
+    });
     if(card.dataset.lesson==='encoder-resolver'){
       const step=d=>selectPosition((position+d+1024)%1024);
       q('[data-enc-back]').addEventListener('click',()=>step(-1));
@@ -1704,5 +1764,32 @@
     }
     show(position);
     q('[data-demo-controls]').hidden=false;
+    wireExamples(card,data.cues,(value,secondary,direction)=>{
+      // Counter wrap requires a preceding sample. Apply both in order, even
+      // when the reader jumped in from a completely different counter value.
+      if(Array.isArray(value)){
+        for(const step of value)example(step);
+      }else example(value);
+      let target=input;
+      if(secondary!==undefined){
+        if(bridge) {
+          const leg=q('[data-leg-direction]');
+          leg.value=String(direction);
+          leg.dispatchEvent(new Event('change',{bubbles:true}));
+          bridge.seek(secondary);
+          target=q('[data-leg-time]');
+        }else{
+          target=[rotor,rotorTime,svm,coil,resolver,storeRatio,fw].find(Boolean);
+          target.value=secondary;
+          target.dispatchEvent(new Event('input',{bubbles:true}));
+        }
+      }
+      if(card.dataset.lesson==='commissioning' && value===3 && !referenceValues){
+        setReference({label:viewLabel(),values:shownValues},position);
+      }
+      syncReset();
+      // The next arrow key fine-tunes the same parameter shown in the sentence.
+      if(target.type==='range')target.focus({preventScroll:true});
+    });
   }
 })();

@@ -1,7 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="13" fill="#154c43"/>
-  <circle cx="32" cy="32" r="20" fill="none" stroke="#d0eddd" stroke-width="2.5" stroke-dasharray="5 3"/>
-  <circle cx="32" cy="32" r="12" fill="none" stroke="#d0eddd" stroke-width="2"/>
-  <path d="M32 32L45 21m-7 1 7-1-2 7" fill="none" stroke="#ffc08d" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="32" cy="32" r="3.1" fill="#ffc08d"/>
+  <defs>
+    <linearGradient id="case" x1="0" y1="0" x2="0.8" y2="1">
+      <stop stop-color="#117568"/><stop offset="1" stop-color="#0a3441"/>
+    </linearGradient>
+    <path id="pole" d="M25 12Q32 9 39 12l-1.8 5a17 17 0 0 0-10.4 0Z" fill="#a4e4d7"/>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#case)"/>
+  <use href="#pole" transform="rotate(0 32 32)"/>
+  <use href="#pole" transform="rotate(45 32 32)"/>
+  <use href="#pole" transform="rotate(90 32 32)"/>
+  <use href="#pole" transform="rotate(135 32 32)"/>
+  <use href="#pole" transform="rotate(180 32 32)"/>
+  <use href="#pole" transform="rotate(225 32 32)"/>
+  <use href="#pole" transform="rotate(270 32 32)"/>
+  <use href="#pole" transform="rotate(315 32 32)"/>
+  <circle cx="32" cy="32" r="11.5" stroke="#effff8" fill="none" stroke-width="2.5"/>
+  <path d="m32 32 14-14m-6-.2 6 .2.2 6" fill="none" stroke="#ffbb7d" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="32" cy="32" r="3.8" fill="#ffbb7d"/>
 </svg>

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="导入逐段正弦记录，查看给定到反馈的增益和相位差。选中频点可核对该段波形。"><title>闭环扫频与带宽 · 电机百宝箱</title>
+<link rel="icon" href="../mark.svg"><link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="./csv-desk.css"><link rel="stylesheet" href="./record-import.css"><link rel="stylesheet" href="./record-transfer.css"><link rel="stylesheet" href="./drive-desk.css"><link rel="stylesheet" href="./analysis-print.css"><script defer src="./record-data.js"></script><script defer src="./record-profiles.js"></script><script defer src="./record-import.js"></script><script defer src="./record-spectrum-core.js"></script><script defer src="./record-transfer.js"></script><script defer src="./drive-traces.js"></script><script defer src="./drive-core.js"></script><script defer src="./drive-plot.js"></script><script defer src="./sweep-plot.js"></script><script defer src="./drive-desk.js"></script><script defer src="./sweep-response-core.js"></script><script defer src="./sweep-response.js"></script><script defer src="./analysis-print.js"></script><link rel="stylesheet" href="../nav.css"><script defer src="../desktop.js"></script></head>
+<body class="measurement-page drive-desk" data-drive="sweep-response">
+<a class="skip" href="#main">跳到分析工具</a>
+<header class="header site-shell" data-site="../"><div class="wrap nav">
+<a class="logo" href="../index.html" aria-label="电机百宝箱首页"><img src="../mark.svg" width="36" height="36" alt=""><span>电机百宝箱<small>MOTOR TOOLBOX</small></span></a>
+<nav class="site-nav" aria-label="主导航"><a href="../guide/learn.html">原理学习</a><a href="../guide/implement.html">具体实施</a><a href="../guide/diagnose.html" aria-current="location">分析工具</a></nav>
+<div class="site-actions">
+<button type="button" class="site-find" aria-label="站内搜索" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.2"/><path d="m16 16 5 5"/></svg>搜索<kbd>Ctrl K</kbd></button>
+<a class="ask-top" href="../assistant.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 3v-3a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2z"/><path d="M8 9h8m-8 4h5"/></svg>问小箱</a>
+</div></div></header>
+<main id="main" class="wrap">
+<header class="record-header"><h1>闭环扫频与带宽</h1><p>导入逐段正弦记录，查看给定到反馈的增益和相位差。选中频点可核对该段波形。</p></header>
+<form id="drive" class="measurement-form" novalidate>
+<div class="csv-source drive-source"><label class="csv-open">打开本机 CSV<input type="file" id="dr-file" accept=".csv,.txt,.tsv,text/csv"></label><label>合成样例<select id="dr-sample"><option value="sweep">分段正弦 · 正常跟踪</option><option value="clipped">800 Hz 处限幅</option><option value="">自有记录</option></select></label>
+<button type="button" class="dr-text" id="dr-example">下载本例 CSV</button><span id="dr-origin" class="csv-origin"></span>
+<button class="record-switch" type="button" data-record-switch hidden aria-haspopup="dialog"><svg focusable="false" width="16" height="16" viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h15l-4-4M18 14H3l4 4"/></svg>转到其他工具</button></div>
+<div class="drive-mode"><label>频率来源<select id="dr-mode"><option value="tones">从逐段频率列读取</option><option value="single">单个频点 · 手动输入</option></select></label><label>起始时间（s）<input type="number" id="dr-start" value="" step="any"  placeholder=""></label><label>结束时间（s）<input type="number" id="dr-end" value="" step="any"  placeholder=""></label><button type="button" id="dr-all">全部时段</button></div><details class="drive-config" id="dr-config"><summary><b id="dr-config-title">信号、筛选条件与参考增益</b><span id="dr-config-note"></span></summary><fieldset class="drive-fields "><legend>同一时钟下的给定与反馈</legend><div class="drive-options"><label>给定列<select id="dr-ref" data-signal="ref"></select></label><label>反馈列<select id="dr-fb" data-signal="fb"></select></label><label>激励频率列（Hz）<select id="dr-tone" data-signal="tone"></select></label><label>限幅标志（选填，0 / 1）<select id="dr-limited" data-signal="limited"></select></label><label>激励频率（Hz）<input type="number" id="dr-frequency" value="" step="any" min="0" placeholder="本段频率"></label></div></fieldset><fieldset class="drive-fields "><legend>逐段筛选与带宽参考</legend><div class="drive-options"><label>每段先丢弃的周期数<input type="number" id="dr-skip" value="4" step="1" min="0" max="10000" placeholder=""></label><label>残差与响应变化上限（%）<input type="number" id="dr-limit" value="10" step="any" min="0" max="100" placeholder=""></label><label>参考增益<select id="dr-level"><option value="first">取最低频点</option><option value="manual">已知直流增益</option></select></label><label>直流增益（dB）<input type="number" id="dr-dc" value="0" step="any" min="-300" max="300" placeholder=""></label></div></fieldset><p id="dr-conditions"></p></details>
+<div class="drive-actions"><button class="measure-primary" type="submit">计算结果</button>
+<p role="status" id="dr-info"></p></div></form>
+<section class="drive-results" id="dr-results" aria-labelledby="dr-title" hidden>
+<div class="drive-result-head"><h2 id="dr-title">结果</h2><div><button type="button" id="dr-export">导出频点 CSV</button></div></div>
+<p class="drive-finding" id="dr-finding"></p>
+<dl class="drive-metrics" id="dr-metrics"></dl>
+<div id="dr-plot" class="drive-plot">
+<div class="dr-chart-tools"><div id="dr-marks"></div><div><span class="dr-hint">点击曲线或拖动游标查看各频点</span></div></div>
+<svg class="dr-plot-svg" role="img" aria-label="运行记录"></svg>
+<label class="dr-slider">游标<output for="dr-cursor"></output><input id="dr-cursor" type="range" min="0" value="0" max="1" aria-label="选择激励频率"><span data-window-span></span></label>
+</div>
+<div id="dr-inspector"></div>
+<div id="dr-table"></div>
+</section>
+<details class="measurement-help drive-help"><summary>所需记录与计算口径</summary>
+<p>可拖入 CSV、TSV 或 TXT。时间列可写 time_s、Time [ms] 或 时间 (μs)。没有时间列时请提供固定采样率。每份文件最多 32 MiB、25 万点。最多导入 16 个信号。记录仅在浏览器中处理。</p>
+<p>适用于分段正弦激励。逐行记录时间、激励频率、给定和反馈，频率在每段内保持不变，用 0 表示停顿。也可截取单个稳态频段并直接填写频率。多次扫到同一频率时，先截取其中一次扫频。连续调频、普通阶跃或随机波动不适用。</p>
+<p>每段开头丢弃指定周期，余下至少要有 3 周期。相邻样点间隔不得超过 1/8 周期。按记录的时间戳分别拟合常数项、同频余弦与正弦。增益为 20 log₁₀（反馈幅值 / 给定幅值）。相位取反馈减给定的主值，负值通常代表滞后，范围为 −180° 至 180°。</p>
+<p>残差取拟合误差的均方根与拟合正弦有效值之比。用前后两半段响应复数之差的模除以全段响应的模，检查测量期间有无变化。两者默认按 10% 筛选，可在设置中调整。这只是数据质量筛选值。存在限幅、给定激励不足或反馈过小时应另行复测。</p>
+<p>带宽通常相对于直流增益定义。若暂时只知道最低频点的增益，先确认它位于低频平坦段。工具在相邻有效频点之间按对数频率插值，寻找增益首次下降 3 dB 的位置。遇到无效点会中止估算，频段外不外推。闭环相位差不能直接用作开环相位裕度。可对照<a href="../guide/current-loop.html#loop-bandwidth" target="_blank" rel="noopener">闭环带宽与相位裕度</a>中的延迟曲线。</p></details>
+<noscript>请启用 JavaScript 计算运行记录。</noscript></main></body></html>

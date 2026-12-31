@@ -50,28 +50,94 @@
   const verify = document.getElementById('topic-verification');
   let cleanVerify = () => {};
   if(verify){
-    const wrapper = document.createElement('div');
-    wrapper.className='desk-search verify-query';
-    wrapper.innerHTML='<label for="verify-search">查找复测专题</label><input id="verify-search" type="search" placeholder="搜索复测专题，如采样或 SVPWM" autocomplete="off"><output aria-live="polite"></output>';
-    verify.querySelector('p').after(wrapper);
-    const field=wrapper.querySelector('input');
-    const records=[...verify.querySelectorAll('.topic-verification')].map(el=>({
-      el,text:normalize([el.firstElementChild.textContent,el.id.slice(7),el.dataset.terms,
-        ...Array.from(el.querySelectorAll('.case-evidence dt'),node=>node.textContent)].join(' '))
-    }));
-    const filter=()=>{
-      const terms=normalize(field.value).split(/\s+/);
-      let count=0;
-      for(const {el,text} of records) {
-        el.hidden=!terms.every(t=>text.includes(t));
-        if(!el.hidden) count++;
+    const layout=document.createElement('div'),list=document.createElement('div');
+    const rail=document.createElement('aside');
+    layout.className='verify-layout';
+    rail.className='verify-query';
+    rail.setAttribute('aria-label','按任务查找复测方法');
+    rail.innerHTML='<label for="verify-search">查找复测专题</label><input id="verify-search" type="search" autocomplete="off" placeholder="如时间常数、ADC 或弱磁" aria-controls="verify-results"><output aria-live="polite"></output><div class="verify-filters" role="group" aria-label="筛选专题"></div>';
+    const title=verify.querySelector('p');
+    title.hidden=true;
+    list.id='verify-results';
+    layout.append(rail,list);
+    title.after(layout);
+    const empty=document.createElement('p');
+    empty.className='verify-empty';
+    empty.textContent='没有匹配的复测任务。可以尝试信号名、仪器名或测量方法。';
+    const clear=document.createElement('button');
+    clear.type='button';clear.textContent='显示全部专题';
+    empty.append(clear);
+    list.append(empty);
+    const field=rail.querySelector('input'),menu=rail.querySelector('.verify-filters');
+    const selectAll='全部专题';
+    const sections=[...verify.querySelectorAll('.topic-verification-group')];
+    const items=[];
+    const compact=s=>normalize(s).replace(/[\s_、，·./\-]+/g,'');
+    let active=0,only=null;
+    const choices=[selectAll,...sections.map(section=>section.querySelector('h3').textContent)];
+    const controls=choices.map((title,i)=>{
+      const button=document.createElement('button');
+      button.type='button';
+      button.append(title,document.createElement('span'));
+      button.setAttribute('aria-controls',list.id);
+      button.onclick=()=>{
+        active=i;filter();ensureVisible();
+      };
+      menu.append(button);
+      return button;
+    });
+    sections.forEach((section,i)=>{
+      list.append(section);
+      for(const el of section.querySelectorAll('.topic-verification')){
+        const summary=el.querySelector('summary'),detail=el.querySelector('.case-evidence>div:nth-child(2) dt');
+        const caption=document.createElement('small');
+        caption.textContent=detail?.textContent||'';
+        const text=document.createElement('span');
+        text.append(...summary.childNodes,caption);
+        summary.append(text);
+        const main=compact([summary.textContent,el.id.slice(7),el.dataset.terms,
+          el.querySelector('.case-evidence')?.textContent,choices[i+1],
+          el.querySelector('h4')?.textContent].join(' '));
+        items.push({el,main,group:i+1});
       }
-      for(const group of verify.querySelectorAll('.topic-verification-group')) group.hidden=!group.querySelector('.topic-verification:not([hidden])');
-      wrapper.querySelector('output').textContent=count?count+' 篇':'未匹配';
-    };
-    cleanVerify=()=>{field.value='';filter();};
-    field.addEventListener('input',filter);
-    field.addEventListener('keydown',e=>{if(e.key==='Escape')cleanVerify();});
+    });
+    function ensureVisible(){
+      if(layout.getBoundingClientRect().top<126)list.scrollIntoView({block:'start',behavior:'instant'});
+    }
+    function filter(){
+      const terms=normalize(field.value).split(/\s+/).filter(Boolean).map(compact);
+      const counts=choices.map(()=>0);
+      let count=0;
+      for(const {el,main,group} of items){
+        const found=terms.every(t=>main.includes(t));
+        if(found){counts[0]++;counts[group]++;}
+        el.hidden=!found||!!active&&active!==group;
+        if(!el.hidden){only=el;count++;}
+      }
+      if(count!==1)only=null;
+      sections.forEach(group=>group.hidden=!group.querySelector('.topic-verification:not([hidden])'));
+      controls.forEach((btn,i)=>{
+        btn.lastElementChild.textContent=String(counts[i]);
+        btn.setAttribute('aria-pressed',String(i===active));
+        btn.disabled=!!i&&!counts[i];
+      });
+      empty.hidden=count>0;
+      rail.querySelector('output').textContent=count?count+' 篇':'未匹配';
+    }
+    cleanVerify=()=>{active=0;field.value='';filter();};
+    clear.onclick=()=>{cleanVerify();field.focus({preventScroll:true});ensureVisible();};
+    field.addEventListener('input',()=>{active=0;filter();ensureVisible();});
+    field.addEventListener('keydown',e=>{
+      if(e.isComposing||e.keyCode===229)return;
+      if(e.key==='Escape'){e.preventDefault();cleanVerify();ensureVisible();}
+      if(e.key==='Enter'&&only){
+        e.preventDefault();
+        const selected=only,hash='#'+selected.id;
+        if(location.hash!==hash)history.pushState(null,'',hash);
+        reveal(true);
+        selected.querySelector('summary').focus({preventScroll:true});
+      }
+    });
     filter();
   }
   function reveal(initiated=false) {
@@ -80,6 +146,11 @@
     const target=anchor && document.getElementById(anchor);
     const tab=target && tabs.find(it=>it.section.contains(target));
     if (tab || !target) show(tab || tabs[0]);
+    if(tab&&target?.closest('#capture-plans')&&window.MotorCaptureGuide){
+      // The acquisition dialog owns these anchors, even if the previous tab was a FAQ.
+      focusTop();
+      return;
+    }
     if (target && tab && target!==tab.section) {
       if(search && (target.closest('[hidden]') || desk.classList.contains('no-results')))resetSearch();
       if(target.id.startsWith('verify-'))cleanVerify();
@@ -104,22 +175,69 @@
     const output=document.getElementById('resource-count');
     const empty=desk.querySelector('.desk-empty');
     const aliases={'code-foc':'坐标变换 clarke park','code-weakening':'弱磁控制','code-pi':'电流环 调节器','code-timing':'采样 时序','code-spectrum':'fft 频谱','code-dob':'扰动观测器'};
-    const groups=[...desk.querySelectorAll('.code-case-group,.manual-reference-group')].map(group=>({
-      group, title:normalize(group.querySelector('h3').textContent),
-      entries:[...group.querySelectorAll('details.code-case,tbody tr,.platform-manual-list li')].map(el=>({
-        el, text:normalize((el.querySelector('summary')||el).textContent+' '+(aliases[el.id]||'')+' '+el.id+(el.classList.contains('code-case')?' C99 python 代码 示例':' 手册'))
-      }))
-    }));
+    // Filter the visible inventory. Match model and document numbers as
+    // single strings; never interpret a device suffix as a loose keyword.
+    const compact=s=>normalize(s).replace(/[\s_-]+/g,'');
+    const groups=[...desk.querySelectorAll('.code-case-group,.manual-reference-group')].map(group=>{
+      const title=normalize((group.querySelector('h3 span')||group.querySelector('h3')).textContent);
+      return {group,entries:[...group.querySelectorAll('details.code-case,tbody tr,.platform-manual-list li')].map(el=>{
+        const summary=el.querySelector('summary');
+        const terms=[(summary||el).textContent,(summary||el).dataset.search,aliases[el.id],el.id,title,
+          summary?'C99 python 代码 示例 范例 源码 例程 程序':'原厂资料 手册 文档 型号'];
+        return {el,text:compact(terms.join(' ')),manual:!summary};
+      })};
+    });
+    function keywords(raw){
+      const q=normalize(raw).replace(/^(请|帮我|查找|搜索|找一份|查看|找个|找)+/,'')
+        .replace(/(在哪里|在哪|在哪儿|怎么找|哪里有|下载|[?？。！])+$/,'')
+        .replace(/\b(tms|ucc|as|stm|tmcs|drv|amc|iso|ina|tmp|f|sprui)\s+(?=\d)/gi,'$1')
+        .replace(/c语言/g,' c99 ').replace(/(?:栅|门)极驱动器?/g,'门极驱动').replace(/环形缓冲区/g,'环形缓冲')
+        .replace(/原厂(资料|文档|数据手册)|数据表|产品手册/g,' 手册 ')
+        .replace(/(代码|示例|例程|范例|程序|源码|文档|手册|资料|的|和|及其|用|与|文件)/g,' $1 ')
+        .replace(/([a-zA-Z0-9.]+(?:[-_][A-Za-z0-9]+)*)/g,' $1 ');
+      return q.split(/\s+/).filter(t=>t && !/^(的|和|及其|用|与|文件|实现)$/.test(t)).map(compact);
+    }
+    function includesAll(entry,terms){
+      const match=t=>entry.text.includes(t);
+      return terms.every(t=>{
+        if(t==='c')return !entry.manual;
+        if(match(t))return true;
+        if(t==='资料')return entry.manual;
+        // Permit natural compounds, e.g. 单电阻电流重构. No one-character
+        // fallback and no fragmented alphanumeric matches.
+        if(!/^[\u3400-\u9fff]{4,32}$/.test(t))return false;
+        const reachable=new Set([0]);
+        for(const i of reachable)for(let j=i+2;j<=t.length;j++){
+          if(match(t.slice(i,j)))reachable.add(j);
+        }
+        return reachable.has(t.length);
+      });
+    }
+    let only;
+    function functionQuery(){
+      // Restrict a method lookup to an exact name. A partial match (such as
+      // "step") must not hide ordinary filename and model-number results.
+      const q=normalize(search.value).replace(/^(?:定位|搜索|找|查找)?(?:函数)?\s*/,'').replace(/\s*(?:\(\s*\)|函数)\s*$/,'');
+      if(!/^[a-z_]\w{2,}$/.test(q))return '';
+      const requested=/函数|\(/.test(search.value);
+      const term=compact(q);
+      if(!requested&&groups.some(g=>g.entries.some(e=>e.text.includes(term))))return '';
+      return groups.some(g=>g.entries.some(e=>e.el.querySelector('summary')?.dataset.functions?.toLowerCase().split(' ').includes(q)))?q:'';
+    }
     function filter(){
-      const terms=normalize(search.value).split(/\s+/).filter(Boolean);
-      for(const {group,title,entries} of groups){
+      const term=functionQuery();
+      const terms=keywords(search.value);
+      const hits=[];
+      for(const {group,entries} of groups){
         let visible=0;
-        for(const {el,text} of entries){
-          el.hidden=!terms.every(t=>text.includes(t)||title.includes(t));
-          if(!el.hidden)visible++;
+        for(const entry of entries){
+          const {el}=entry;
+          el.hidden=term?!el.querySelector('summary')?.dataset.functions?.toLowerCase().split(' ').includes(term):!includesAll(entry,terms);
+          if(!el.hidden){visible++;hits.push(el)}
         }
         group.hidden=!visible;
       }
+      only=hits.length===1?hits[0]:null;
       const counts=tabs.map(({section,a})=>{
         const count=section.querySelectorAll('.code-case:not([hidden]),tbody tr:not([hidden]),.platform-manual-list li:not([hidden])').length;
         a.querySelector('span').textContent=count;
@@ -137,15 +255,20 @@
     }
     search.parentElement.hidden=false;
     search.addEventListener('input',filter);
-    search.addEventListener('keydown',e=>{if(e.key==='Escape')resetSearch();});
-    filter();
-  }
-  // The entire instrument row is an ordinary link. Preserve text selection and native link gestures.
-  for(const link of desk.querySelectorAll('.analysis-tool-row')){
-    link.closest('tr').addEventListener('click',e=>{
-      if(e.target.closest('a')||e.button!==0||window.getSelection()?.toString())return;
-      if(e.ctrlKey||e.metaKey)window.open(link.href,'_blank','noopener');else link.click();
+    search.addEventListener('keydown',e=>{
+      if(e.isComposing || e.keyCode===229)return;
+      if(e.key==='Escape')resetSearch();
+      if(e.key!=='Enter'||!only?.id)return;
+      e.preventDefault();
+      const id='#'+only.id;
+      if(location.hash!==id)history.pushState(null,'',id);
+      reveal(true);
+      const item=only.querySelector('summary,a');
+      item?.focus({preventScroll:true});
+      const term=functionQuery();
+      if(term)only.dispatchEvent(new CustomEvent('locate-function',{detail:term}));
     });
+    filter();
   }
   window.addEventListener('hashchange',()=>reveal(true));
   window.addEventListener('pageshow',e=>{if(e.persisted && search)search.dispatchEvent(new Event('input'));});
@@ -531,6 +654,44 @@
     }
     const active=[...headings].reverse().find(({node})=>node.getClientRects().length&&node.getBoundingClientRect().top<innerHeight*.4);
     return chapterAnchor(active?.node);
+  }
+  // A compact running title after the article heading scrolls out of view.
+  // This uses the same sections as the contents menu and adds no new links.
+  const mast=q('.lesson-heading',main), bar=q('.site-shell .nav');
+  if(mast&&bar){
+    const crumb=el('div','','reading-location');
+    const current=el('span'),where=el('span',title);
+    crumb.setAttribute('aria-hidden','true');
+    crumb.append(where,current);
+    bar.append(crumb);
+    const known=new Map(headings.map(({node,label})=>[chapterAnchor(node),label]));
+    const clearer={
+      'lesson-demo':'动画验证','bench-check':'调试方法',diagnosis:'工况分析',
+      'field-case':'现场案例',check:'故障排查',contrast:'工况对照',
+      'technical-detail':'进阶分析',limits:'使用边界',measurement:'工程测算',
+      'sensor-lab':'传感器与采样时刻','sampling-map':'PWM 采样时序','harmonic-lab':'谐波成因与阶次'
+    };
+    const wide=matchMedia('(min-width:1200px)');
+    let nextRead;
+    function reflect(){
+      nextRead=null;
+      const visible=wide.matches&&mast.getBoundingClientRect().bottom<=bar.offsetHeight+4;
+      crumb.toggleAttribute('data-visible',visible);
+      if(!visible)return;
+      const at=memoryPoint();
+      const label=clearer[at]||known.get(at)||q('.crumb',mast)?.firstElementChild?.textContent||'原理学习';
+      if(current.textContent!==label){
+        current.textContent=label;
+        crumb.title=title+' · '+label;
+      }
+    }
+    function scheduleTitle(){
+      if(!nextRead)nextRead=setTimeout(reflect,85);
+    }
+    window.addEventListener('scroll',scheduleTitle,{passive:true});
+    window.addEventListener('pageshow',scheduleTitle);
+    window.addEventListener('resize',scheduleTitle);
+    reflect();
   }
   // Keep the stable chapter as fallback. Only an authored case or a formula
   // gets an exact link. Never copy query strings or free text into history.

@@ -58,7 +58,7 @@
     $('fifthOut').textContent = a5.toFixed(2) + ' V';
     $('duration').innerHTML = (n / fs * 1000).toFixed(0) + ' <small>ms</small>';
     $('resolution').innerHTML = (fs / n) + ' <small>Hz</small>';
-    $('windowTag').textContent = kind === 'hann' ? 'PERIODIC HANN · CG 0.5' : 'RECTANGULAR · CG 1.0';
+    $('windowTag').textContent = kind === 'hann' ? '周期 Hann 窗 · 相干增益 0.5' : '矩形窗 · 相干增益 1.0';
     const aligned = Math.abs(f / (fs/n) - Math.round(f / (fs/n))) < 1e-8;
     $('observation').textContent = (aligned ? '基频落在 DFT 频点上。' : '基频不在 DFT 频点上，能量会泄漏至相邻频点。') + (kind === 'hann' ? ' 同长度下，周期 Hann 窗的主瓣比矩形窗宽；对非整点分量通常压低远旁瓣。相干增益补偿不会消掉非整点幅值偏差。' : ' 当前使用矩形窗。非整周期时，高旁瓣与峰值偏低都可能出现。') + ' 下列为排除直流的局部峰值，仅报告频点位置，不做插值估频。';
     const peaks = result.bins.filter((b, i, arr) => i > 0 && i < arr.length - 1 && b.amplitude > .001 && b.amplitude >= arr[i-1].amplitude && b.amplitude > arr[i+1].amplitude).sort((a,b)=>b.amplitude-a.amplitude).slice(0, 4);

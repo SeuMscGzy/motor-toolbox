@@ -1,0 +1,39 @@
+/* Keep the raw time cursors independent of the frozen integration interval. */
+#power-check {margin:15px 0 0;scroll-margin-top:calc(var(--mt-height,68px) + 14px);color:#274847;background:#fff;border-radius:10px;border:1px solid var(--mt-border,#cfdfdb)}
+#power-check [hidden]{display:none!important}
+#power-check summary{margin:0;padding:14px 18px;font:650 17px/1.6 var(--mt-font);color:#0d4943;cursor:pointer}
+#power-check summary span{font:400 14px/1.6 var(--mt-font);color:#496769;margin-left:18px;overflow-wrap:anywhere}
+#power-check .pw-main{padding:0 20px 15px}
+#power-check .pw-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#power-check .pw-period{justify-content:flex-start;padding:6px 0 12px;font:500 15px/1.6 var(--mt-font)}
+#power-check #pw-span{margin-right:auto}
+#pw-config{background:#f1f7f5;border-radius:9px}
+#power-check #pw-config>summary{font-size:15px;padding:10px 14px}
+#power-check #pw-config[open]>summary span{display:none}
+#power-check .pw-cols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 14px;padding:0 14px 12px}
+#power-check label,#power-check .pw-tip{display:block;min-width:0;color:#214c4d;font:550 14.5px/1.6 var(--mt-font)}
+#power-check .pw-tip{font-weight:400;margin:0 14px}
+#power-check .pw-cols :is(select,input){display:block;width:100%;min-width:0;height:40px;padding:7px 11px;font:500 15px/1.5 var(--mt-font);background:white;border:1px solid #a5c0bc;border-radius:7px;color:#123e42;margin:4px 0 0}
+#power-check #pw-units-box{margin:10px 14px 0}
+#power-check #pw-units{margin-right:5px;accent-color:#00695c}
+#power-check button{font:550 14px/1.45 var(--mt-font);background:#fff;border:1px solid #aecac4;border-radius:8px;min-height:34px;padding:7px 12px;cursor:pointer;color:#10534d}
+#power-check #pw-calc{color:white;background:var(--mt-accent,#00695c);margin:12px 14px 15px;border:0;padding:10px 20px}
+#power-check button:enabled:hover{background:#def5ec;border-color:#79b0a7}
+#power-check #pw-calc:hover{background:#034f44}
+#power-check :is(button,select,input):disabled{opacity:.52;cursor:default}
+#power-check :is(button,input,summary,select):focus-visible{outline:3px solid #057264;outline-offset:2px}
+#power-check p{font:400 15px/1.76 var(--mt-font);margin:12px 0;text-align:left;color:#365254}
+#power-check #pw-status:empty{display:none}
+#power-check #pw-status.error{color:#983e24}
+#power-check .pw-method,#power-check #pw-warning{font-size:14px;color:#4b6667;margin:12px 0 1px}
+#power-check #pw-values{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%, max(192px,21%)),1fr));gap:1px;background:#d4e2df;border:1px solid #d4e2df;margin:16px 0 0;border-radius:9px;overflow:hidden}
+#power-check #pw-values>div{background:#f8fbfa;padding:11px 15px}
+#power-check #pw-values span{font:500 14px/1.55 var(--mt-font);color:#446362}
+#power-check #pw-values strong{display:block;font:650 21px/1.45 var(--mt-mono);color:#104340;margin-top:3px;font-variant-numeric:tabular-nums}
+#power-check #pw-values .pw-highlight{background:#e0f3ec}
+#power-check #pw-plot svg{display:block;width:100%;height:auto;max-height:none;cursor:crosshair;user-select:none;touch-action:none;border-radius:10px;background:#102d36;font-family:var(--mt-font)}
+#power-check .pw-probe{margin:10px 0 12px}
+#power-check .pw-probe input{display:block;flex:1;min-width:150px;accent-color:var(--mt-accent)}
+#power-check #pw-plot output{min-width:106px;color:#006155;font:600 14px/1.6 var(--mt-mono)}
+#power-check .pw-actions{border-top:1px solid #d5e3df;padding-top:12px}
+#power-check [data-window-span]{margin-right:auto;color:#4a6665;font:500 14px/1.6 var(--mt-font)}

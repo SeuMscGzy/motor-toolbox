@@ -72,7 +72,7 @@
       link,
       name: normalizeSearch(link.querySelector('strong').textContent),
       methods: normalizeSearch([link.dataset.measure,link.dataset.terms].join(' ')),
-      terms: normalizeSearch([link.title, link.dataset.keywords, link.textContent,link.dataset.motionKeys,(link.dataset.diagramKeys||'').replaceAll('|',' ')].join(' '))
+      terms: normalizeSearch([link.title, link.dataset.keywords, link.querySelector('strong').textContent,link.querySelector('span').textContent,link.dataset.motionKeys,(link.dataset.diagramKeys||'').replaceAll('|',' ')].join(' '))
     }));
     const list = results.querySelector('ul');
     function filter() {
@@ -173,15 +173,52 @@
     }
     search.closest('label').hidden = false;
     search.addEventListener('input', filter);
+    // The results remain normal document links. Down/Up enter or leave
+    // the list like a contents page. A fresh query always starts at the top.
+    function jumpToResult(index) {
+      const row=list.children[index];
+      if(!row)return;
+      const link=row.querySelector('a');
+      link.focus({preventScroll:true});
+      link.scrollIntoView({block:'nearest'});
+    }
     search.addEventListener('keydown', event => {
       if (event.isComposing) return;
-      if (event.key === 'Escape') resetFilter();
-      if (event.key === 'Enter' && list.children.length === 1) list.querySelector('a').click();
+      if (event.key === 'Escape') {
+        event.preventDefault();resetFilter();
+        return;
+      }
+      if (results.hidden || !list.children.length) return;
+      if (event.key==='ArrowDown'||event.key==='ArrowUp') {
+        event.preventDefault();
+        jumpToResult(event.key==='ArrowDown'?0:list.children.length-1);
+      }
+      if (event.key==='Enter') {
+        event.preventDefault();
+        list.querySelector('a').click();
+      }
+    });
+    list.addEventListener('keydown',event=>{
+      const here=event.target.closest('li');
+      if(event.isComposing||!here)return;
+      const index=Array.prototype.indexOf.call(list.children,here);
+      if (event.key==='Escape' || (event.key==='ArrowUp'&&index===0)){
+        event.preventDefault();search.focus();
+        if(event.key==='Escape')resetFilter();
+        return;
+      }
+      if(event.key==='ArrowDown'||event.key==='ArrowUp'){
+        event.preventDefault();
+        jumpToResult(index+(event.key==='ArrowDown'?1:-1));
+      }
     });
     for (const stage of stages) {
       stage.querySelector('summary').addEventListener('click', event => {
         if (!results.hidden && stage.open) event.preventDefault();
         resetFilter();
+        if (desktop.matches && map.getBoundingClientRect().top < 69){
+          requestAnimationFrame(()=>map.scrollIntoView({block:'start'}));
+        }
       });
     }
     window.addEventListener('hashchange', resetFilter);
@@ -189,6 +226,19 @@
   }
   map.classList.add('route-ready');
   refresh();
+
+  const flow=map.querySelector('.route-signal');
+  const account=flow.querySelector('#route-flow-readout');
+  const summary=account.textContent;
+  function describeSignal(anchor){
+    const active=anchor?.closest('[data-flow]');
+    account.textContent=active ? active.dataset.flow : summary;
+    flow.classList.toggle('show-flow',!!active);
+  }
+  flow.addEventListener('pointerover',event=>describeSignal(event.target));
+  flow.addEventListener('pointerleave',()=>describeSignal(document.activeElement));
+  flow.addEventListener('focusin',event=>describeSignal(event.target));
+  flow.addEventListener('focusout',event=>describeSignal(event.relatedTarget));
 
   const speed = document.getElementById('route-rpm');
   const set = (id, text) => { document.getElementById(id).textContent = text; };

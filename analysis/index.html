@@ -1,41 +1,138 @@
 <!doctype html><html data-workbench="analysis-index" lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="电机百宝箱波形工作台。本机读取 CSV、多通道绘制、游标和导出。"><title>波形工作台 · 电机百宝箱</title>
-<link rel="icon" href="../mark.svg"><link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="./scope.css"><script defer src="./record-spectrum-core.js"></script><script defer src="./record-transfer.js"></script><link rel="stylesheet" href="./deadtime-record.css"><script defer src="../guide/measurement-models.js"></script><script defer src="./deadtime-record.js"></script><script defer src="./scope.js"></script>
-<link rel="stylesheet" href="../lab/instrument-system.css"><link rel="stylesheet" href="../lab/phone-instruments.css"><script defer src="../lab/phone-instruments.js"></script><link rel="stylesheet" href="../workbench-reading.css"><link rel="stylesheet" href="./record-tools.css"><link rel="stylesheet" href="./csv-desk.css"><link rel="stylesheet" href="../nav.css"><script defer src="../desktop.js"></script></head><body class="scope-page instrument-page"><a class="skip" href="#main">跳到工具</a>
+<link rel="icon" href="../mark.svg"><link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="./scope.css"><link rel="stylesheet" href="./record-import.css"><script defer src="./record-data.js"></script><script defer src="./record-profiles.js"></script><script defer src="./record-import.js"></script><script defer src="./record-spectrum-core.js"></script><script defer src="./record-transfer.js"></script><link rel="stylesheet" href="./deadtime-record.css"><script defer src="../guide/measurement-models.js"></script><script defer src="./drive-core.js"></script><script defer src="./deadtime-fit.js"></script><script defer src="./deadtime-record.js"></script><script defer src="./drive-traces.js"></script><script defer src="./scope-measure.js"></script><script defer src="./fault-timeline-core.js"></script><script defer src="./fault-panel.js"></script><link rel="stylesheet" href="./power-check.css"><script defer src="./drive-plot.js"></script><script defer src="./power-core.js"></script><script defer src="./power-check.js"></script><script defer src="./scope.js"></script><link rel="stylesheet" href="./analysis-print.css"><script defer src="./analysis-print.js"></script>
+<link rel="stylesheet" href="../lab/instrument-system.css"><link rel="stylesheet" href="../lab/phone-instruments.css"><script defer src="../lab/phone-instruments.js"></script><link rel="stylesheet" href="../workbench-reading.css"><link rel="stylesheet" href="./record-tools.css"><link rel="stylesheet" href="./csv-desk.css"><link rel="stylesheet" href="./scope-range.css"><link rel="stylesheet" href="./record-transfer.css"><link rel="stylesheet" href="../nav.css"><script defer src="../desktop.js"></script></head><body class="scope-page instrument-page"><a class="skip" href="#main">跳到工具</a>
 <header class="header site-shell" data-site="../"><div class="wrap nav">
 <a class="logo" href="../index.html" aria-label="电机百宝箱首页"><img src="../mark.svg" width="36" height="36" alt=""><span>电机百宝箱<small>MOTOR TOOLBOX</small></span></a>
 <nav class="site-nav" aria-label="主导航"><a href="../guide/learn.html">原理学习</a><a href="../guide/implement.html">具体实施</a><a href="../guide/diagnose.html" aria-current="location">分析工具</a></nav>
 <div class="site-actions">
 <button type="button" class="site-find" aria-label="站内搜索" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.2"/><path d="m16 16 5 5"/></svg>搜索<kbd>Ctrl K</kbd></button>
-<a class="ask-top" href="../assistant.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 3v-3a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2z"/><path d="M8 9h8m-8 4h5"/></svg>问百宝箱</a>
+<a class="ask-top" href="../assistant.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 3v-3a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2z"/><path d="M8 9h8m-8 4h5"/></svg>问小箱</a>
 </div></div></header>
 <main class="wrap" id="main">
-<header class="record-header"><h1>波形绘制</h1><p>叠加同单位的信号，定位记录里的尖峰、指令变化和故障标志。拖动游标或输入时间，读取最近的实际样点。</p></header>
+<header class="record-header" id="fault-timeline"><h1>波形绘制</h1><p>对齐指令、反馈与保护标志。用双游标测时间差，按阈值截取波形，或逐位回看故障时序。</p></header>
 <section class="scope-console" id="scope" aria-labelledby="scope-title">
 <h2 id="scope-title" class="csv-sr">时序记录</h2>
 <div class="console-controls csv-source">
-<label class="file-input csv-open">打开本机 CSV<input id="csv" type="file" accept=".csv,text/csv"></label>
-<label class="select-field">合成样例<select id="preset"><option value="current">三相电流 · 谐波与尖峰</option><option value="speed">转速阶跃 · 两组响应</option><option value="wrap">位置角跨零 · 展开前后</option><option value="deadtime">等效死区 · 正负电流配对</option><option value="" disabled hidden>选择合成样例</option></select></label>
-<a id="scope-example" href="./sample.csv" download>下载样例 CSV</a><span id="origin" class="csv-origin">合成样例 · 电流</span></div>
+<label class="file-input csv-open">打开本机 CSV<input id="csv" type="file" accept=".csv,.tsv,.txt,text/csv"></label>
+<label class="select-field">合成样例<select id="preset"><option value="current">三相电流 · 谐波与尖峰</option><option value="fault">故障录波 · 首次触发</option><option value="loop">电流环 · 母线跌落</option><option value="harmonics">谐波 · 三相与 dq</option><option value="speed">转速阶跃 · 两组响应</option><option value="wrap">位置角跨零 · 展开前后</option><option value="power">母线回馈 · 0.6 s 减速</option><option value="gentle">母线回馈 · 2.2 s 减速</option><option value="deadtime">等效死区 · 正负电流配对</option><option value="dt-mean">等效死区 · 多频复核</option><option value="dt-drift">等效死区 · 复核点偏移</option><option value="" disabled hidden>选择合成样例</option></select></label>
+<a id="scope-example" href="./sample.csv" download>下载样例 CSV</a><span id="origin" class="csv-origin">合成样例 · 电流</span><button class="record-switch" type="button" data-record-switch hidden aria-haspopup="dialog"><svg focusable="false" width="16" height="16" viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h15l-4-4M18 14H3l4 4"/></svg>转到其他工具</button></div>
 <p class="info" id="source-note" aria-live="polite"></p>
 <div class="record-body"><div class="record-traces">
-<div id="channels" class="channel-bar" role="group" aria-label="显示信号"></div>
+<div class="scope-signals"><div id="channels" class="channel-bar" role="group" aria-label="显示信号"></div><div id="scope-layout" role="group" aria-label="纵轴布局"><button id="same-axis" type="button" aria-pressed="true">叠加</button><button id="split-axis" type="button" aria-pressed="false">分轨</button></div></div>
 <div class="plot-box"><svg id="scope-plot" viewBox="0 0 850 340" role="img" aria-label="多通道波形，亮线为起点至游标的记录，淡线为其后记录"></svg><div class="reading" id="reading"></div></div>
-<div class="transport"><button id="reset" type="button" class="quiet">回到起点</button><label>游标位置<input id="cursor" type="range" min="0" value="0" max="1"></label><output id="cursor-value" for="cursor">0 s</output></div>
-</div><aside class="record-inspector">
-<section id="observe" aria-labelledby="observe-title"><h3 id="observe-title">定位采样点</h3><p id="observe-note"></p><div class="observe-buttons" id="observe-buttons" role="group" aria-label="关键采样点"></div></section>
+<div class="transport"><button id="reset" type="button" class="quiet">回到起点</button><label><span id="cursor-label">游标位置</span><input id="cursor" type="range" min="0" value="0" max="1"></label><output id="cursor-value" for="cursor">0 s</output></div>
+<div class="cursor-pair">
+<button type="button" id="pin-a">固定 A 点</button>
+<div class="paired-tools" hidden id="pair-tools">
+<div role="group" aria-label="选择要移动的游标"><button type="button" aria-pressed="false" id="move-a">A</button><button type="button" aria-pressed="true" id="move-b">B</button></div>
+<output id="pair-delta"></output>
+<button type="button" id="pair-zoom">放大选区</button>
+<button type="button" id="pair-export">导出选区 CSV</button>
+<button type="button" id="pair-clear">清除选区</button>
+</div><span id="pair-hint">也可按住 Shift 在图上拖出一个区间。</span>
+</div>
+</div><aside class="record-inspector"><div class="scope-modes" role="group" aria-label="定位工具"><button type="button" id="scope-sample" aria-pressed="true" aria-controls="scope-guide">采样点</button><button type="button" id="scope-events" aria-pressed="false" aria-controls="event-form">查找事件</button><button type="button" id="scope-words" aria-pressed="false" aria-controls="word-panel">故障时序</button></div>
+<div id="scope-guide">
+<section id="observe" aria-labelledby="observe-title"><h3 id="observe-title" class="csv-sr">定位采样点</h3><p id="observe-note"></p><div class="observe-buttons" id="observe-buttons" role="group" aria-label="关键采样点"></div></section>
 <form id="seek-form"><label for="seek-time">按记录时间定位（s）</label><div><input id="seek-time" type="number" step="any" required><button class="quiet" type="submit">定位</button></div></form>
-<p class="record-hint">在图中单击或拖动游标，随后用左右方向键逐点微调。起点至游标的曲线以亮色显示。</p>
+<p class="record-hint">在图上拖动游标，用方向键逐点微调。固定 A 点后移动 B 点，亮线区间用于统计。</p></div>
+<form id="event-form" class="event-controls" hidden>
+<label>信号<select id="event-channel"></select></label>
+<label>定位条件<select id="event-rule"><option value="rise">上穿阈值</option><option value="fall">下穿阈值</option><option value="bit-set">故障位置 1</option><option value="bit-clear">故障位清零</option><option value="max">全局最大值</option><option value="min">全局最小值</option><option value="jump">相邻点最大突变</option></select></label>
+<div id="event-settings">
+<label><span id="event-level">阈值</span><input id="event-threshold" type="number" step="any" required value="0"></label>
+<label>持续点数<input id="event-hold" type="number" step="1" min="1" required value="1"></label>
+</div>
+<div><button class="measure-primary" type="submit">查找</button><button id="event-prev" type="button" disabled aria-label="上一个事件">上一处</button><button id="event-next" type="button" disabled aria-label="下一个事件">下一处</button></div>
+<p role="status" id="event-status">以越过阈值且持续达标的首个样点为准。</p>
+<fieldset><legend>截取事件前后（ms）</legend>
+<div><label>之前<input id="event-before" type="number" min="0" step="any" value="5"></label><label>之后<input id="event-after" type="number" min="0" step="any" value="5"></label></div>
+<button id="event-clip" type="button" disabled>框选并放大</button></fieldset>
+</form>
+<section id="word-panel" aria-label="故障时序" hidden>
+<div class="word-fields">
+<label>状态通道<select id="word-channel"></select></label>
+<label>读取方式<select id="word-mode">
+<option value="unsigned">无符号位图</option><option value="code">状态编号</option>
+<option value="i16">16 位补码</option><option value="i32">32 位补码</option></select></label>
+</div>
+<p id="word-summary" role="status"></p>
+<div id="word-output" hidden>
+<div id="word-bank" hidden><span></span><button type="button" id="word-more">换一组位</button></div>
+<div class="word-reference"><span id="word-origin"></span><button type="button" id="word-zero">以游标为零</button></div>
+<div id="word-list" aria-label="变化时刻与前后读数"></div>
+<div class="word-nav" id="word-pages" hidden>
+<button type="button" id="word-back">前一页</button><span id="word-page"></span><button type="button" id="word-next">后一页</button>
+</div>
+<div class="word-clip">
+<label>前后各<input id="word-span" value="1" type="number" min="0" step="any" aria-label="前后时长，单位毫秒">ms</label>
+<button type="button" id="word-zoom">框选放大</button>
+</div>
+<div class="word-export"><button type="button" id="word-save">导出时序 CSV</button></div>
+<p id="word-note" aria-live="polite"></p>
+</div></section>
 </aside></div>
+<details id="scope-stats" class="record-metrics"><summary><span id="scope-stat-title">起点至游标的通道统计</span></summary><div id="metrics" class="metrics" aria-label="当前数据统计"></div></details>
 <div class="record-actions"><div><button type="button" id="to-spectrum" class="quiet">用此记录查看频谱 ↗</button><span id="handoff-note"></span></div><button type="button" id="save" class="quiet">导出波形 SVG</button></div>
-<details class="record-metrics"><summary>起点至游标的通道统计</summary><div id="metrics" class="metrics" aria-label="当前数据统计"></div></details>
+
+<details id="power-check">
+<summary>母线功率与回馈能量<span>直流端 · 机械轴 · 电容储能</span></summary>
+<div class="pw-main">
+  <div class="pw-row pw-period"><strong id="pw-span"></strong>
+    <button type="button" id="pw-raw">原波形与导入</button><button type="button" id="pw-range" disabled>取 A、B 之间</button><button type="button" id="pw-reset" hidden>整份记录</button>
+    <button type="button" id="pw-other" hidden>换用缓减速样例</button>
+  </div>
+  <details id="pw-config"><summary>测点与方向<span id="pw-info"></span></summary>
+    <div class="pw-cols">
+      <label>测量位置<select id="pw-site"><option value="bus">逆变器直流端</option><option value="supply">电源端</option><option value="other">其他直流测点</option></select></label>
+      <label>直流端电压 / V<select id="pw-v"></select></label>
+      <label>直流端电流 / A<select id="pw-i"></select></label>
+      <label>电流正方向<select id="pw-direction"><option value="">选择正方向</option><option value="1">电源侧 → 驱动侧</option><option value="-1">驱动侧 → 电源侧</option></select></label>
+      <label>轴端转矩 / N·m<select id="pw-t"></select></label>
+      <label>机械转速 / rpm<select id="pw-n"></select></label>
+      <label>转矩读数<select id="pw-torqueSign"><option value="1">电机施加给负载</option><option value="-1">负载施加给电机</option></select></label>
+      <label>母线等效电容 / µF<input type="number" id="pw-cap" step="any" min="0" placeholder="选填"></label>
+    </div>
+    <div class="pw-tip">请用同一测点、同一时间基准的电压和电流。电流正向按探头箭头或日志定义选择。转速与转矩以同一转向为正。缺少轴端实测量时，两列都留空。</div>
+    <label id="pw-units-box" hidden><input id="pw-units" type="checkbox">已核对无单位的列，数值单位与上方标签相同。</label>
+    <button type="button" id="pw-calc">计算能量</button>
+  </details>
+  <p id="pw-status" role="status"></p>
+  <div id="pw-out" hidden>
+    <div id="pw-values"></div>
+    <p id="pw-summary"></p>
+    <div id="pw-plot">
+      <svg role="img" aria-label="功率和累计能量曲线"></svg>
+      <div class="pw-row pw-probe"><output></output><input type="range" aria-label="功率曲线的时间游标" min="0" max="1">
+        <button type="button" id="pw-extreme"></button>
+        <button type="button" data-zoom>局部放大</button><button type="button" data-full>全程</button>
+      </div>
+      <div class="pw-row pw-actions"><span data-window-span></span><button id="pw-export" type="button">导出积分 CSV</button><button type="button" id="pw-print">保存能量图</button></div>
+    </div>
+    <p id="pw-warning"></p>
+  </div>
+  <p class="pw-method">逐点相乘得到直流功率，正值表示取电。相邻功率点用直线连接，在过零处拆分正、负面积，按实际时间积分。轴功率按转矩与机械角速度相乘计算。电容只按测得的母线电压计算储能变化，不重复计入回馈量。</p>
+</div></details>
 <details id="deadtime-check" class="dt-record">
-<summary>等效死区测算<span>按完整 PWM 周期统计</span></summary>
+<summary>等效死区测算<span>整周期配对与多频复核</span></summary>
 <div class="dt-main">
-<p class="dt-instruction">用 A 点对负母线的电压和同相电流，按整段记录计算。正方向为 A 点流向绕组。请选择母线、指令和温度基本不变的片段，确认通道已对时、没有削顶。</p>
+<div class="dt-range">
+  <label>记录类型<select id="dt-mode"><option value="trace">极点电压与相电流</option><option value="means">各档 PWM 频率的电压均值</option></select></label>
+  <button id="dt-close-table" type="button" hidden>返回上方波形记录</button>
+  <span id="dt-domain">整份记录</span>
+  <button id="dt-capture" type="button" disabled>取 A、B 之间</button>
+  <button id="dt-whole" type="button" hidden>恢复整段</button>
+</div>
+<p id="dt-table-info" role="status" hidden></p>
+<p class="dt-instruction" id="dt-how-wave">用桥臂中点对负母线的电压和同相电流配对。正电流从桥臂中点流向绕组。请确认通道已对时、没有削顶，计算期间母线、上管指令和温度基本不变。</p>
+<p class="dt-instruction" id="dt-how-means" hidden>每行填入同一档载波频率下，等幅正、负电流对应的两个极点电压均值。最低和最高频率用于拟合，其他频率只作复核。各档的母线、上管指令、电流幅值与器件温度应相近。无时间列的汇总表可用 pwm_Hz、positive_V、negative_V 作表头，直接用上方的「打开本机 CSV」读入。</p>
 <div class="dt-params">
 <label>极点电压（V）<select id="dt-voltage"></select></label>
 <label>相电流（A）<select id="dt-current"></select></label>
+<label hidden>载波频率（Hz）<select id="dt-frequency"></select></label>
+<label hidden>正电流时的均值（V）<select id="dt-positive"></select></label>
+<label hidden>负电流时的均值（V）<select id="dt-negative"></select></label>
 <label>母线（V）<input id="dt-bus" type="number" step="any" min="0" value="48"></label>
 <label>周期（µs）<input id="dt-period" type="number" step="any" min="0" value="50"></label>
 <label>上管指令（%）<input id="dt-duty" type="number" step="any" min="0" max="100" value="50"></label>
@@ -47,23 +144,37 @@
 <label>过零排除带 ±（A）<input id="dt-zero" type="number" step="any" min="0" value="0.1"></label>
 <label>电流幅值容差（%）<input id="dt-match" type="number" step="any" min="0" max="100" value="5"></label>
 </div>
-<p>按插入死区前的实际指令填写。首个边界取与载波同相位的已知时刻，偏移从首点起算。区间端点线性插值，按真实时间间隔作梯形积分。开头和末尾不完整的片段不参与。</p>
+<p>按插入死区前的实际指令填写。偏移从整份记录的首点起算。使用 A、B 选区时，仍按同一个载波基准选取其中的完整周期。区间端点线性插值，按真实时间间隔作梯形积分。开头和末尾不完整的片段不参与。</p>
 <p>适用于每周期一个高脉冲。周期内相电流须始终位于零区同侧。以正负两组平均电流幅值的算术平均为基准，两组幅值之差、每周期幅值相对基准的偏差均不得超过设定比例。两方向各自求均值，再等权配对。</p>
 <p>初筛要求最大采样间隔不超过周期的 1/40，电压在母线的 20% 以下及 80% 以上各有记录，一个周期仅有一次完整高低往返。低于 −50% 或高于 150% 的读数单列。筛选值仅用于排除明显异常，不能确认带宽、探头削顶、脉冲质量或测量精度。</p>
 </details>
+<p id="dt-units"></p>
 <div class="dt-values" id="dt-values" aria-live="polite"></div>
 <div id="dt-summary" class="dt-summary"></div>
 <div id="dt-warning" role="status"></div>
+<div class="dt-tools" id="dt-tools" hidden>
+<button type="button" id="dt-export">导出逐周期 CSV</button>
+<button type="button" id="dt-save-sheet" hidden>保存分析图</button>
+  <button type="button" id="dt-keep" hidden>将本档加入多频对照</button>
+</div>
 <details id="dt-cycles" class="dt-cycles" hidden>
 <summary>逐周期读数与排除原因</summary>
+<div id="dt-pages" hidden><button type="button" id="dt-prev">上一页</button><span id="dt-page"></span><button type="button" id="dt-next">下一页</button></div>
 <div class="dt-scroll"><table>
 <thead><tr><th>周期</th><th>起点 / µs</th><th>均值 / V</th><th>均值 / A</th><th>单向折算 / µs</th><th>筛选结果</th></tr></thead>
 <tbody id="dt-rows"></tbody></table></div>
-<p>时间从记录首点算起。单向折算保留共同偏置。正负半差可消除共同偏置，但仍包含随电流反向的压降。结果仅用于量化电压误差。</p>
+<p>点周期编号可在波形图上放大查看。周期编号和时间从整份记录首点起算。正负配对可消除共同偏置，但仍包含随电流换向的压降。计算结果用于量化电压误差，不能替代上下管实际互锁时间。</p>
 </details>
+<div id="dt-frequency-view" hidden></div>
+<div id="dt-collector" hidden>
+<div class="dt-tools"><strong>多频对照</strong><span id="dt-saved-count"></span><button type="button" id="dt-compare-csv">导出对照 CSV</button><button type="button" id="dt-clear">清空对照</button></div>
+<p>只保留手动加入的均值。可继续打开不同载波频率的波形，刷新或关闭此页后清空。请确认各次测量的器件温度、采样位置和电压基准可比。</p>
+<div id="dt-saved"></div>
+</div>
+<p id="dt-notice" role="status"></p>
 </div>
 </details>
 </section>
-<details class="scope-help"><summary>CSV 格式、单位与统计口径</summary><p>首列须为 <code>time_s</code>，时间单位为秒。其后是 1–8 个命名不重复的数值通道，例如 <code>time_s,i_a[A],i_b[A]</code>。文件可有 2–20,000 个样本，最大 2 MiB。使用逗号分列、小数点表示小数，每行列数一致。时间须严格递增；空值、重复时刻和带引号的字段会被拒绝，原记录会保留。</p><p>多个通道共用纵轴。同图比较时请统一单位，使用标幺值时还要核对基准量。样点之间的连线用于阅读，跨设备比较先后之前，应先核对时间基和记录延迟。统计范围从文件起点到当前游标，两端样本均计入。样本 RMS 是这些读数的平方平均后再开方，单位与通道相同，包含直流偏置。非等间隔记录的各点仍等权重。</p></details>
+<details class="scope-help"><summary>CSV 格式、单位与统计口径</summary><p>支持逗号、分号或制表符分隔，可拖入 CSV、TSV 或 TXT。时间列可用 <code>time_s</code>、<code>Time [ms]</code> 或 <code>时间 (μs)</code> 等名称，导入后统一为秒。没有时间列时须提供固定采样率。最多 32 MiB、25 万点，可从 65 列中选取 16 个信号。每行列数须一致，时间须严格递增。重复时刻和未填数值会给出原文件行号。</p><p>叠加共用一个纵轴，请核对单位与标幺值基准。分轨单独缩放各信号，只共用时间轴。flags、limited 等状态通道按前值保持绘制，首个达标样点用浅黄色三角标出。样点之间的连线用于阅读，跨设备比较先后之前，应先核对时间基和记录延迟。单游标从首点算起，双游标统计 A、B 之间的所有样本，包含两个端点。差值一律取 B 减 A。仅在两点相隔一个周期时，时间差的倒数才表示信号频率。查找事件遍历整条记录，若起点已经越过阈值，须先回到另一侧才能检出一次新越限。样本 RMS 是这些读数的平方平均后再开方，单位与通道相同，包含直流偏置。非等间隔记录的各点仍等权重。</p><p>故障时序逐行对比相邻样点。设备若输出一组独立标志，按位读取，最低位编号为 0。若输出枚举值，选“状态编号”。首点已经置位时，只能确认记录开始时的状态。锁存寄存器与实时标志可能不同。分轨下亮带表示对应位置位，过窄的脉冲至少显示一像素，请用游标和导出的原始时间判读。时序 CSV 含起点、变化点及其前一个样点的已选通道读数，索引从 0 开始。</p></details>
 <p class="record-return"><a href="../guide/signal-workflow.html#channel-sync">原理学习 · 采样与录波对时 →</a> · <a href="../guide/diagnose.html#faq">常见波形异常 →</a></p></main><footer class="scope-footer"><div class="wrap"><strong>电机百宝箱 · 波形分析</strong><span>可导入自有记录，也可用内置的合成样例试算。</span></div></footer>
 </body></html>

@@ -1,0 +1,72 @@
+/* FFT inspection and harmonic fit share the same time interval. */
+#workbench [hidden]{display:none!important}
+#main #workbench .rs-range {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:3px 8px;white-space:nowrap}
+#main .rs-range #rs-start{grid-column:1/-1}
+#main .rs-range #rs-start-label{white-space:normal;overflow-wrap:anywhere;text-align:end}
+#main .rs-controls{grid-template-columns:minmax(110px,1.15fr) minmax(118px,.85fr) minmax(120px,.85fr) auto minmax(242px,2.3fr)}
+#main .rs-controls select{width:100%}
+#main #rs-limits{margin:0;padding:8px 0 0}
+#main .rs-source-tools{align-items:center;gap:8px}
+#main .rs-source-tools :is(a,button,.csv-open){white-space:nowrap}
+#main .rs-source-tools .csv-origin{flex-basis:125px}
+#main .rs-source-tools button{padding-inline:11px}
+#main .rs-plots figcaption{min-height:48px;align-items:center;line-height:1.45}
+#main .rs-plots small{font-size:13px}
+#main .rs-plots canvas{height:clamp(210px,30vh,310px)}
+#main .rs-spectrum-tools{display:flex;align-items:center;gap:12px}
+#main .rs-spectrum-tools label{font-size:14px;white-space:nowrap}
+#main .rs-spectrum-tools select{min-height:36px;height:36px}
+#main .spectrum-inspect{display:flex;gap:22px;align-items:center;flex-wrap:wrap}
+#main .spectrum-bin{min-width:0;flex:1 1 420px}
+#main #rs-bin{min-width:95px;flex:1 1 170px}
+#main #rs-bin-read{font-size:14px;min-width:10em;line-height:1.5}
+#main .rs-harmonics{border-top:1px solid var(--rule);margin-top:18px;padding:16px 0 0;line-height:1.6}
+#main .hf-header{display:flex;align-items:center;gap:14px;justify-content:space-between}
+#main .hf-header h3{font-size:19px;color:var(--ink);margin:0 0 4px;line-height:1.6}
+#main .rs-harmonics p{margin:0;color:var(--muted);line-height:1.75;font-size:14px}
+#main #rs-h-export{flex-shrink:0}
+#main :is(#rs-h-form,#rs-h-direct,#rs-h-shaft){display:flex;gap:12px;flex-wrap:wrap;align-items:end}
+#main #rs-h-form{margin:14px 0 8px}
+#main #rs-h-form label{display:grid;gap:5px}
+#main #rs-h-form input{width:135px}
+#main #rs-h-form :is(#rs-h-pairs,#rs-h-count){width:105px}
+#main #rs-h-note.error{color:#953b1e}
+#main #rs-h-results{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;background:var(--wash);margin:11px 0 16px;border-radius:9px;padding:11px 0}
+#main #rs-h-results div{min-width:0;padding-inline:15px;overflow-wrap:anywhere}
+#main #rs-h-results div+div{border-left:1px solid var(--rule)}
+#main #rs-h-results dt{font-size:13px;color:var(--muted)}
+#main #rs-h-results dd{margin:0;font-size:17px;font-weight:650;color:var(--ink)}
+#main #rs-h-results div:nth-child(3) dd{color:var(--green)}
+#main .hf-work{display:grid;grid-template-columns:minmax(290px,.87fr) minmax(470px,1.13fr);gap:22px;align-items:start}
+#main .hf-focus{display:flex;flex-wrap:wrap;align-items:center;gap:10px 15px}
+#main #rs-h-order{font-size:17px;color:var(--ink)}
+#main #rs-h-detail{margin-left:auto;font-size:14px;color:var(--muted);text-align:right}
+#main #rs-h-plot{width:100%;height:auto;background:var(--trace);border-radius:9px;grid-column:1/-1}
+#main #rs-h-relation{flex:1 1 230px}
+#main #rs-h-locate{flex:none;min-height:36px;padding-inline:10px}
+#main .hf-table{overflow:auto;max-height:358px;border:1px solid var(--rule);border-radius:9px}
+#main .hf-table table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px;font-variant-numeric:tabular-nums;color:var(--ink)}
+#main .hf-table :is(th,td){border:none;text-align:right;line-height:1.6;padding:6px 12px;white-space:nowrap}
+#main .hf-table th{position:sticky;top:0;background:#eff5f3;z-index:1;color:#36565c}
+#main .hf-table td{border-top:1px solid #e9f1ed}
+#main .hf-table :is(th,td):first-child{text-align:left}
+#main .hf-table tbody tr{cursor:pointer}
+#main .hf-table tbody tr:is(:hover,:has([aria-pressed=true])){background:#ecf7f3}
+#main .hf-table td[style]{background:linear-gradient(90deg,#06827018 var(--fraction), transparent var(--fraction))}
+#main .hf-table button{color:var(--green);min-height:26px;font-size:14px;line-height:1.5;font-weight:650;background:none;padding:2px 6px;border:none;border-radius:4px}
+#main .hf-table button[aria-pressed=true]{background:var(--green);color:white}
+#main .hf-method{margin-top:12px}
+#main .hf-method summary{font-size:14px;color:var(--ink);font-weight:600;cursor:pointer;width:fit-content}
+#main .hf-method p{margin-top:8px}
+@media(min-width:961px) and (max-width:1250px){
+ #main .rs-source-tools button{padding-inline:8px}
+ #main .rs-source-tools .csv-origin{font-size:13px;flex-basis:90px}
+ #main .rs-controls{gap:9px}
+ #main .rs-spectrum-tools{gap:7px}
+ #main .rs-spectrum-tools label{gap:5px}
+ #main .spectrum-inspect{gap:15px}
+ #main .spectrum-bin{flex-basis:350px}
+ #main .hf-table :is(th,td){padding-inline:7px}
+ #main .hf-focus{grid-template-columns:minmax(0,1fr)}
+ #main #rs-h-detail{text-align:left}
+}

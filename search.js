@@ -66,7 +66,7 @@
   const kinds=['principle','formula','demo','code','manual','faq','topic'];
   function intent(q){
     if(/手册|数据表|datasheet|芯片资料|芯片选型/.test(q))return 'manual';
-    if(any(q,['代码','例程','示例程序','源码','c','c99','c语言','python','py','code','程序','编程'])||/\.(py|c)\b/.test(q))return 'code';
+    if(any(q,['代码','例程','示例程序','范例','源码','c','c99','c语言','python','python3','py','code','程序','编程'])||/\.(py|c)\b/.test(q))return 'code';
     if(/动画|演示|动图|交互|仿真/.test(q))return 'demo';
     if(/验证|复测|测量与复测|验收/.test(q))return 'faq';
     if(/公式|推导|怎么算|如何计算|计算方法|驻留时间|作用时间/.test(q))return 'formula';
@@ -175,10 +175,58 @@
     'deadtime:8':'正、负相电流让死区内的桥臂中点分别钳在低侧和高侧，造成方向相反的平均电压误差。补偿按电流方向修正电压指令，过零附近还要核对极性判断。补偿不能替代门极互锁。',
     'svpwm:3':'理想两电平逆变器中，最大相电压指令与最小相电压指令之差不能超过直流母线电压。超过时，单靠调整共同偏置已无法同时满足三相占空比约束。'
   };
+  // Literal groups are built once from the reviewed workbench vocabulary.
+  // A CSV with two *runs* is different from two channels of one recording.
+  function captureTarget(question,config){
+    if(!config)return '';
+    const text=question.normalize('NFKC').toLowerCase().replace(/[\s·_\-／/()、。.!?,，！？:：]/g,'');
+    const hits=words=>words.some(s=>text.includes(s));
+    if(hits(config.skip)||!config.request.some(groups=>groups.every(hits)))return '';
+    return config.rules.find(([, ...groups])=>groups.every(hits))?.[0] || 'plans';
+  }
+  function chooseDesk(text,config,targets){
+    if(!config)return null;
+    const query=text.normalize('NFKC').toLowerCase().replace(/[\s·_\-／/()、。.!?,，！？:：]/g,'');
+    const hits=words=>words.some(word=>query.includes(word));
+    if(hits(config.skip))return null;
+    for(const [rank,...groups] of config.rules){
+      if(groups.every(hits))return targets.get(rank);
+    }
+    if(!config.request.some(groups=>groups.every(hits)))return null;
+    for(const [rank,desk] of targets)if(hits(desk.words))return desk;
+    if(/csv|tsv|录波|日志|导入|记录|通道配置|采集的数据|采样数据|波形文件|上传文件|打开文件|选择分析工具|调试工具入口/.test(query))
+      return {intake:true};
+    return null;
+  }
   function create(data) {
     const {docs,vectors,routes,synonyms,limits}=data;
     const byType=t=>Object.keys(docs).filter(k=>k.startsWith(t+':'));
     const ids=byType('topic'), manual=byType('manual');
+    const examples=byType('code');
+    function codeFor(q){
+      const subject=compact(q);
+      let choice='', best=0;
+      for(const id of examples){
+        const row=docs[id];
+        const title=compact(row.title.split(' · ').pop());
+        let score=title && subject.includes(title)?800:0;
+        for(const term of row.codeTerms||[]){
+          if(!has(q,term)&&!has(subject,term))continue;
+          score=Math.max(score,/\.(c|py)$/.test(term)?1000:term.length);
+        }
+        if(score>best){choice=id;best=score}
+      }
+      return choice;
+    }
+    const desks=byType('tool').filter(k=>docs[k].deskTerms)
+      .sort((a,b)=>docs[a].deskTerms[0]-docs[b].deskTerms[0]);
+    const intakeKey='tool:diagnose-records',deskMatch=docs[intakeKey]?.deskMatch;
+    const deskTargets=new Map(desks.map(key=>{
+      const [rank,...words]=docs[key].deskTerms;
+      return [rank,{key,words}];
+    }));
+    const linkedWork=new Map(Object.entries(docs).filter(([k,row])=>row.deskId||row.caseId||row.deskTerms)
+        .map(([k,row])=>[row.url,k]));
     const faults=byType('faq').filter(k=>docs[k].relatedTopic && docs[k].clues?.length>=2);
     function faultFor(q){
       const text=q.replace(/[\s，,。？！?!、]/g,'').replaceAll('启动','起动')
@@ -249,7 +297,7 @@
     }
     const headings=byType('section').filter(k=>/:principle-\d+$/.test(k));
     const methods=new Map();
-    for(const id of byType('section').filter(k=>k.endsWith(':measurement'))){
+    for(const id of byType('section').filter(k=>/:(measurement|loop-bandwidth)$/.test(k))){
       const m=docs[id];
       for(const term of [m.title,...(m.keys||[])])methods.set(compact(term),id);
     }
@@ -310,13 +358,36 @@
     const caseTitles=new Map(faults.map(id=>[compact(docs[id].title),id]));
     const publishedTopics=new Map(additions.filter(a=>docs[a.id].kind==='topic').map(a=>[topicSlug(a.id),a.id]));
     const chipModel=k=>k.substring(7).replace(/-/g,'');
+    // A processor can have several documents. Resolve the complete device
+    // string first, then the requested type of document or peripheral.
     const chips=new Map(manual.map(k=>[chipModel(k),k]));
-    const knownPrefixes=new Set(manual.map(k=>chipModel(k).match(/^[a-z]+/)[0]));
+    const manualsFor=new Map();
+    for(const k of manual){
+      for(const name of docs[k].manualTerms?.models||[chipModel(k)]){
+        const ids=manualsFor.get(name)||[];
+        ids.push(k);
+        manualsFor.set(name,ids);
+      }
+    }
+    const knownPrefixes=new Set([...manualsFor.keys()].map(k=>k.match(/^[a-z]+/)?.[0]).filter(Boolean));
     function getModels(q){
-      const text=q.replace(/\b(stm|amc|ina|drv|tms|tle|tmcs|tmp|iso|mcp|ad|ucc|ldc|heds)\s+(?=\d)/g,'$1');
-      return [...new Set([...text.matchAll(/\b([a-z]{2,9})-?\d[a-z0-9]*(?:-[a-z0-9]+)*\b/g)]
+      const text=q.replace(/\b(stm|amc|ina|drv|tms|tle|tmcs|tmp|iso|mcp|ad|ucc|ldc|heds|as|rm|sprui|spruj|sprz|acs|maxon)\s+(?=\d)/g,'$1');
+      const found=[...text.matchAll(/\b([a-z]{2,9}|f(?=28\d{2}))-?\d[a-z0-9]*(?:-[a-z0-9]+)*\b/g)]
         .filter(m=>knownPrefixes.has(m[1]) || (/手册|数据表|芯片|datasheet/.test(q)&&/\d{2,}/.test(m[0])))
-        .map(m=>m[0].replace(/-/g,'')))];
+        .map(m=>m[0].replace(/-/g,''));
+      if(!found.length && /\b734439\b/.test(text))found.push('734439');
+      return [...new Set(found)];
+    }
+    function resolveManual(part,q){
+      const keys=manualsFor.get(part)||[];
+      const compactName=q.replace(/\s/g,'');
+      return keys.reduce((best,k)=>{
+        const terms=docs[k].manualTerms;
+        if(!terms)return best||{id:k,score:1};
+        const matched=terms.terms.filter(t=>compactName.includes(t));
+        const score=terms.order + (matched.length? 50+Math.max(...matched.map(t=>t.length)):0);
+        return !best||score>best.score?{id:k,score}:best;
+      },null)?.id;
     }
     const equationIndex=new Map();
     for(const id of byType('section')){
@@ -499,8 +570,8 @@
       if(models.length){
         if(models.length===1&&exactManuals.has(models[0])&&!chips.has(models[0]))
           return addition(exactManuals.get(models[0]));
-        const known=models.map(m=>chips.get(m)).filter(Boolean);
-        const missing=models.filter(m=>!chips.has(m));
+        const known=[...new Set(models.map(m=>resolveManual(m,q)).filter(Boolean))];
+        const missing=models.filter(m=>!manualsFor.has(m));
         if(missing.length===1&&missing[0]==='stm32g4'&&!known.length&&chips.has('stm32g431cb')){
           const id=chips.get('stm32g431cb');
           return make('','当前收录的 STM32G4 系列样例为 STM32G431CB。请先核对完整型号，不同型号的外设与引脚可能有差异。',[[id,'系列示例']],false);
@@ -510,7 +581,8 @@
           const answer='未收录 '+part+' 的专用资料。请按完整器件型号查询原厂资料，不要套用同系列其他型号的参数。';
           return {slug:'',matched:false,answer,links:[{url:'guide/implement.html#manuals',title:'已有器件与手册目录',label:'具体实施'}]};
         }
-        return make('',known.map(k=>docs[k].title).join('。')+'。请从器件条目打开原厂资料，并核对具体型号与修订版本。',known.map(k=>[k,'原厂资料']));
+        const answer=known.length===1 ? docs[known[0]].summary : known.map(k=>docs[k].title).join('。')+'。';
+        return make('',(answer||docs[known[0]].title)+' 打开原厂资料后，请核对型号和文档版本。',known.map(k=>[k,'原厂资料']));
       }
       const extra=findAddition(q);
       if(extra)return addition(extra);
@@ -531,11 +603,31 @@
         }
       }
       const follow = keepsTopic(q,previousSlug,previousTurn);
-      const code=any(q,['代码','例程','示例程序','源码','c','c99','c语言','python','py','code','程序','编程'])||/\.(py|c)\b/.test(q);
+      const code=any(q,['代码','例程','示例程序','范例','源码','c','c99','c语言','python','python3','py','code','程序','编程'])||/\.(py|c)\b/.test(q);
+      if(code){
+        const key=codeFor(q);
+        if(key)return make(docs[key].slug,docs[key].summary,[[key,'代码范例']]);
+      }
       const anim=/动画|演示|动图|交互|仿真/.test(q);
       const verify=/验证|复测|测量与复测|验收/.test(q);
       const formula=/公式|推导|怎么算|如何计算|计算方法|驻留时间|作用时间/.test(q);
       const experiment=/工作台|工具|导入|画图|绘制|画出|画.{0,4}(?:波形|频谱|阶次谱)|怎么看|在哪|哪里看|绘图|测得|分析|查|看.*超调|csv|实测波形/.test(q);
+      if(!code&&!anim&&!methods.has(terse)){
+        const part=terse.replace(/^(?:那|所以|请|请问|接着|这个问题|这次|我|需要|应该|该|接下来|可以|能|要|帮我)+/,'')
+          .replace(/(?:呢|吗|来查|来分析|做分析|处理|做验证|能看|看|分析|查)+$/,'');
+        const related=deskMatch?.follow.includes(terse)||deskMatch?.follow.includes(part);
+        const previous=linkedWork.get(previousTurn?.links?.[0]?.url);
+        const detail=previous&&docs[previous];
+        const next=detail?.caseId?docs[detail.caseId]:detail?.deskId?detail:bySlug(previousSlug);
+        const task=related&&(detail?.deskTerms?previous:next?.deskId);
+        if(task&&docs[task]){
+          const note=(task===next?.deskId&&next?.taskNote)||docs[task].summary;
+          return make(docs[task].slug,note,[[task,'分析工具']]);
+        }
+        const found=chooseDesk(q,deskMatch,deskTargets);
+        const desk=found?.intake||!found&&related?intakeKey:found?.key;
+        if(desk&&docs[desk])return make(docs[desk].slug,docs[desk].summary,[[desk,'分析工具']]);
+      }
       if(!code&&!anim&&!verify&&!formula&&!/工作台|工具|导入|材料|画图|绘制|csv|手册|介绍|原理|定义|测算|设计|什么是|是什么(?!原因|引起|导致|情况|问题|故障)/.test(q)){
         const key=faultFor(q);
         if(key){
@@ -591,7 +683,7 @@
         const followMeasure=/^(?:那|这个|它的)?(?:等效时间|死区补偿量|等效死区|这个时间)?(?:怎么测|如何测量|怎么测算|如何反算|怎么反算|怎么试算|测算方法|如何试算|怎么用读数核对)(?:呢|啊|吗)?$/.test(terse);
         const bridge=dt||previousSlug==='deadtime'&&/等效时间|补偿量|怎么测|如何测|如何反算|怎么反算|双频|伏秒/.test(terse);
         const desk='tool:analysis-deadtime';
-        if(bridge&&docs[desk]&&/csv|工作台|导入|测算工具|分析工具|测算波形|波形测算/.test(terse))
+        if(bridge&&docs[desk]&&/csv|工作台|导入|测算工具|分析工具|测算波形|波形测算|均值表|多频复核|死区记录/.test(terse))
           return make('deadtime',docs[desk].summary,[[desk,'波形工作台']]);
         let method=methods.get(terse)||methods.get(cleaned);
         if(!method&&!/复测|如何验证|怎么验证|故障排查|验收/.test(terse)){
@@ -668,8 +760,8 @@
       const related=relevantSection(q,slug) || (follow&&previousHeading&&!navOnly(q)?previousHeading:'');
       const near=related?[related,'原理小节']:start;
       if(code){
-        const id='code:'+slug;
-        return docs[id]?make(slug,'本例提供 C 和 Python 两种实现，可对照输入、计算过程和输出结果。',[[id,'代码范例'],near]):
+        const id=docs['code:'+slug]?'code:'+slug:examples.find(k=>docs[k].slug===slug);
+        return docs[id]?make(slug,docs[id].summary,[[id,'代码范例']]):
           make(slug,'当前专题没有单独的配套代码。可先查看原理与动画中的计算条件。',[near,demo],false);
       }
       const frames=docs[demo[0]]?.frames;
@@ -727,6 +819,21 @@
       const oldCase=previousTurn?.slug===previousSlug&&previousTurn?.troubleshooting?.id;
       const prior=prev?.caseIds?.includes(oldCase)||docs[oldCase]?.relatedTopic===previousSlug?oldCase:'';
       const link=(id,label)=>({title:docs[id].title,url:docs[id].url,label});
+      const plans=deskMatch?.capture;
+      let plan=captureTarget(q,plans);
+      if(plan){
+        if(plan==='plans'&&previousSlug&&short.length<=36){
+          const first=linkedWork.get(previousTurn?.links?.[0]?.url);
+          const item=docs[first];
+          const desk=item?.deskTerms?first:(item?.deskId||prev?.deskId);
+          const fromDesk=first?.startsWith('tool:capture-')?first.slice(13):plans.desk[desk];
+          plan=(item?.deskTerms||item?.deskId&&!first?.startsWith('topic:')?fromDesk:null)||
+            plans.topic[previousSlug]||fromDesk||plan;
+        }
+        const id='tool:capture-'+plan;
+        const row=docs[id];
+        if(row)return {slug:row.slug,matched:true,answer:row.summary,links:[link(id,'采集与测量')]};
+      }
       const topicFree=/^(?:请|帮我|我想|先|找一下|看看|查看|打开|查找|如何|怎么|怎样|做|进行|排查)*(?:电机|电机驱动|驱动器)?(?:故障|常见问题)(?:诊断|排查|分析|案例|手册|列表|问答|怎么查|怎么排查|如何排查|怎么办|有哪些|呢)*$/;
       if((follow&&!prev)||(!follow&&topicFree.test(short))){
         return {slug:'',matched:true,answer:docs[hub].summary,links:[link(hub,'故障排查')]};
@@ -757,7 +864,8 @@
           &&!faultFor(q)&&rank(q)[0].score<.40){
         return {slug:'',matched:false,links:[],answer:'还不能把这个问题对应到可靠的站内案例。可以补充故障前后的转速、电流、报警信息或测量位置。'};
       }
-      const clue=explicit||(follow?prior:!targeted&&faultFor(q));
+      const specific=docs[linkedWork.get(first.url)]?.caseId;
+      const clue=explicit||specific||(follow?prior:!targeted&&faultFor(q));
       const id=(clue && (explicit||primary.caseIds?.includes(clue)||docs[clue]?.relatedTopic===entry.slug))
         ?clue:primary.caseIds?.[0];
       const row=docs[id];

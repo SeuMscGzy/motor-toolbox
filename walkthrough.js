@@ -27,6 +27,68 @@
     }
     return controlsMatch(doc,actions);
   }
+  // In desktop experiments keep the real next / previous controls
+  // with the measured quantity. No cloned controls, second state or hash change.
+  function attachReadout(doc,wrap,nav){
+    const win=doc.defaultView;
+    if(!nav||!doc.documentElement?.hasAttribute?.('data-laboratory'))return;
+    const embedded=doc.documentElement.classList.contains('experiment-embed');
+    if(!embedded&&win.self!==win.top)return;
+    const bar=embedded?null:doc.querySelector('.site-shell');
+    const lead=doc.createElement('div'),name=doc.createElement('b'),note=doc.createElement('p');
+    lead.className='walk-reading';
+    lead.append(name,note);
+    const back=doc.createElement('button');
+    back.type='button';
+    back.textContent='回看讲解';
+    back.className='walk-back';
+    back.title='回到当前步骤的详细讲解（Esc）';
+    nav.prepend(lead);
+    nav.append(back);
+    const desktop=()=>win.innerWidth>=960&&win.innerHeight>=540;
+    let active=false,point=null,frame=null;
+    function hide(){
+      if(!active)return;
+      active=false;
+      nav.classList.remove('walk-follow');
+      point=null;
+    }
+    function restore(){
+      hide();
+      wrap.scrollIntoView({behavior:'instant',block:'start'});
+      frame?.querySelector('summary')?.focus({preventScroll:true});
+    }
+    back.addEventListener('click',restore);
+    win.addEventListener('keydown',e=>{
+      if(!active||e.key!=='Escape'||e.defaultPrevented||doc.querySelector('dialog[open]'))return;
+      e.preventDefault();restore();
+    });
+    function check(){
+      if(!active)return;
+      if(!desktop()||!point?.isConnected){ hide();return; }
+      const area=point.getBoundingClientRect();
+      if(area.bottom < (bar?.offsetHeight||0)-2 || area.top>win.innerHeight+36 ||
+         wrap.getBoundingClientRect().top > (bar?.offsetHeight||0)-8) hide();
+    }
+    win.addEventListener('scroll',check,{passive:true});
+    win.addEventListener('resize',check);
+    return {hide,go(node,step,observation){
+      if(!desktop()||!node||!step||!node.getClientRects().length)return false;
+      frame=step;point=node;
+      name.textContent=step.querySelector('summary').textContent;
+      note.textContent=observation;
+      active=true;
+      nav.classList.add('walk-follow');
+      const top=nav.getBoundingClientRect().bottom+14;
+      const rect=node.getBoundingClientRect();
+      const ideal=rect.top-Math.max(0,(win.innerHeight+top-rect.height)/2);
+      // If a waveform is taller than the useful height, expose its top first.
+      const delta=Math.max(wrap.getBoundingClientRect().bottom-top+10,
+                           rect.height>win.innerHeight-top?rect.top-top:ideal);
+      win.scrollBy({top:delta,behavior:'instant'});
+      return true;
+    }};
+  }
   function mount(doc, cfg) {
     const wrap=doc.querySelector('[data-walk="'+cfg.id+'"]');
     if (!wrap) return;
@@ -39,6 +101,9 @@
     const out=getLocal('out'), target=getLocal('target');
     const nav=wrap.querySelector('[data-walk-nav]');
     const prev=nav&&getLocal('prev'), next=nav&&getLocal('next'), progress=nav&&getLocal('progress');
+    const tracker=attachReadout(doc,wrap,nav);
+    const inspect=()=>tracker?.go(highlight,frames[current],out.textContent);
+    if(tracker)target.addEventListener('click',e=>{if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&inspect())e.preventDefault()});
     function updateNav() {
       if(!nav || !prev || !next || !progress)return;
       prev.disabled=current<=0;
@@ -51,11 +116,12 @@
       if(openedByGuide===frame)openedByGuide=null;
     });
     if(prev&&next){
-      prev.addEventListener('click',()=>{if(current>0)set(current-1);});
-      next.addEventListener('click',()=>{if(current<cfg.steps.length-1)set(current+1);});
+      prev.addEventListener('click',()=>{if(current>0){set(current-1);inspect();}});
+      next.addEventListener('click',()=>{if(current<cfg.steps.length-1){set(current+1);inspect();}});
       updateNav();
     }
     function clear() {
+      tracker?.hide();
       if(highlight)highlight.classList.remove('walk-focus');
       highlight=null;
     }

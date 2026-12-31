@@ -1,5 +1,5 @@
 <!doctype html>
-<html data-workbench="lab-position-sensors" lang="zh-CN">
+<html data-laboratory data-workbench="lab-position-sensors" lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -16,15 +16,10 @@
 <nav class="site-nav" aria-label="主导航"><a href="../guide/learn.html" aria-current="location">原理学习</a><a href="../guide/implement.html">具体实施</a><a href="../guide/diagnose.html">分析工具</a></nav>
 <div class="site-actions">
 <button type="button" class="site-find" aria-label="站内搜索" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.2"/><path d="m16 16 5 5"/></svg>搜索<kbd>Ctrl K</kbd></button>
-<a class="ask-top" href="../assistant.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 3v-3a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2z"/><path d="M8 9h8m-8 4h5"/></svg>问百宝箱</a>
+<a class="ask-top" href="../assistant.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 3v-3a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2z"/><path d="M8 9h8m-8 4h5"/></svg>问小箱</a>
 </div></div></header>
 <main id="main" class="ps-main">
-<section class="ps-intro" aria-labelledby="ps-title">
-<p class="ps-kicker">位置反馈实验</p>
-<h1 id="ps-title">转子位置传感器的原理与输出信号</h1>
-<p>把轴停在 45°。旋转变压器输出的两路信号能给出角度，三只霍尔开关的组合通常只能指出转子所在的扇区，增量编码器还要借助起始位置和累计计数。切换传感器时，观察同一机械位置怎样对应不同的信号。</p><p class="workbench-origin"><span>原理正文</span> <a href="../guide/hw-position.html#steps">不同传感器怎样测到位置</a></p>
-<div class="ps-tags"><span>六种结构</span><span>逐角度可暂停</span><span>可注入教学故障</span><span>全程离线</span></div>
-</section>
+<section class="ps-intro" aria-labelledby="ps-title" data-bench-title><div class="lab-overview"><p class="lab-kind">位置反馈实验　·　六种传感器</p><h1 id="ps-title">转子位置传感器的原理与输出信号</h1><p class="lab-summary">把转轴停在 45°。旋转变压器用两路信号表示角度，三只霍尔开关的组合通常只能指出所在扇区，增量编码器还需要起始位置和累计计数。保持轴角不变，切换传感器，比较各自的输出。</p></div><div class="lab-echo"><span aria-hidden="true" class="lab-motif" style="--tx:1;--ty:1"></span><p class="workbench-origin"><span>原理正文</span> <a href="../guide/hw-position.html#steps">不同传感器怎样测到位置</a></p></div></section>
 <section class="ps-section" id="sensor-bench">
 <h2>1. 从结构到读数</h2>
 <div aria-hidden="true"><span id="resolver"></span><span id="resolver-gain"></span><span id="hall"></span><span id="abz"></span><span id="magnetic"></span><span id="optical"></span><span id="inductive"></span></div>
@@ -47,7 +42,7 @@
 </section>
 <div class="ps-lab">
 <div class="ps-controls">
-<div class="ps-control"><label for="ps-angle">机械角 θₘ <output id="ps-angle-out" for="ps-angle">37.0°</output></label><input type="range" id="ps-angle" min="0" max="360" value="37" step=".1"></div>
+<div class="ps-control"><label for="ps-angle">机械角 θₘ <output id="ps-angle-out" for="ps-angle">45.0°</output></label><input type="range" id="ps-angle" min="0" max="360" value="45" step=".1"></div>
 <div class="ps-control"><label for="ps-poles">电机极对数 p</label><select id="ps-poles"><option>1</option><option>2</option><option selected>4</option><option>6</option><option>8</option></select></div>
 <div class="ps-control"><label for="ps-offset">示意换相零偏 θ₀ <output id="ps-offset-out" for="ps-offset">0°</output></label><input type="range" id="ps-offset" min="-60" max="60" value="0"></div>
 <div class="ps-control" id="ps-r-control"><label for="ps-resolver-r">旋变速比 R</label><select id="ps-resolver-r"><option value="1" selected>1 · 单速</option><option value="2">2 · 双速</option><option value="3">3 · 三速</option></select></div>
@@ -60,12 +55,12 @@
 <figure><figcaption>轴转动时读到什么 <small id="ps-wave-type">旋变包络</small></figcaption><svg id="ps-wave" viewBox="0 0 500 300" role="img" aria-label="可同步读出位置的传感器波形"></svg></figure>
 </div>
 <div class="ps-readouts" role="group" aria-label="当前读数">
-<div><small>1 / 机械角 · 轴</small><strong id="ps-read-mech">37.0°</strong></div>
-<div><small>2 / 理想电角 · 电机</small><strong id="ps-read-elec">148.0°</strong></div>
-<div><small id="ps-read-label">3 / 传感器解码</small><strong id="ps-read-sensor">37.0°</strong></div>
+<div><small>1 / 机械角 · 轴</small><strong id="ps-read-mech">45.0°</strong></div>
+<div><small>2 / 理想电角 · 电机</small><strong id="ps-read-elec">180.0°</strong></div>
+<div><small id="ps-read-label">3 / 传感器解码</small><strong id="ps-read-sensor">45.0°</strong></div>
 <div><small id="ps-cell-label">4 / 相角残差</small><strong id="ps-read-err">0.0°</strong></div>
 </div>
-<p class="ps-note" id="ps-current">播放前先读固定角度，例如 37°。</p>
+<p class="ps-note" id="ps-current">先停在 45°，比较两路包络的幅值。</p>
 <p class="ps-resolver-detail" id="ps-resolver-detail" hidden></p>
 <p class="ps-sr" id="ps-status" role="status"></p>
 </div>

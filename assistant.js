@@ -13,18 +13,14 @@
     $('index-badge').textContent=agent?(hasModel?'本机推理 · 回答可能有误，请核对资料。':
       '首次发送需下载模型（'+runtime.sizeLabel+'），在此浏览器缓存。'):'只查询已收录内容，不调用模型。';
     $('wiki').hidden=!agent;
-    $('hint').textContent='Enter 发送，Shift + Enter 换行';
+    $('hint').textContent=agent?'Enter 发送，Shift + Enter 换行':'Enter 检索，Shift + Enter 换行';
+    if(!busy)$('submit').firstChild.nodeValue=agent?'发送':'检索';
   }
   const prefKey='motor.assistant.remember', historyKey='motor.public.threads.v1';
-  const generic=[
-    ['原理学习','死区里电流怎么走？我想看动画。'],
-    ['具体实施','哪里有 SVPWM 的 C 示例？'],
-    ['分析工具','如何分析三相电流不平衡？'],
-    ['原理学习','SVPWM 怎么算两个有效矢量的作用时间？'],
-    ['具体实施','在哪里查 STM32G4 的手册？'],
-    ['故障排查','减速时母线过压，怎么排查？']
-  ];
-  const inLesson=[['原理','这部分的原理是什么？'],['动画','我想看动画。'],['排查','怎么排查？']];
+  const view=MotorAskView.create(updateField);
+  const drafts=new WeakMap();
+  const modeKey='motor.assistant.mode';
+  try{if(sessionStorage.getItem(modeKey)==='lookup')mode.value='lookup';}catch{}
   function take(key) {
     try {
       const value=sessionStorage.getItem(key);
@@ -45,7 +41,7 @@
   let canStore = true;
   try {localStorage.setItem(prefKey, readPref()?'on':'off');} catch {canStore=false;}
   let remember=canStore&&readPref(),threads=saved(),current=fresh();
-  let revision="",engine,docs,context=null,busy=false,group=0,sequence=0;
+  let revision="",engine,docs,context=null,busy=false,sequence=0;
   function storeTurn(turn){
     turn.temporary=!remember;
     current.turns.push(turn);
@@ -69,6 +65,7 @@
     $('submit').disabled=!busy&&((!preparing&&!engine&&!intelligent())||!field.value.trim());
     $('counter').textContent=field.value.length+' / 500';
     $('counter').hidden=field.value.length<400;
+    view.changed();
   }
   function paintHistory(){
     $('memory-state').textContent=remember?'保存至本机':'临时对话';
@@ -86,17 +83,13 @@
     context=next;
     $('context').hidden=!next;
     $('context-label').textContent=next?'关联专题　'+next.title:'';
-    $('greeting').textContent=next?'想深入了解本篇的哪一部分？':intelligent()?'今天想聊点什么？':'想查哪部分内容？';
-    $('examples').replaceChildren();
-    field.placeholder=next?'继续提问，或输入新专题…':'例如，为什么电机高速运行时转矩会下降？';
-    const choices=next?inLesson:generic.slice(group,group+3);
-    for(const [kind,text] of choices){
-      const b=action(()=>{updateField(text);ask();},'ask-example');
-      b.append(node('span',kind),node('span',text));$('examples').append(b);
-    }
-    document.getElementById('agent-mascot').disabled=!!next;
-    document.getElementById('agent-mascot').title=next?'':'换一组提问示例';
-    document.getElementById('agent-speech-text').textContent=next?'下一问将参考你正在阅读的专题，也可以随时取消关联。':intelligent()?'可以问我原理，也可以说说调试时的异常。我会帮你找出该看哪些波形、怎样复测。':'输入术语或描述异常现象，我会查找对应的原理、排查依据和复测方法。';
+    $('greeting').textContent=next?'想接着了解哪一部分？':'有什么电机问题想问我？';
+    field.placeholder=next?'例如，动画里应该对照哪两个量？':current.turns.length?
+      '继续追问，或直接输入另一个问题…':'例如，电机空载能转，加上负载就停，先查哪里？';
+    view.starters(!current.turns.length&&!busy,next);
+    document.getElementById('agent-speech-text').textContent=next?
+      '我会结合当前专题回答。要问别的问题，可以先移除关联。':
+      '描述你看到的现象，或说出要找的资料。我会给出简答，附上对应的页面。';
   }
   function showTurns(has){
     $('workspace').classList.toggle('has-turns',has);
@@ -227,6 +220,7 @@
     }
     box.append(links);
     if(temporary){article.append(box);result.append(article);return article;}
+    view.addCopy(box);
     const offer=action(()=>propose(turn),'ask-propose');
     offer.setAttribute('aria-haspopup','dialog');
     offer.textContent=turn.matched?'建议补充':'建议补充这个问题';
@@ -239,7 +233,7 @@
     return article;
   }
   function idle(){
-    busy=false;controller=null;$('submit').firstChild.nodeValue='发送';$('drop-context').disabled=false;
+    busy=false;controller=null;$('submit').firstChild.nodeValue=intelligent()?'发送':'检索';$('drop-context').disabled=false;
     field.readOnly=false;mode.disabled=!runtime;$('wiki').disabled=false;
     $('submit').classList.remove('is-running');
     updateField();result.setAttribute('aria-busy','false');
@@ -253,12 +247,14 @@
     return current.turns.slice().reverse().find(valid);
   }
   function select(thread,initial=null,keepInput=false){
-    controller?.abort();$('hint').textContent='Enter 发送，Shift + Enter 换行';
+    if(thread!==current&&current.turns.length&&!busy)drafts.set(current,field.value);
+    controller?.abort();$('hint').textContent=intelligent()?'Enter 发送，Shift + Enter 换行':'Enter 检索，Shift + Enter 换行';
+    busy=false;
     sequence++;current=thread;
     showTurns(!!thread.turns.length);result.replaceChildren();
-    thread.turns.forEach(render);
+    thread.turns.forEach(turn=>render(turn));
     paintContext(initial||topic(latestRelevant()));
-    paintHistory();if(!keepInput)updateField('');idle();latest();field.focus({preventScroll:true});
+    paintHistory();if(!keepInput)updateField(drafts.get(thread)||'');idle();latest();field.focus({preventScroll:true});
   }
   async function ask({external='',lookup=false}={}){
     const question=field.value.trim();
@@ -277,7 +273,7 @@
     controller=new AbortController();const {signal}=controller;
     field.readOnly=true;$('submit').disabled=false;$('submit').classList.add('is-running');
     $('submit').firstChild.nodeValue='停止';result.setAttribute('aria-busy','true');
-    let pending,notice='';
+    let pending,notice='',follow=true,held=null;
     try{
       const prior=latestRelevant();
       const last=current.turns.at(-1);
@@ -311,7 +307,12 @@
               return doc.passages.slice(0,2).join(' ').slice(0,230).replace(/[^。！？]*$/,'');
             }:undefined,
             onStatus:text=>{if(seq===sequence)$('hint').textContent=text},
-            onToken:text=>{status.textContent='正在生成';body.textContent=text}
+            onToken:text=>{
+              if(seq!==sequence||signal.aborted)return;
+              const readAlong=view.following();
+              status.textContent='正在生成';body.textContent=text;
+              if(readAlong)result.scrollTop=result.scrollHeight;
+            }
           });
           if(seq!==sequence||signal.aborted)return;
           hasModel=await runtime.cached();if(seq!==sequence||signal.aborted)return;
@@ -324,6 +325,8 @@
           }
           answer=initial;
         }
+        follow=view.following();
+        if(!follow)held={row:Array.from(result.children).find(node=>node.getBoundingClientRect().bottom>result.getBoundingClientRect().top),position:result.scrollTop};
         pending.remove();
       }
       if(seq!==sequence)return;
@@ -335,8 +338,12 @@
       if(field.value.trim()===question)updateField('');
       paintContext(topic(turn)||(!turn.generated&&!turn.matched?context:null));
       $('hint').textContent=notice||'Enter 发送，Shift + Enter 换行';
-      result.scrollTop+=article.getBoundingClientRect().top-result.getBoundingClientRect().top;
-      field.focus({preventScroll:true});
+      if(follow){
+        result.scrollTop+=article.getBoundingClientRect().top-result.getBoundingClientRect().top;
+        field.focus({preventScroll:true});
+      }else if(held?.row?.isConnected){
+        result.scrollTop=held.position;
+      }
     }catch{
       pending?.remove();if(seq===sequence){showTurns(!!current.turns.length);$('hint').textContent='本轮未完成，请重试。'}
     }finally{if(seq===sequence)idle();}
@@ -346,7 +353,10 @@
     if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();ask();}
   });
   $('form').addEventListener('submit',e=>{e.preventDefault();if(busy)controller?.abort();else ask();});
-  mode.onchange=()=>{updateMode();paintContext(context);updateField();field.focus()};
+  mode.onchange=()=>{
+    try{sessionStorage.setItem(modeKey,mode.value);}catch{}
+    updateMode();paintContext(context);updateField();field.focus({preventScroll:true});
+  };
   $('wiki').onclick=()=>{
     if(busy)return;
     const term=prompt('仅将你填写的关键词发给中文维基百科，供本轮查阅。最多 64 字，请勿输入私人信息。','')?.trim();
@@ -356,7 +366,6 @@
     ask({external:term});
   };
   $('drop-context').onclick=()=>{paintContext(null);field.focus();};
-  document.getElementById('agent-mascot').onclick=()=>{group=group===0?3:0;paintContext(null);};
   $('new').onclick=()=>select(fresh());
   $('manage').onclick=()=>{
     $('confirm').hidden=true;$('clear').hidden=false;

@@ -1,0 +1,30 @@
+#main .measurement-head:has(.response-switch){display:grid;grid-template-columns:1fr auto;gap:4px 18px;align-items:center}
+#main .measurement-head:has(.response-switch) p{grid-column:1/-1}
+#main .response-switch{background:#e0ece9;border:1px solid #d9e6e3;border-radius:10px;padding:4px;display:flex;gap:2px}
+#main .response-switch button{min-height:34px;border:0;background:transparent;color:#355a5c;border-radius:7px;font-weight:540}
+#main .response-switch button[aria-pressed=true]{color:#006759;background:white;font-weight:650;box-shadow:0 2px 6px #14392e11}
+#main .response-switch button:hover{color:#00554c}
+#main .response-switch button{scroll-margin-top:130px}
+body[data-measurement=step] #main [hidden]{display:none!important}
+#main .rl-check{display:flex;gap:16px;align-items:center;margin:-3px 0 12px;min-height:26px}
+#main .rl-check label{display:flex;gap:8px;align-items:center;color:#295151;cursor:pointer}
+#main .rl-check label input{height:16px;width:16px;margin:0}
+#main .rl-check button,#main #rl-probe{font-size:14px;background:transparent;border:none;padding:0 2px;color:#00685c;min-height:26px;border-radius:3px}
+#main .rl-check button:hover,#main #rl-probe:hover{text-decoration:underline;text-underline-offset:4px}
+#main .rl-check button{margin-left:auto}
+#main #rl-cross{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;padding:12px 10px;gap:6px;text-align:center;border-top:1px solid var(--rule)}
+#main #rl-cross button{min-height:0;display:grid;gap:2px;font-size:14px;font-weight:570;line-height:1.4;padding:5px 0;color:#11595d;font-variant-numeric:tabular-nums}
+#main #rl-cross button small{font:inherit;font-size:13px;color:#43626a}
+#main #rl-cross button:is(:focus-visible,:hover){background:#ebf6f1}
+#main #rl-cross button:nth-child(2) small{color:#934c0e}
+#main #rl-probe{display:block;margin:0 14px 14px}
+#main [data-rl] .measure-reading.warn{color:#90470e}
+#main [data-rl] #measure-table :is(td,th){padding-block:7px}
+#main [data-rl] .record-context{padding-block:10px;font-size:14px}
+#main [data-rl] .record-context strong{color:#0b645c}
+#main [data-rl] .record-context p{line-height:1.65}
+#main [data-rl] #measure-legend{display:flex;gap:8px;align-items:center}
+#main [data-rl] #measure-legend span{margin-right:auto;text-wrap:pretty}
+@media(min-width:1120px){
+ #main #measure-form:has(.rl-check:not([hidden])) .measurement-fields{grid-template-columns:1.4fr 1.4fr repeat(4,minmax(0,1fr))}
+}

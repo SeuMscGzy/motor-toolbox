@@ -1,7 +1,7 @@
 'use strict';
 (() => {
   const form = document.querySelector('.ask-quick');
-  const input = form.elements.q;
+  const input = form.querySelector('#home-ask');
   for (const button of document.querySelectorAll('.suggestions button')) {
     button.addEventListener('click', () => {
       input.value = button.textContent;
@@ -22,19 +22,26 @@
       event.preventDefault();
       location.assign(form.action);
     } catch {
+      // Never append the question to an HTTP request when storage is blocked.
       event.preventDefault();
-      location.assign(form.action + '#q=' + encodeURIComponent(question));
+      location.assign(form.action+'#q='+encodeURIComponent(question));
     }
   });
   function showLastLesson() {
-    const last = document.getElementById('resume');
+    let last = document.getElementById('resume');
     last.hidden=true;
     try {
       const {slug,title,at,focus} = JSON.parse(localStorage.getItem('motor.lastLesson') || '{}');
       if (typeof slug!=='string'||!/^[a-z0-9-]+$/.test(slug)||typeof title!=='string'||!title) return;
       const suffix=/^\?(?:frame=\d+#lesson-demo|equation=\d+#formulas)$/.test(focus)?focus:
         at&&/^[\w-]+$/.test(at)?'#'+at:'';
-      last.href='./guide/'+slug+'.html'+suffix;
+      if (last.tagName !== 'A') {
+        const a = document.createElement('a');
+        a.id = 'resume';
+        last.replaceWith(a);
+        last = a;
+      }
+      last.href = new URL('guide/'+slug+'.html'+suffix,form.action).href;
       last.textContent='继续阅读　'+title.split('：')[0]+'  →';
       last.hidden=false;
     } catch { /* Reading is available without browser storage. */ }
@@ -48,6 +55,7 @@
   const byId = id => document.getElementById(id);
   const slide = byId('plate-angle'), play = byId('plate-play');
   if (!slide || !play || !byId('ipm-rotor')) return;
+  const poleLabels=byId('ipm-rotor').querySelectorAll('.ipm-polarity');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const spin = (name, degrees) => byId(name).setAttribute('transform','rotate('+(-degrees)+')');
   const point = (angle, r) => [r*Math.cos(angle*Math.PI/180),-r*Math.sin(angle*Math.PI/180)];
@@ -63,8 +71,11 @@
     slide.value = String(a);
     slide.style.setProperty('--rotor-frac',(a/90*100)+'%');
     slide.setAttribute('aria-valuetext','机械角 '+a+' 度，电角度 '+e+' 度');
+    if(!playing)slide.title='机械角 '+a+'°，电角度 '+e+'°';
     const rotorAngle=playing?degrees:a;
     spin('ipm-rotor',rotorAngle);
+    // Counter-rotate the text alone. N and S follow the same rotor poles.
+    for(const label of poleLabels)label.setAttribute('transform','rotate('+rotorAngle+')');
     spin('ipm-m-hand',rotorAngle);
     spin('ipm-e-hand',4*rotorAngle);
     spin('ipm-marker',rotorAngle);
@@ -166,7 +177,7 @@
   }
   drawing.classList.add('can-turn');
   slide.addEventListener('pointerdown',pause);
-  slide.addEventListener('input',()=>{pause();position(slide.valueAsNumber);});
+  slide.addEventListener('input',()=>{const chosen=slide.valueAsNumber;pause();position(chosen);playState(false);});
   document.addEventListener('visibilitychange',()=>{if(document.hidden) pause();});
   reduce.addEventListener?.('change',pause);
   slide.closest('.plate-controls').hidden = false;

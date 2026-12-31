@@ -1,0 +1,110 @@
+/* An input and a desktop instrument directory. Each row remains a native link
+   without JavaScript, and becomes a voluntary handoff with a record open. */
+.module-diagnose .catalog-intake{scroll-margin-top:calc(var(--mt-height) + 84px);margin:0 0 15px}
+.module-diagnose :is(.catalog-intake,.catalog-intake *)[hidden]{display:none!important}
+.catalog-intake .intake-rail{padding:9px 18px 9px 10px;background:#edf5f2;border:1px solid #cdddD7;border-radius:11px;display:flex;align-items:center;gap:15px;color:#476265;font:14px/1.5 var(--mt-font)}
+.catalog-intake .intake-load{position:relative;display:inline-flex;align-items:center;gap:8px;border-radius:7px;cursor:pointer;color:white;background:#006c5c;padding:7px 14px;font-weight:620;flex:none;border:1px solid #006053}
+.catalog-intake .intake-load:hover{background:#005549}
+.catalog-intake .intake-load input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.catalog-intake .intake-load input::file-selector-button{cursor:pointer}
+.catalog-intake .intake-load:focus-within{outline:3px solid #098779;outline-offset:3px}
+.catalog-intake #intake-caption{min-width:0;overflow-wrap:anywhere}
+.catalog-intake #intake-notice{margin-left:auto;flex:none;color:#496763}
+.catalog-intake .record-intake{margin:6px 0 0;padding-block:5px}
+.catalog-intake.is-ready #intake-caption{color:#14393f;font-weight:550}
+.catalog-intake[data-record-drop]:has(.drag-file){outline:2px dashed #17836f;outline-offset:5px;border-radius:8px}
+.catalog-intake .csv-source.drag-file{outline:none;background:#d8eee5}
+.catalog-intake #intake-clear,.catalog-intake #record-recommend button{background:none;border:0;font:600 14px/1.6 var(--mt-font);color:#006a59;padding:0;cursor:pointer;flex:none}
+.catalog-intake button:hover{text-decoration:underline;text-underline-offset:4px}
+.catalog-intake #intake-clear{font-weight:550;padding:3px 5px}
+.catalog-intake #intake-status:empty{display:none}
+.catalog-intake #intake-status,.catalog-intake #record-recommend .intake-caution{color:#914519;font:14px/1.7 var(--mt-font);margin:9px 0 6px;max-width:none}
+.catalog-intake #record-recommend{border-left:3px solid #16856f;background:white;padding:7px 16px 9px}
+.catalog-intake #record-recommend>div{display:grid;gap:20px;grid-template-columns:166px minmax(0,1fr);align-items:baseline;padding:6px 0}
+.catalog-intake #record-recommend button{font-size:15px;text-align:left}
+.catalog-intake #record-recommend p{font:14px/1.7 var(--mt-font);color:#304d53;padding:0;margin:0;overflow-wrap:anywhere;max-width:none}
+.module-diagnose .tool-directory{scroll-margin-top:calc(var(--mt-height) + 65px)}
+/* Three work areas. Keep task, input and measurement together in a native link. */
+.module-diagnose .instrument-directory{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  border:1px solid var(--mt-border);border-radius:var(--mt-radius);
+  background:#fff;overflow:hidden;box-shadow:var(--mt-shadow)
+}
+.module-diagnose .instrument-directory .analysis-group{
+  min-width:0;display:grid;grid-template-rows:auto 1fr;padding:0;margin:0;
+  max-width:none;background:none;border:none;box-shadow:none;border-radius:0
+}
+.module-diagnose .instrument-directory .analysis-group+.analysis-group{border-left:1px solid #d9e5e0}
+.module-diagnose .instrument-directory .analysis-group h2{
+  font:620 16px/1.6 var(--mt-font);display:flex;align-items:center;
+  justify-content:space-between;padding:13px 21px;color:#f5fbf9;background:#153b41;border:none;margin:0;
+  letter-spacing:.01em
+}
+.module-diagnose .instrument-directory .analysis-group h2::before{display:none}
+.module-diagnose .instrument-directory h2 span{
+  font:450 13px/1.6 var(--mt-font);color:#c4e0db;letter-spacing:0
+}
+.module-diagnose .instrument-directory ul{
+  padding:0;margin:0;list-style:none;display:grid;grid-template-rows:repeat(3,1fr)
+}
+.module-diagnose .instrument-directory li{margin:0;padding:0;display:grid;list-style:none}
+.module-diagnose .instrument-directory li+li{border-top:1px solid #dfeae6}
+.module-diagnose .instrument-directory a.analysis-tool-row{
+  display:grid;grid-template-columns:39px minmax(0,1fr) auto;column-gap:15px;row-gap:4px;
+  align-content:center;align-items:center;padding:clamp(18px,2.6vh,29px) 20px;
+  font:400 15px/1.55 var(--mt-font);color:#2e4c53;text-decoration:none;
+  background:none;border:none;border-radius:0;margin:0;transition:background-color .13s ease;
+  box-shadow:none;overflow-wrap:anywhere;min-width:0
+}
+.module-diagnose .instrument-directory .instrument-mark{
+  justify-self:center;display:block;width:40px;height:32px;flex:none;grid-column:1;grid-row:1/3;align-self:start;margin-top:4px
+}
+.module-diagnose .instrument-directory .analysis-tool-row strong{
+  grid-column:2;grid-row:1;font:650 17px/1.55 var(--mt-font);color:#073c40;
+  letter-spacing:.005em
+}
+.module-diagnose .instrument-directory .analysis-tool-row .tool-arrow{
+  grid-column:3;grid-row:1;color:#23766d;opacity:0;font:400 20px/1 var(--mt-font);justify-self:end
+}
+.module-diagnose .instrument-directory .analysis-tool-row :is(.tool-question,.tool-signals){
+  display:block;grid-column:2/-1;transition:none;transform:none;color:#35535a;font:400 15px/1.55 var(--mt-font)
+}
+.module-diagnose .instrument-directory .analysis-tool-row .tool-signals{
+  font:400 13.5px/1.6 var(--mt-font);color:#577172;margin-top:2px
+}
+.module-diagnose .tool-signals i{font-style:normal;color:#17816c;padding:0 3px}
+.module-diagnose .instrument-directory .analysis-tool-row:focus-visible{
+  outline:3px solid #008875;outline-offset:-4px;border-radius:6px
+}
+.module-diagnose .instrument-directory li:not(.intake-warning) a:is(:hover,:focus-visible){
+  background:#edf8f4;color:var(--mt-accent)
+}
+.module-diagnose .instrument-directory a:is(:hover,:focus-visible) strong{color:var(--mt-accent)}
+.module-diagnose .instrument-directory a:is(:hover,:focus-visible) .tool-arrow{opacity:1;transform:translateX(3px)}
+.module-diagnose .instrument-directory li.intake-suggest{background:#f4fbf8;box-shadow:inset 3px 0 #11806c}
+.module-diagnose .instrument-directory li.intake-warning a{background:#f8fafa;cursor:default}
+.module-diagnose .instrument-directory li.intake-warning .intake-advice{
+  display:block;grid-column:2/-1;font:500 14px/1.55 var(--mt-font);color:#98431e
+}
+.module-diagnose .instrument-directory li.intake-warning strong{color:#586e72}
+.module-diagnose .instrument-directory li.intake-warning :is(.tool-arrow,.tool-signals){display:none}
+@media screen and (max-width:1330px){
+  .module-diagnose .instrument-directory a.analysis-tool-row{column-gap:11px;padding-inline:15px}
+  .module-diagnose .instrument-directory .analysis-group h2{padding-inline:16px}
+  .module-diagnose .instrument-directory .analysis-tool-row .tool-question{font-size:14.5px}
+}
+@media screen and (max-width:1140px){
+  .module-diagnose .instrument-directory .instrument-mark{display:none}
+  .module-diagnose .instrument-directory a.analysis-tool-row{grid-template-columns:0 minmax(0,1fr) auto;column-gap:4px}
+  .module-diagnose .instrument-directory h2 span{display:none}
+}
+@media screen and (max-height:800px){
+  .module-diagnose .catalog-intake{margin-bottom:12px}
+  .catalog-intake .intake-rail{padding-block:7px}
+  .module-diagnose .instrument-directory a.analysis-tool-row{padding-block:16px}
+  .module-diagnose .instrument-directory .analysis-group h2{padding-block:10px}
+}
+@media screen and (max-height:740px){
+  .module-diagnose .instrument-directory a.analysis-tool-row{padding-block:13px;row-gap:3px}
+}
+@media print{.catalog-intake{display:none}}

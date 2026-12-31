@@ -1,0 +1,41 @@
+@media (min-width:961px),print {
+  body[data-measurement=phase] #main [hidden]{display:none!important}
+  #main .measurement-head:has(.phase-switch){display:grid;grid-template-columns:1fr auto;gap:4px 18px;align-items:center}
+  #main .measurement-head:has(.phase-switch) p{grid-column:1/-1}
+  #main .phase-switch{background:#e0ece9;border:1px solid #d9e6e3;border-radius:10px;padding:4px;display:flex;gap:2px}
+  #main .phase-switch button{min-height:34px;border:0;background:transparent;color:#3d6264;border-radius:7px;font-weight:540}
+  #main .phase-switch button[aria-pressed="true"]{color:#006759;background:white;font-weight:650;box-shadow:0 2px 6px #14392e11}
+  #main .phase-switch button:hover{color:#00554c}
+  #main #zero-check{scroll-margin-top:100px}
+  #main :is(.cal-zero-row,.cal-zero-row label,.cal-pair-controls,.cal-pair-controls label){display:flex;align-items:center;gap:10px}
+  #main .cal-zero-row{gap:18px;padding:0 0 10px;flex-wrap:wrap}
+  #main .cal-zero-row label{font-weight:580;cursor:pointer;color:#154645}
+  #main .cal-zero-row span{font-size:14px;color:#526e6e}
+  #main :is(#cal-pair,#phase-hint){border:1px solid #d7e4df;border-radius:10px;padding:14px 18px;margin:14px auto 0;max-width:none;background:white}
+  #main #phase-hint{border:0;border-inline-start:3px solid #85bdb0;border-radius:0;background:transparent;line-height:1.65;font-size:14px;padding:5px 14px;color:#264f50}
+  #main #cal-pair summary{display:list-item;font-size:16px;font-weight:640}
+  #main #cal-pair p{max-width:none;color:#395d5d;margin:12px 0 4px;font-size:14px}
+  #main #cal-pair p:empty{display:none}
+  #main #cal-pair p.is-error,#main #phase-hint.caution{color:#883e11;border-color:#bd6730}
+  #main #cal-pair input[type=number]{max-width:155px;width:100%;min-height:36px;height:36px}
+  #main #cal-pair input[type=number]:focus{border-color:var(--green)}
+  #main #cal-fit{background:#006b5e;color:#fff;border-color:#006b5e}
+  #main #cal-fit:hover{background:#055349}
+  #main .cal-pair-controls{margin:14px 0;gap:14px}
+  #main #cal-pair-table{width:100%;border-collapse:collapse;table-layout:fixed;background:white;font-size:14px;margin:0}
+  #main #cal-pair-table :is(th,td){padding:8px 12px;border:0;border-bottom:1px solid var(--rule);text-align:left;font-variant-numeric:tabular-nums}
+  #main #cal-pair-table th{font-size:14px;font-weight:570;background:var(--wash);color:#365454}
+  #main #cal-pair-table td{overflow-wrap:anywhere;font-weight:500;color:#12363c}
+  #main #cal-pair table .cal-reverse{color:#8e4716;font-weight:660}
+  #main #cal-convert{margin:14px 0 0;padding:14px 0 0;border-top:1px solid var(--rule)}
+  #main #cal-convert .csv-source{border:0;padding:0}
+  #main #cal-convert :is(label,button){min-height:37px}
+  #main .measurement-chart #measure-plot.cal-scope{display:block;cursor:crosshair;touch-action:none;user-select:none}
+  #main .measurement-chart #measure-plot.cal-scope:focus-visible{outline-offset:2px;outline-color:#79e9d1}
+  #main #measure-plot.cal-scope text{font-size:16px;fill:currentColor;font-weight:480}
+  #main #measure-plot.cal-scope .cal-active{font-weight:680}
+  #main [data-zero] #measure-table td{font-size:14px;white-space:normal;padding:12px 8px}
+  #main [data-zero] #measure-table tr.cal-warn td{color:#814018;background:#ffefdb}
+  #main [data-zero] .measurement-detail{grid-template-columns:minmax(0,1.38fr) minmax(440px,1fr)}
+  #main #cal-output{font-variant-numeric:tabular-nums}
+}

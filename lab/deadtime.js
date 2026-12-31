@@ -128,10 +128,16 @@ if (typeof document !== 'undefined' && document.getElementById('upper-width')) (
     s += line(x(cursor), 40, x(cursor), 410, C.ink, 1.1, '3 4');
     rows.forEach(([base, , intervals, color]) => { s += `<circle cx="${fixed(x(cursor))}" cy="${base - 36 * DeadtimeModel.state(intervals, cursor)}" r="4" fill="${color}" stroke="${C.ink}" stroke-width="1"/>`; });
     s += txt(880, 468, '时间 / μs', C.muted, 12, 'end') + txt(140, 468, '阴影：H = 0 且 L = 0', C.blue, 12);
+    const now=DeadtimeModel.state(m.high,cursor),next=DeadtimeModel.state(m.low,cursor);
+    const gate='H = '+now+'　L = '+next;
+    s += txt(490,25,fixed(cursor)+' μs　'+gate,now||next?C.ink:'#ffd47e',14,'middle');
+    const scope=$('scope');
+    scope.setAttribute('aria-valuenow',fixed(cursor));
+    scope.setAttribute('aria-valuetext',fixed(cursor)+' 微秒，'+gate);
     $('scope-drawing').innerHTML = s;
   }
   function drawBridge(m) {
-    const h = DeadtimeModel.state(m.high, cursor), l = DeadtimeModel.state(m.low, cursor), hc = h ? C.cyan : C.grid, lc = l ? C.coral : C.grid;
+    const h = DeadtimeModel.state(m.high, cursor), l = DeadtimeModel.state(m.low, cursor), hc = h ? C.cyan : '#78919f', lc = l ? C.coral : '#78919f';
     let s = line(65, 28, 250, 28, C.muted, 2) + line(65, 231, 250, 231, C.muted, 2);
     s += txt(270, 33, '+ DC', C.muted, 13) + txt(270, 236, '− DC', C.muted, 13);
     s += line(165, 28, 165, 55, hc, 3) + line(165, 102, 165, 155, h ? C.cyan : l ? C.coral : C.muted, 2);
@@ -150,7 +156,13 @@ if (typeof document !== 'undefined' && document.getElementById('upper-width')) (
   }
   // Draw diode current only when both gates are off. With a gate commanded
   // on, this teaching model fixes the pole voltage but not device-level current.
+  let previousPath='';
   function clampSketch(h,l,dir,gold){
+    // Keep the moving dots mounted across frames while the current follows
+    // the same path. They indicate direction only, never current magnitude.
+    const key=[h,l,dir].join('/');
+    if(key===previousPath)return;
+    previousPath=key;
     const off=!h&&!l, upper=off&&dir<0, lower=off&&dir>0;
     const arrowAt=(x,y,dx,dy)=>`<path d="M${x},${y} l${-8*dx+4*dy},${-8*dy-4*dx} l${-8*dy},${8*dx} Z" fill="${gold}"/>`;
     let s=txt(160,20,'同一光标下的续流路径',C.ink,15,'middle');
@@ -171,6 +183,9 @@ if (typeof document !== 'undefined' && document.getElementById('upper-width')) (
     }
     s+=line(103,100,161,100,C.muted,1.8);
     if(off){
+      const path=upper?'M256 100H103V45H70':'M70 155H103V100H256';
+      s+='<path d="'+path+'" class="clamp-trail" fill="none" stroke="'+gold+'" stroke-linecap="round" stroke-width="10" opacity=".14"/>'+
+         '<path d="'+path+'" class="clamp-flow" fill="none" stroke="#fff3bf" stroke-linecap="round" stroke-width="3.4"/>';
       const rail=upper?45:155, mid=upper?72:128;
       s+=line(103,100,256,100,gold,2.5)+line(70,rail,103,rail,gold,2.5)+
         arrowAt(222,100,upper?-1:1,0)+arrowAt(103,mid-14,0,-1);
@@ -205,6 +220,10 @@ if (typeof document !== 'undefined' && document.getElementById('upper-width')) (
     clampSketch(h,l,direction,gold);
     const label=h?'上管开通指令':l?'下管开通指令':direction>0?'下侧二极管续流':'上侧二极管续流';
     const signed=n=>(n>1e-10?'+':'')+(Math.abs(n)<1e-10?0:n).toFixed(2).replace('-','−');
+    const time=fixed(cursor%m.T);
+    s+=txt(426,29,time+' μs　'+level+' V',gold,13,'end');
+    $('clamp-svg').setAttribute('aria-valuenow',time);
+    $('clamp-svg').setAttribute('aria-valuetext',time+' 微秒，'+level+' 伏，'+label);
     $('clamp-svg').innerHTML=s;
     $('clamp-svg').setAttribute('aria-label','相点电压推算，当前 '+level+' V，平均误差 '+signed(v.delta)+' V');
     $('clamp-readout').textContent='游标 '+cursor.toFixed(2)+' μs · H='+h+'，L='+l+'。'+label+'，'+level+' V。每周期面积差 '+signed(v.integral)+' V·μs；平均误差 '+signed(v.delta)+' V。';
@@ -240,6 +259,47 @@ if (typeof document !== 'undefined' && document.getElementById('upper-width')) (
     if (now - lastPaint >= 32) { render(); lastPaint = now; }
     raf = requestAnimationFrame(tick);
   }
+  // Hit-testing in viewBox coordinates continues to work when an article
+  // embeds the exercise or the browser changes zoom / SVG letterboxing.
+  function bindTimePlot(svg,minX,pixelsPerUs,end,currentPeriod){
+    if(!svg || !svg.getScreenCTM)return;
+    const slider=$('cursor');
+    svg.setAttribute('tabindex','0');
+    svg.setAttribute('role','slider');
+    svg.setAttribute('aria-orientation','horizontal');
+    svg.setAttribute('aria-valuemin','0');
+    svg.setAttribute('aria-valuemax',String(end));
+    const seek=t=>{
+      const base=currentPeriod ? Math.floor(cursor/50)*50 : 0;
+      const value=base+Math.max(0,Math.min(end,t));
+      slider.value=value.toFixed(2);
+      slider.dispatchEvent(new Event('input',{bubbles:true}));
+    };
+    function pointer(ev){
+      const ctm=svg.getScreenCTM();
+      if(!ctm)return;
+      const local=new DOMPoint(ev.clientX,ev.clientY).matrixTransform(ctm.inverse());
+      seek((local.x-minX)/pixelsPerUs);
+    }
+    svg.addEventListener('pointerdown',ev=>{
+      if(!ev.isPrimary||ev.button!==0)return;
+      ev.preventDefault();svg.focus({preventScroll:true});
+      svg.setPointerCapture(ev.pointerId);pointer(ev);
+    });
+    svg.addEventListener('pointermove',ev=>{
+      if(svg.hasPointerCapture(ev.pointerId))pointer(ev);
+    });
+    svg.addEventListener('keydown',ev=>{
+      if(ev.altKey||ev.ctrlKey||ev.metaKey)return;
+      const here=currentPeriod?cursor%50:cursor;
+      const sign=['ArrowRight','ArrowUp'].includes(ev.key)?1:['ArrowLeft','ArrowDown'].includes(ev.key)?-1:0;
+      if(!sign && !['Home','End'].includes(ev.key))return;
+      ev.preventDefault();
+      seek(ev.key==='Home'?0:ev.key==='End'?end:here+sign*(ev.shiftKey?1:.01));
+    });
+  }
+  bindTimePlot($('scope'),140,7.4,99.99,false);
+  bindTimePlot($('clamp-svg'),62,7.3,49.99,true);
   function apply(d, td) { playingSet(false); duty = d; delay = td; cursor = 0; $('duty').value = Math.round(d * 100); $('deadtime').value = td; render(); }
   $('duty').addEventListener('input', event => { duty = Number(event.target.value) / 100; render(); });
   $('deadtime').addEventListener('input', event => { delay = Number(event.target.value); render(); });

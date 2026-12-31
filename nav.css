@@ -5,7 +5,7 @@
   --mt-night:#102f38; --mt-soft:#eff5f2; --mt-paper:white;
   --mt-font:"Microsoft YaHei UI","Microsoft YaHei","PingFang SC","Noto Sans CJK SC",system-ui,sans-serif;
   --mt-mono:Consolas,"SFMono-Regular","Liberation Mono",monospace;
-  --mt-width:min(1180px,91vw); --mt-height:68px; --mt-radius:14px; --mt-control:8px;
+  --mt-width:min(91vw,clamp(1180px,76vw,1392px)); --mt-height:68px; --mt-radius:14px; --mt-control:8px;
   --mt-shadow:0 3px 10px #132e3505,0 12px 30px #143d3307;
 }
 body:has(> .site-shell){margin:0;font-family:var(--mt-font);text-rendering:optimizeLegibility}
@@ -44,17 +44,17 @@ body>header.site-shell[data-site] .wrap.nav .site-nav a::after{position:absolute
 body>header.site-shell[data-site] .wrap.nav .site-nav a:is([aria-current],:hover){color:var(--mt-accent)}
 body>header.site-shell[data-site] .wrap.nav .site-nav a[aria-current]{font-weight:700}
 body>header.site-shell[data-site] .wrap.nav .site-nav a[aria-current]::after{transform:scaleX(1)}
-body>header.site-shell[data-site] .wrap.nav .site-actions{display:flex;justify-self:end;align-items:center;gap:14px}
+body>header.site-shell[data-site] .wrap.nav .site-actions{display:flex;justify-self:end;align-items:center;gap:12px}
 body>header.site-shell[data-site] .wrap.nav .site-actions :is(a,button){
   display:inline-flex;gap:8px;align-items:center;justify-content:center;border-radius:var(--mt-control);
   font:600 14px/1 var(--mt-font);height:38px;padding-inline:14px;transition:background .16s,color .16s
 }
 body>header.site-shell[data-site] .wrap.nav .site-actions .site-find[hidden]{display:none}
-body>header.site-shell[data-site] .wrap.nav .site-actions .site-find{background:white;color:#425e60;padding-inline:9px;font-weight:500}
-body>header.site-shell[data-site] .wrap.nav .site-actions .site-find:hover{background:#eff5f3;color:var(--mt-accent)}
+body>header.site-shell[data-site] .wrap.nav .site-actions .site-find{background:#f5f8f7;color:#36575c;border:1px solid #e5edeb;padding-inline:11px;font-weight:500}
+body>header.site-shell[data-site] .wrap.nav .site-actions .site-find:hover{background:#ecf4f1;border-color:#c2d9d1;color:var(--mt-accent)}
 body>header.site-shell[data-site] .wrap.nav .site-actions .ask-top{background:var(--mt-tint);color:#006353}
 body>header.site-shell[data-site] .wrap.nav .site-actions .ask-top:is(:hover,[aria-current]){background:var(--mt-accent);color:white}
-body>header.site-shell[data-site] .wrap.nav .site-actions kbd{font:12px/1.45 Arial,sans-serif;color:#59726f;border-radius:4px;border:1px solid #d7e2de;padding:0 5px}
+body>header.site-shell[data-site] .wrap.nav .site-actions kbd{font:12px/1.45 Arial,sans-serif;background:#fff;color:#4a6967;border-radius:4px;border:1px solid #d7e2de;padding:0 5px}
 body>header.site-shell[data-site] .wrap.nav .site-actions svg{width:19px;height:19px;display:block;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 body>header.site-shell[data-site] .wrap.nav :is(a,button){cursor:pointer}
 body>header.site-shell[data-site] .wrap.nav :is(a,button):focus-visible{outline:3px solid #cc7938;outline-offset:2px;border-radius:7px}
@@ -85,7 +85,7 @@ body>.tool-return,.site-shell+.p-back,.site-shell+.chapter-nav{width:var(--mt-wi
 /* The quick finder is created only on demand; it does not send queries to the model. */
 html:has(.motor-finder[open]){overflow:hidden}
 dialog.motor-finder{
-  width:min(660px,80vw);position:fixed;inset:clamp(46px,12vh,145px) 0 auto;box-sizing:border-box;padding:0;
+  width:min(722px,86vw);position:fixed;inset:clamp(46px,12vh,145px) 0 auto;box-sizing:border-box;padding:0;
   margin:0 auto;background:white;color:var(--mt-ink);border:none;border-radius:16px;max-height:80vh;box-shadow:0 24px 100px #0419164d;
   font:15px/1.6 var(--mt-font);color-scheme:light;text-align:left
 }
@@ -101,13 +101,31 @@ dialog.motor-finder{
 .motor-finder .finder-message{display:block;margin:0;padding:15px 24px 6px;color:var(--mt-muted);font-size:13px}
 .motor-finder .finder-items{min-height:0;overflow:auto;padding:4px 11px 12px;scroll-padding:4px}
 .motor-finder .finder-items>a{display:flex;align-items:center;gap:14px;min-height:50px;padding:10px 14px;border-radius:8px;text-decoration:none;color:var(--mt-ink);font-weight:500;border:none}
-.motor-finder .finder-items>a:after{content:"↗";font:18px/1 Arial;color:#809994;margin-left:auto;padding-left:5px}
+.motor-finder .finder-items>a:after{content:"→";font:18px/1 Arial;color:#809994;margin-left:auto;padding-left:5px}
 .motor-finder .finder-items>a[aria-selected=true]{background:var(--mt-tint);color:var(--mt-hover)}
 .motor-finder .finder-items>a[aria-selected=true]:after{color:var(--mt-accent)}
-.motor-finder a span{font-size:13px;width:4.7em;color:var(--mt-accent);flex:none}
+/* The home suggestions and the dialog use the same glyphs and labels. */
+:is(.motor-finder,#home-matches) .result-kind{
+  display:inline-flex;align-items:center;gap:9px;font:600 13px/1.5 var(--mt-font);
+  width:86px;white-space:nowrap;flex:none;color:#11675c;align-self:center
+}
+:is(.motor-finder,#home-matches) .result-kind svg{
+  flex:none;width:18px;height:18px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linejoin:round;stroke-linecap:round
+}
+:is(.motor-finder,#home-matches) [data-kind=faq] .result-kind{color:#a35019}
+:is(.motor-finder,#home-matches) :is([data-kind=manual],[data-kind=code]) .result-kind{color:#365e85}
+:is(.motor-finder,#home-matches) .result-name{
+  font:500 15px/1.68 var(--mt-font);color:#14343b;overflow-wrap:anywhere
+}
+:is(.motor-finder,#home-matches) .result-name mark{
+  color:#004d43;background:#cdf0de;border-radius:2px;box-shadow:0 0 0 1px #cceede
+}
+.motor-finder .finder-help{display:flex;flex-direction:row-reverse;justify-content:space-between;align-items:center}
 .motor-finder .finder-help{font:13px/1.6 var(--mt-font);padding:12px 24px;color:var(--mt-muted);background:#f7f9f8;border-top:1px solid var(--mt-border)}
-.motor-finder .finder-help span{float:right}
+.motor-finder .finder-help span{font-size:12px;color:#54706e}
 .motor-finder .finder-items:empty{min-height:50px}
+.motor-finder .finder-items>a[aria-selected=true]:after{content:"↵";font-size:19px}
+.motor-finder .finder-items>a:focus-visible{outline-offset:-3px}
 
 body>header.header.site-shell[data-site] .wrap.nav{width:var(--mt-width)!important;max-width:none!important;padding:0!important;margin:auto!important}
 
@@ -146,6 +164,33 @@ body .ask-form #ask-question:focus,body.section-home .query #home-ask:focus{outl
 
 
 body>header.site-shell[data-site] .wrap.nav .site-actions .read-open {font-size:14px;font-weight:600;padding:6px 9px;background:transparent;color:var(--mt-accent);cursor:pointer}
+/* On long desktop pages the chapter title stays next to the product name.
+   It is passive and never displaces the centered three-section navigation. */
+body>header.site-shell[data-site] .wrap.nav .reading-location {display:none}
+@media screen and (min-width:1200px){
+  body>header.site-shell[data-site] .wrap.nav:has(.reading-location) .logo{grid-area:1/1}
+  body>header.site-shell[data-site] .wrap.nav .reading-location{
+    display:grid;grid-area:1/1;gap:2px;align-content:center;align-self:center;
+    padding-left:17px;margin-left:169px;min-width:0;
+    line-height:1.46;border-left:1px solid #cddfd9;
+    opacity:0;visibility:hidden;transition:opacity .15s,color .15s
+  }
+  body>header.site-shell[data-site] .wrap.nav .reading-location[data-visible]{opacity:1;visibility:visible}
+  body>header.site-shell[data-site] .wrap.nav .reading-location span {
+    min-width:0;display:block;overflow:hidden;text-overflow:ellipsis;
+    color:#1a4047;font:600 14px/1.5 var(--mt-font)
+  }
+  body>header.site-shell[data-site] .wrap.nav .reading-location span+span{color:#47706c;font:500 13px/1.45 var(--mt-font)}
+}
+body>header.site-shell[data-site] .wrap.nav .site-actions .read-open::before{
+  content:"";display:inline-block;width:15px;height:12px;
+  background:repeating-linear-gradient(currentColor 0 1.6px, transparent 1.6px 5px);border-radius:1px;
+  mask-image:linear-gradient(to right,#000 0 2px,transparent 2px 4px,#000 4px)
+}
+body>header.site-shell[data-site] .wrap.nav .site-actions .read-open:is(:focus-visible,:hover){background:#e8f3ef}
+@media(max-width:1140px){
+ body>header.site-shell[data-site] .wrap.nav .site-actions .read-open::before{display:none}
+}
 .read-menu,.study-shelf,.ask-selection{font-family:var(--mt-font);color:var(--mt-ink)}
 .read-menu{box-sizing:border-box;max-height:min(84vh,880px);padding:0;border:1px solid var(--mt-border);background:#fff;overflow:hidden}
 html:has(dialog.read-menu[open]){overflow:hidden;scrollbar-gutter:stable}

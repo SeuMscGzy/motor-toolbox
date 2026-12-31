@@ -101,7 +101,7 @@ const config={
    intro:"旋转码盘或磁栅产生两组相差四分之一信号周期的数字脉冲。A/B 的先后给方向，每次合法状态变化代表一个增量；Z 是索引，并非第三路可连续测角的通道。",
    parts:[["周期栅格","示意 8 PPR 即每圈 A 有 8 个完整周期；x4 每圈 32 计数。型号数据表中的 PPR/CPR 名称不统一。"],["AB 两通道","本图正向 00→10→11→01→00，反转或互换 A/B 使方向反转；对角跳变一般提示漏采样或噪声。"],["计数器 / Z","上电只知当前位置的 A/B 电平和相对计数；见到已校准的索引后，才可按协议建立参考。不自动用 Z 清零可保留多圈计数。"]],
    check:"核对输入电平与差分接收、去毛刺、边沿速率、Z 有效宽度以及 Z 和 AB 相位。先验证 +一圈净计数、−一圈返回、跨零连续，再做速度估计。00→11 不能判符号；但漏掉整组边沿甚至可回到原码，合法状态并不能证明计数无损。",
-   try:"在 37° 点击「当前计数清零」，正向拖到 90° 看相对计数，反方向拖动观察符号；互换 A/B 后正向拖动也会显示负计数。",
+   try:"将机械角调到 37°，点击「当前计数清零」，再正向拖到 90° 读相对计数。反转时注意符号。互换 A/B 后，即使正转也会显示负计数。",
    faults:[["normal","理想信号"],["swap","A / B 交换"]] },
  magnetic:{
    title:"磁绝对编码器：读旋转磁场方向",
@@ -302,7 +302,7 @@ const get=(id)=>document.getElementById(id);
 if(!get("ps-choices"))return;
 const nameOf=(id)=>config[id].title.split("：")[0];
 const measure=id=>["resolver","hall","abz","magnetic","optical","inductive"].includes(id);
-let sensor="resolver", angle=37, shown=37, turn=0, animation=0, direction=1, origin=0, previous=0, running=false;
+let sensor="resolver", angle=Number(get("ps-angle").value), shown=angle, turn=0, animation=0, direction=1, origin=0, previous=0, running=false;
 const choices=[...get("ps-choices").querySelectorAll("button")];
 const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
 let oldMap=null;

@@ -1,0 +1,91 @@
+/* Column planning shares the same operating tasks as the instrument grid. */
+.catalog-intake #capture-open{
+ display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;white-space:nowrap;
+ border-radius:8px;background:#fff;border:1px solid #aac8bf;color:#085c51;padding:7px 13px;
+ font:600 14px/1.6 var(--mt-font);min-height:38px
+}
+.catalog-intake #capture-open:hover{background:#ddf2e9;border-color:#6caa9c}
+.catalog-intake #capture-open svg{width:17px;height:17px;flex:none}
+.capture-dialog{
+ width:min(92vw,1130px);height:min(92vh,760px);max-height:calc(100vh - 38px);max-width:94vw;
+ margin:auto;padding:0;background:#fff;color:#233f42;border:1px solid #a9c9c2;border-radius:16px;
+ box-shadow:0 24px 75px #00252245;font:400 15px/1.65 var(--mt-font);overflow:hidden
+}
+.capture-dialog::backdrop{background:rgba(3,26,29,.61)}
+.capture-dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
+.capture-dialog [hidden]{display:none!important}
+.capture-dialog :is(button,input,a){box-sizing:border-box;font:inherit;color:inherit}
+.capture-dialog button,.capture-dialog a{border:none;background:none;padding:0;margin:0;cursor:pointer;box-shadow:none;text-decoration:none;border-radius:7px}
+.capture-dialog :is(button,input,a):focus-visible{outline:3px solid #13947f;outline-offset:1px}
+.capture-dialog>header{
+ display:flex;align-items:center;gap:18px;margin:0;background:#fff;padding:13px 22px 13px 26px;
+ border-bottom:1px solid var(--mt-border);color:var(--mt-muted)
+}
+.capture-dialog h2{font-size:21px;letter-spacing:0;color:var(--mt-ink);font-weight:650;line-height:1.5;margin:0;padding:0}
+.capture-dialog #cap-close{margin-left:auto;width:36px;height:36px;font:400 25px/1 Arial;color:#315252}
+.capture-dialog #cap-close:hover{background:#edf5f2}
+.cap-layout{display:grid;grid-template-columns:270px minmax(0,1fr);min-height:0}
+.cap-layout aside{
+ display:flex;flex-direction:column;gap:12px;padding:16px 8px 14px 16px;
+ background:#f6f9f8;border-right:1px solid var(--mt-border);min-height:0
+}
+#cap-filter{background:#fff;border:1px solid #b3cec8;border-radius:7px;min-height:40px;padding:7px 12px;margin:0 10px 0 1px}
+#cap-list{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:2px 9px 4px 1px}
+#cap-list h4{font-size:13px;padding:12px 8px 6px;font-weight:550;line-height:1.55;letter-spacing:.045em;color:#4a6969;margin:0}
+#cap-list h4:first-child{padding-top:0}
+#cap-list button{display:block;width:100%;text-align:left;padding:8px 12px;line-height:1.5;font-weight:500}
+#cap-list button:hover{background:#e8f1ed}
+#cap-list button[aria-pressed=true]{background:#d9eee6;color:#005e50;font-weight:650}
+#cap-list button:focus-visible{outline-offset:-2px}
+#cap-empty{padding:36px;color:var(--mt-muted)}
+#cap-details{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;margin:0;padding:0;text-align:left}
+.cap-content{overflow:auto;overscroll-behavior:contain;padding:18px 26px 15px;scrollbar-width:thin}
+.cap-top{display:flex;align-items:center;justify-content:space-between;gap:16px}
+#cap-name{font-size:20px;color:var(--mt-ink);margin:0;line-height:1.5;letter-spacing:0}
+#cap-tool{font-size:14px;font-weight:550;color:var(--mt-accent)}
+.capture-dialog p{line-height:1.72;font-size:15px;margin:10px 0 14px;padding:0;max-width:none;text-wrap:pretty;color:#335455}
+#cap-record{margin:0 0 12px;padding:8px 12px;background:#edf7f3;color:#095c51;font-size:14px;border-radius:7px}
+.capture-dialog table{width:100%;border-spacing:0;table-layout:fixed;border-collapse:separate}
+.capture-dialog :is(th,td){padding:8px 10px;border:0;border-bottom:1px solid #dae7e3;vertical-align:middle;text-align:left;line-height:1.5;font-size:14.5px;background:#fff;overflow-wrap:anywhere}
+.capture-dialog th{font-size:14px;background:#edf3f1;color:#365a5d;font-weight:600}
+.capture-dialog th:first-child{width:145px;border-top-left-radius:7px}
+.capture-dialog th:nth-child(2){width:75px}
+#cap-fit{width:161px;border-top-right-radius:7px}
+.capture-dialog code{font:500 14px/1.6 var(--mt-mono);padding:0;background:none;color:#084c52}
+.cap-opt{font-size:13px;display:inline-block;font-weight:450;margin-left:9px;color:#506c70}
+.capture-dialog td[data-state]{font-size:14px;color:#006c5c}
+.capture-dialog td[data-state=unknown]{color:#637977}
+.capture-dialog td[data-state=check]{color:#884410}
+#cap-caution{margin-top:14px}
+.cap-code{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;background:#12353e}
+#cap-head{color:#d3f2e8;flex:1;min-width:0;overflow-wrap:anywhere;user-select:all}
+#cap-copy{cursor:pointer;padding:4px 9px;flex:none;font-size:14px;color:#c8ffef;background:#23505a}
+#cap-copy:hover{background:#396871}
+#cap-note{display:block;margin-top:7px;font-size:13.5px;color:#526b6d}
+#cap-details footer{border-top:1px solid var(--mt-border);padding:12px 24px;display:flex;align-items:center;gap:12px;background:#fff;margin:0}
+#cap-message{font-size:14px;margin-right:auto;color:#075f56}
+#cap-details footer :is(button,a){display:inline-flex;align-items:center;justify-content:center;padding:8px 16px;min-height:40px;white-space:nowrap;cursor:pointer;font-weight:550;font-size:15px}
+#cap-details .cap-primary{background:var(--mt-accent);color:white}
+#cap-details .cap-primary:hover{background:#035348}
+#cap-details .cap-primary:disabled{cursor:default;opacity:.6}
+#cap-save{color:#075e53;border:1px solid #a9c2bc}
+#cap-save:hover{background:#e6f1ed}
+@media(max-height:795px){
+  .capture-dialog>header{padding-block:9px}
+  .capture-dialog .cap-content{padding:13px 22px}
+  .capture-dialog :is(th,td){padding:6px 9px}
+  #cap-details footer{padding-block:9px}
+}
+@media(max-height:740px){
+  .module-diagnose .instrument-directory a.analysis-tool-row{padding-block:12px}
+  .module-diagnose .catalog-intake{margin-bottom:10px}
+}
+
+/* The underlying outline remains available on machines with scripts disabled. */
+#capture-plans[hidden]{display:none!important}
+#capture-plans:not([hidden]){margin-block:1.2em;border-top:1px solid var(--mt-border);padding-top:1em;color:var(--mt-ink);line-height:1.85}
+#capture-plans summary{color:var(--mt-accent);cursor:pointer;font-weight:650}
+#capture-plans section{padding-block:1em;border-top:1px solid var(--mt-border)}
+#capture-plans h3{font-size:18px}
+#capture-plans li{list-style:disc;margin-left:1.5em}
+#capture-plans code{color:#00584c;font-family:var(--mt-mono);overflow-wrap:anywhere}

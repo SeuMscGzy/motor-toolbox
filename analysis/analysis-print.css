@@ -1,0 +1,29 @@
+#main #save-analysis{border:1px solid #b3d1c8;color:#006457;background:white;display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}
+#main #save-analysis:not(:disabled):hover{background:#e7f4ef;border-color:#5ba895}
+#main #save-analysis:disabled{opacity:.55;cursor:default}
+#main .record-actions:has(#save-analysis){align-items:center;gap:10px}
+.report-dialog{
+  position:fixed;inset:0;box-sizing:border-box;margin:auto;padding:20px 24px 24px;width:min(990px,93vw);max-height:92vh;overflow:auto;
+  border:1px solid #d9e9e4;border-radius:16px;box-shadow:0 22px 86px #052f3a3d;
+  color-scheme:light;background:#fff;color:#11363b;font:15px/1.5 "Microsoft YaHei UI","Microsoft YaHei",sans-serif
+}
+.report-dialog[open]{display:flex;flex-direction:column}
+.report-dialog::backdrop{background:#041f249e}
+.report-dialog .report-head{display:flex;align-items:center;justify-content:space-between;gap:20px;background:transparent;padding:0;margin:0 0 12px;border:0;flex:none;box-shadow:none;position:relative}
+.report-dialog h2{color:#14383d;font-size:21px;line-height:1.55;font-weight:700;padding:0;margin:0}
+.report-dialog h2::before{content:none}
+.report-dialog button,.report-dialog input{box-sizing:border-box;font:inherit;color:inherit;background:white;border:1px solid #c0d5cf;border-radius:7px}
+.report-dialog button{cursor:pointer}
+.report-dialog button[data-dismiss]{font-size:24px;color:#476769;border-width:0;line-height:1;padding:4px;width:32px;height:32px;min-height:0}
+.report-dialog button[data-dismiss]:hover{background:#edf7f3}
+.report-dialog .report-options,.report-dialog label{display:flex;gap:16px;align-items:center;flex:none}
+.report-dialog label{flex:1;min-width:0;white-space:nowrap;color:#254147}
+.report-dialog input{padding:6px 11px;min-width:0;flex:1;height:40px}
+.report-dialog #report-confirm{background:#006b5c;color:#fff;border-color:#006b5c;min-height:40px;padding:7px 19px;display:inline-flex;align-items:center;font-weight:600}
+.report-dialog #report-confirm:hover{background:#00584e}
+.report-dialog #report-confirm:disabled{opacity:.65;cursor:default}
+.report-dialog :is(input,button):focus-visible{outline:2px solid #408b7f;outline-offset:2px}
+.report-dialog p{font-size:14px;line-height:1.5;color:#426462;margin:8px 0 14px;max-width:none}
+.report-dialog .report-sheet{overflow:auto;overscroll-behavior:contain;min-height:0;padding:16px 20px;background:#ecf1ef;border-radius:10px;border:1px solid #dceae5}
+.report-dialog canvas{display:block;width:100%;height:auto;max-height:none;box-shadow:0 3px 14px #18363210;background:white;margin:0}
+.report-dialog canvas[hidden]{display:none}

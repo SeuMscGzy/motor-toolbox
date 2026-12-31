@@ -2,22 +2,28 @@
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>转速阶次谱 · 电机百宝箱</title><link rel="icon" href="../mark.svg"><link rel="stylesheet" href="../style.css">
 <link rel="stylesheet" href="./motor-results.css"><link rel="stylesheet" href="./csv-desk.css">
-<script defer src="./record-spectrum-core.js"></script><script defer src="./motor-results-core.js"></script><script defer src="./motor-results.js"></script><link rel="stylesheet" href="../nav.css"><script defer src="../desktop.js"></script></head>
+<link rel="stylesheet" href="./record-import.css"><script defer src="./record-data.js"></script><script defer src="./record-profiles.js"></script><script defer src="./record-import.js"></script><script defer src="./record-spectrum-core.js"></script><script defer src="./motor-results-core.js"></script><link rel="stylesheet" href="./record-transfer.css"><script defer src="./record-transfer.js"></script><link rel="stylesheet" href="./order-map.css">
+<script defer src="./order-map-core.js"></script><script defer src="./order-map.js"></script><script defer src="./motor-results.js"></script><link rel="stylesheet" href="./analysis-print.css"><script defer src="./analysis-print.js"></script><link rel="stylesheet" href="../nav.css"><script defer src="../desktop.js"></script></head>
 <body class="measurement-page" data-measurement="order"><a class="skip" href="#main">跳到分析工具</a>
 <header class="header site-shell" data-site="../"><div class="wrap nav">
 <a class="logo" href="../index.html" aria-label="电机百宝箱首页"><img src="../mark.svg" width="36" height="36" alt=""><span>电机百宝箱<small>MOTOR TOOLBOX</small></span></a>
 <nav class="site-nav" aria-label="主导航"><a href="../guide/learn.html">原理学习</a><a href="../guide/implement.html">具体实施</a><a href="../guide/diagnose.html" aria-current="location">分析工具</a></nav>
 <div class="site-actions">
 <button type="button" class="site-find" aria-label="站内搜索" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.2"/><path d="m16 16 5 5"/></svg>搜索<kbd>Ctrl K</kbd></button>
-<a class="ask-top" href="../assistant.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 3v-3a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2z"/><path d="M8 9h8m-8 4h5"/></svg>问百宝箱</a>
+<a class="ask-top" href="../assistant.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 3v-3a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2z"/><path d="M8 9h8m-8 4h5"/></svg>问小箱</a>
 </div></div></header>
 <main id="main" class="wrap measurement-content">
-<header class="measurement-head"><h1>转速阶次谱</h1><p>按轴角比较不同转速下的周期分量。选中表内的一个峰值，图中会标出它的阶次和幅值。</p></header>
+<header class="measurement-head"><h1>转速阶次谱</h1><div class="order-switch" role="group" aria-label="阶次谱显示">
+<button type="button" id="order-whole" aria-pressed="true">整段阶次谱</button>
+<button type="button" id="order-map" aria-pressed="false">分段阶次图</button></div><p>按轴角比较不同转速下的周期分量。选中表内的一个峰值，图中会标出它的阶次和幅值。</p></header>
 <form id="measure-form" class="measurement-form" novalidate>
 <div class="measurement-source csv-source"><label class="csv-open">打开本机 CSV<input id="measure-file" type="file" accept=".csv,text/csv"></label>
 <button type="button" id="measure-sample">载入合成样例</button><button type="button" id="measure-sample-export">下载样例 CSV</button>
-<span id="measure-origin" class="csv-origin">内置合成样例</span></div>
-<div class="measurement-fields"><label>信号列<select id="measure-signal" name="signal" required></select></label><label>轴角或转速列<select id="measure-shaft" name="shaft" required></select></label><label>轴数据单位<select id="measure-kind" name="kind" required><option value="rpm">机械转速 / rpm</option><option value="rev">累计机械转数 / rev</option><option value="deg">累计机械轴角 / °</option></select></label><label>起始时间（s）<input id="measure-start" name="start" type="number" step="any" required ></label><label>结束时间（s）<input id="measure-end" name="end" type="number" step="any" required ></label><label>窗函数<select id="measure-window" name="window" required><option value="hann">Hann</option><option value="rect">矩形</option></select></label></div>
+<span id="measure-origin" class="csv-origin">内置合成样例</span><button class="record-switch" type="button" data-record-switch hidden aria-haspopup="dialog"><svg focusable="false" width="16" height="16" viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h15l-4-4M18 14H3l4 4"/></svg>转到其他工具</button></div>
+<div class="measurement-fields"><label>信号列<select id="measure-signal" name="signal" required></select></label><label>轴角或转速列<select id="measure-shaft" name="shaft" required></select></label><label>轴数据单位<select id="measure-kind" name="kind" required><option value="rpm">机械转速 / rpm</option><option value="rps">机械转速 / r/s</option><option value="omega">机械角速度 / rad/s</option><option value="dps">机械角速度 / (°/s)</option><option value="rev">累计机械转数 / rev</option><option value="deg">累计机械轴角 / °</option><option value="rad">累计机械轴角 / rad</option></select></label><label>起始时间（s）<input id="measure-start" name="start" type="number" step="any" required ></label><label>结束时间（s）<input id="measure-end" name="end" type="number" step="any" required ></label><label>窗函数<select id="measure-window" name="window" required><option value="hann">Hann</option><option value="rect">矩形</option></select></label></div><div id="order-params" hidden>
+<label>每窗圈数<input type="number" value="4" id="order-width" step="1" min="2" max="256" required></label>
+<label>最高阶次<input type="number" value="20" id="order-max" min="1" max="512" step="any" required></label>
+<span id="order-preview"></span></div>
 <div class="measurement-actions"><button class="measure-primary" type="submit">计算结果</button><button type="button" id="measure-export" disabled>导出结果 CSV</button><p id="measure-status" class="measurement-status" role="status"></p></div>
 </form>
 <section id="measure-results" class="measurement-results" hidden aria-labelledby="measure-summary">
@@ -25,6 +31,7 @@
 <div class="measurement-detail"><figure class="measurement-chart"><figcaption>等角重采样后的单边峰值谱</figcaption><svg id="measure-plot" viewBox="0 0 820 300" role="img" aria-label="等角重采样后的单边峰值谱"></svg><p id="measure-legend"></p></figure>
 <div id="measure-table"></div></div></section>
 <details class="measurement-help"><summary>CSV 格式与读数口径</summary>
-<p>首列 time_s，后接振动或电流信号和同时间戳的机械转速 rpm，或不在一圈处取模的累计机械轴角（圈或度）。选取至少 64 点、累计至少两圈且连续同向旋转的区间。 文件最多 2 MiB、20,000 点。</p><p>转速列先积分成累计转角，再等角度线性插值并计算单边峰值谱。等角网格至少与原记录最密处一样密，最多 65,536 点。可读阶次仍由原记录中最大的转角间隔限制。插值会影响幅值，停转或反转应分段。峰值保持同阶只提示它与轴角同步，识别激励还需核对测点、载荷与转速条件。</p>
+<p>请选择振动或电流信号和同时间戳的机械转速 rpm，或不在一圈处取模的累计机械轴角（圈、度或弧度）。选取至少 64 点、累计至少两圈且连续同向旋转的区间。</p><p>支持逗号、分号或制表符分隔，可拖入 CSV、TSV 或 TXT。时间列可用 <code>time_s</code>、<code>Time [ms]</code> 或 <code>时间 (μs)</code> 等名称，导入后统一为秒。没有时间列时须提供固定采样率。最多 32 MiB、25 万点，可从 65 列中选取 16 个信号。</p><p>可用每分钟转数、每秒转数或轴角速度，先对机械转速积分得到累计转角，再按等角度插值并计算单边峰值谱。等角网格至少与原记录最密处一样密，最多 65,536 点。可读阶次仍由原记录中最大的转角间隔限制。插值会影响幅值，停转或反转应分段。峰值保持同阶只提示它与轴角同步，识别激励还需核对测点、载荷与转速条件。</p><p>分段图以固定圈数切窗，在等角度网格上重采样。每行对应一窗，按采集时间排列。阶次格距为每窗圈数的倒数，实际区分邻近成分的能力还取决于窗函数。各窗端点按累计轴角插值，平均转速取窗口圈数除以窗口时长，再换算为每分钟转数。</p>
+<p>颜色代表相对全图最大单边峰值的分贝数。灰色斜纹表示该窗原始角度采样不足，对应阶次不参与导出。白色虚线按参考频率除以窗内平均转频绘制。参考线与峰值接近只能提示可能的固定频率成分，仍需回看本窗波形与频谱。</p>
 <p><a href="../guide/spectrum.html#shaft-orders">原理学习 · 机械阶次与振动频率 →</a></p></details>
 <noscript><p>需要在浏览器中启用 JavaScript 才能计算 CSV。</p></noscript></main></body></html>

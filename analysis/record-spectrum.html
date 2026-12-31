@@ -5,48 +5,84 @@
 <title>傅里叶频谱（FFT） · 电机百宝箱</title>
 <meta name="description" content="离线打开本机 CSV，检查采样均匀性，选通道、选时间窗并计算 FFT 单边幅值谱。">
 <link rel="icon" href="../mark.svg"><link href="../style.css" rel="stylesheet"><link href="../nav.css" rel="stylesheet"><link href="./record-spectrum.css" rel="stylesheet">
-<script defer src="./record-transfer.js"></script><script defer src="./record-spectrum-core.js"></script><script defer src="./record-spectrum.js"></script>
-<link rel="stylesheet" href="../lab/instrument-system.css"><link rel="stylesheet" href="../lab/phone-instruments.css"><script defer src="../lab/phone-instruments.js"></script><link rel="stylesheet" href="../experiment-embed.css"><script src="../experiment-embed.js"></script><link rel="stylesheet" href="../workbench-reading.css"><link rel="stylesheet" href="./record-tools.css"><link rel="stylesheet" href="./csv-desk.css"><script defer src="../guide/legacy-reference.js"></script><link rel="stylesheet" href="../nav.css"><script defer src="../desktop.js"></script></head>
+<script defer src="./record-transfer.js"></script><link rel="stylesheet" href="./record-import.css"><script defer src="./record-data.js"></script><script defer src="./record-profiles.js"></script><script defer src="./record-import.js"></script><script defer src="./record-spectrum-core.js"></script><script defer src="./drive-traces.js"></script><script defer src="./harmonic-fit.js"></script><script defer src="./harmonic-panel.js"></script><script defer src="./record-spectrum.js"></script><link rel="stylesheet" href="./analysis-print.css"><script defer src="./analysis-print.js"></script>
+<link rel="stylesheet" href="../lab/instrument-system.css"><link rel="stylesheet" href="../lab/phone-instruments.css"><script defer src="../lab/phone-instruments.js"></script><link rel="stylesheet" href="../experiment-embed.css"><script src="../experiment-embed.js"></script><link rel="stylesheet" href="../workbench-reading.css"><link rel="stylesheet" href="./record-tools.css"><link rel="stylesheet" href="./csv-desk.css"><script defer src="../guide/legacy-reference.js"></script><link rel="stylesheet" href="./record-transfer.css"><link rel="stylesheet" href="./harmonic-fit.css"><link rel="stylesheet" href="../nav.css"><script defer src="../desktop.js"></script></head>
 <body class="spectrum-record instrument-page"><a class="skip" href="#main">跳到工作台</a>
 <header class="header site-shell" data-site="../"><div class="wrap nav">
 <a class="logo" href="../index.html" aria-label="电机百宝箱首页"><img src="../mark.svg" width="36" height="36" alt=""><span>电机百宝箱<small>MOTOR TOOLBOX</small></span></a>
 <nav class="site-nav" aria-label="主导航"><a href="../guide/learn.html">原理学习</a><a href="../guide/implement.html">具体实施</a><a href="../guide/diagnose.html" aria-current="location">分析工具</a></nav>
 <div class="site-actions">
 <button type="button" class="site-find" aria-label="站内搜索" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.2"/><path d="m16 16 5 5"/></svg>搜索<kbd>Ctrl K</kbd></button>
-<a class="ask-top" href="../assistant.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 3v-3a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2z"/><path d="M8 9h8m-8 4h5"/></svg>问百宝箱</a>
+<a class="ask-top" href="../assistant.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 3v-3a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2z"/><path d="M8 9h8m-8 4h5"/></svg>问小箱</a>
 </div></div></header>
 <main id="main" class="wrap">
-<header class="record-header"><h1 id="fft-title">傅里叶频谱（FFT）</h1><p>从等间隔采样的记录中选取一段稳态波形。点选谱峰，在时域图上对照这一频率的周期。</p></header>
+<header class="record-header"><h1 id="fft-title">傅里叶频谱（FFT）</h1><p>从稳态波形中找出主要频率。选择谱峰，对照时域周期，再按已知基波测量各次谐波。</p></header>
 <section id="workbench" class="rs-console" aria-labelledby="bench-title">
 <h2 id="bench-title" class="csv-sr">记录、通道与分析窗</h2>
 <div class="rs-source-tools csv-source">
 <label class="rs-file csv-open">打开本机 CSV<input id="rs-file" type="file" accept=".csv,text/csv"></label>
-<button id="rs-coherent" type="button">50 Hz · 落在频点</button><button id="rs-leak" type="button">53 Hz · 介于频点之间</button>
-<a href="./spectrum-sample.csv" download>下载样例 CSV</a><span id="rs-source" class="csv-origin">合成样例 · 50 Hz</span></div>
+<button id="rs-coherent" type="button">50 Hz · 对准频点</button><button id="rs-leak" type="button">53 Hz · 偏离频点</button>
+<button id="rs-motor" type="button">电机谐波 · 100 Hz</button>
+<a id="rs-data-csv" href="./spectrum-sample.csv" download>下载样例 CSV</a><span id="rs-source" class="csv-origin">合成样例 · 50 Hz</span><button class="record-switch" type="button" data-record-switch hidden aria-haspopup="dialog"><svg focusable="false" width="16" height="16" viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h15l-4-4M18 14H3l4 4"/></svg>转到其他工具</button></div>
 <p id="rs-status" role="status" aria-live="polite">打开记录后即可分析。样本数至少 64。</p>
+<div id="rs-limits" hidden><span id="rs-sel-note"></span><button id="rs-full" type="button">改用全部记录</button></div>
 <div class="rs-controls">
 <label>通道<select id="rs-channel"></select></label>
-<label>窗口点数<select id="rs-size"></select></label>
+<label>FFT 点数<select id="rs-size"></select></label>
 <label>窗函数<select id="rs-window"><option value="hann">周期 Hann</option><option value="rect">矩形</option></select></label>
-<label class="rs-check"><input type="checkbox" id="rs-dc" checked> 减去记录窗内均值</label>
+<label class="rs-check"><input type="checkbox" id="rs-dc" checked> 去均值</label>
 <label class="rs-range">起始样本 <output id="rs-start-label" for="rs-start">0</output><input id="rs-start" type="range" min="0" max="1536" step="1" value="0"></label>
 </div>
 <div class="rs-badges" id="rs-badges" aria-label="分析参数"></div>
 <div id="rs-result">
 <div class="rs-plots">
-<figure><figcaption>时域窗口 <small>阴影从窗首起标出所选频率的一个周期，最长显示到窗末</small></figcaption><canvas id="rs-time" role="img" aria-label="所选通道的原始时间窗"></canvas></figure>
+<figure><figcaption>时域窗口 <small>阴影标出所选频率的一个周期，最长至窗末</small></figcaption><canvas id="rs-time" role="img" aria-label="所选通道的原始时间窗"></canvas></figure>
 <figure><figcaption>FFT 单边幅值谱 <small>拖动金色游标，或用方向键逐点读取幅值</small></figcaption><canvas id="rs-fft" role="img" aria-label="频率沿横轴增加，谱线高度表示原通道的峰值幅度。可使用图下的频点游标读取每一格。"></canvas></figure>
 </div>
-<div class="spectrum-inspect"><div class="spectrum-bin"><label for="rs-bin">频点游标</label><input type="range" min="0" max="256" step="1" id="rs-bin" aria-describedby="rs-bin-read"><output id="rs-bin-read" for="rs-bin"></output></div><div class="rs-spectrum-tools"><label>频率范围 <select id="rs-view"><option value="half">0 → 奈奎斯特频率</option><option value="quarter">0 → fₛ/8（低频段）</option><option value="near">局部放大 · 13 点</option></select></label></div></div>
-<div class="rs-peaks"><div><h3>主要局部峰值</h3><p>点击读数即可定位频点。按幅值列出至多五个局部峰，略去直流和幅度不超过时域峰值 10⁻⁹ 倍的谱线。勾选去均值时，阈值按去均值后的信号计算。</p></div><div id="rs-peaks" aria-label="最强频谱峰值"></div></div>
+<div class="spectrum-inspect"><div class="spectrum-bin"><label for="rs-bin">频点游标</label><input type="range" min="0" max="256" step="1" id="rs-bin" aria-describedby="rs-bin-read"><output id="rs-bin-read" for="rs-bin"></output></div><div class="rs-spectrum-tools"><label>幅值<select id="rs-scale"><option value="peak">峰值</option><option value="db">相对 dB</option></select></label><label>频率范围 <select id="rs-view"><option value="half">全频段（至 fₛ/2）</option><option value="quarter">低频段（至 fₛ/8）</option><option value="near">局部放大 · 13 点</option><option value="motor">0 至 2 kHz</option></select></label></div></div>
+<div class="rs-peaks"><div><h3>主要局部峰值</h3><p>点击读数即可定位频点。按幅值列出至多五个局部峰，不含直流，阈值见下方计算方法。</p></div><div id="rs-peaks" aria-label="最强频谱峰值"></div></div>
+<section class="rs-harmonics" id="rs-harmonics" aria-labelledby="rs-h-title">
+<div class="hf-header"><div><h3 id="rs-h-title">整数次谐波与总谐波失真（THD）</h3>
+<p>选恒速、负载平稳的片段，填写基波频率。主峰只能给出候选值，请用实际工况核对。</p></div>
+<button id="rs-h-export" type="button" disabled>导出谐波表 CSV</button></div>
+<form id="rs-h-form" novalidate>
+<label>基波来源<select id="rs-h-mode"><option value="frequency">已知频率</option><option value="pmsm">同步电机转速</option></select></label>
+<div id="rs-h-direct"><label>基波（Hz）<input id="rs-h-base" type="number" min="0" step="any" required></label>
+<button type="button" id="rs-h-peak">从主峰估计</button></div>
+<div id="rs-h-shaft" hidden><label>机械转速（r/min）<input type="number" id="rs-h-rpm" step="any"></label>
+<label>极对数<input type="number" id="rs-h-pairs" step="1" min="1"></label></div>
+<label>最高阶次<input id="rs-h-count" type="number" step="1" min="2" max="50" value="13" required></label>
+<button class="measure-primary" type="submit">计算谐波</button>
+</form>
+<p id="rs-h-note" role="status"></p>
+<div id="rs-h-readout" hidden>
+<dl id="rs-h-results"></dl>
+<div class="hf-work">
+<div class="hf-focus">
+<strong id="rs-h-order"></strong><span id="rs-h-detail"></span>
+<svg id="rs-h-plot" viewBox="0 0 430 197" role="img"></svg>
+<p id="rs-h-relation"></p>
+<button type="button" id="rs-h-locate">在频谱上定位</button>
+</div>
+<div class="hf-table">
+<table><thead><tr><th>阶次</th><th>频率 / Hz</th><th>有效值</th><th>峰值</th><th>占基波</th></tr></thead><tbody id="rs-h-rows"></tbody></table>
+</div>
+</div>
+</div>
+<details class="hf-method"><summary>谐波表与 FFT 谱线的读数为什么会不同</summary>
+<p>谐波表取当前 FFT 窗里的原始样本，按实际时间同时拟合直流项和各整数次正弦、余弦分量。峰值为同阶两项系数的平方和开方，有效值为峰值除以 √2。FFT 读数取离散频点，受窗函数及频率是否落在频点上影响。改变窗函数和去均值设置不会改变谐波拟合结果。</p>
+<p>THD 以基波为基准，分子为二次到实际最高阶次的有效值平方和开方。直流和未拟合的残差不计入。只使用严格低于最大采样间隔对应奈奎斯特频率的分量，窗长按 N / fₛ 计，至少两个基波周期。拟合假定基波频率稳定，与噪声、转速漂移有关的误差会留在残差中。</p>
+<p>用转速换算仅适用于同步电机的稳态电气基波。变速过程可切换到转速阶次谱。若 dq 量的基波已变为直流，直接检查纹波频率与幅值。</p>
+</details>
+</section>
 </div>
 <div class="record-actions"><div><button type="button" id="rs-to-scope">回到波形台核对此窗 ↗</button><span>在波形台打开同一份原始记录，游标落在窗起点。已打开的配套工作台会继续使用。</span></div><button id="rs-export" type="button">导出完整频谱 CSV</button></div>
 <a id="alias-record" href="./spectrum-exercises.html#alias-record" data-former-hash="#alias-record" hidden></a><a id="order-drill" href="./spectrum-exercises.html#order-drill" data-former-hash="#order-drill" hidden></a>
 <noscript><p>需要启用 JavaScript 计算波形与频谱。</p></noscript>
 </section>
 <details class="workbench-links"><summary>CSV 格式与计算方法</summary>
-<p>首列 <code>time_s</code>，其余为 1–8 列信号，可标注单位，如 <code>i_a[A]</code>。最多 2 MiB，64–20,000 点。选区内最大采样间隔偏差须在平均间隔的 1% 以内。</p>
-<p>幅值谱以原通道的单位表示单边峰值。当信号频率落在两个频点之间时，能量会分布到相邻谱线，最高一条谱线的读数可能低于实际峰值。时域阴影只用来比较时长，起点不代表该分量的初相位。导出包含全部频点，复算时保留原 CSV、通道、起始样本、点数、窗和去均值设置。</p>
+<p>支持逗号、分号或制表符分隔，可拖入 CSV、TSV 或 TXT。时间列可用 <code>time_s</code>、<code>Time [ms]</code> 或 <code>时间 (μs)</code> 等名称，导入后统一为秒。没有时间列时须提供固定采样率。最多 32 MiB、25 万点，可从 65 列中选取 16 个信号。 频谱至少需要 64 点。选段内的最大采样间隔偏差须在平均间隔的 1% 以内。</p>
+<p>幅值谱以原通道的单位表示单边峰值。相对 dB 以全谱最大幅值为 0 dB，按 20 log₁₀(幅值 / 全谱最大幅值) 计算，纵轴最低显示 −100 dB。峰值表略去直流及幅度不超过时域峰值 10⁻⁹ 倍的谱线，勾选去均值时按去均值后的信号计算。当信号频率落在两个频点之间时，能量会分布到相邻谱线，最高一条谱线的读数可能低于实际峰值。时域阴影只用来比较时长，起点不代表该分量的初相位。导出包含全部频点，复算时保留原 CSV、通道、起始样本、点数、窗和去均值设置。</p>
 <p><a href="../guide/spectrum.html#fft-resolution">原理学习 · 频点、窗函数与幅值 →</a> · <a href="../guide/diagnose.html#qa-fft-alias-clock">频谱异常排查 →</a></p></details></main>
 <footer class="rs-footer"><div class="wrap"><b>电机百宝箱 / 信号分析</b><span>文件仅由浏览器本机读取 · 教学分析，不替代工程验证</span></div></footer>
 </body></html>

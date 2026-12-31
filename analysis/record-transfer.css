@@ -1,0 +1,46 @@
+#main .record-switch[hidden]{display:none!important}
+#main .record-switch{flex:none;background:#eff6f3;color:#006a5c;border-color:#c5dbd3}
+#main .record-switch:hover{background:#e1f1eb}
+#main .record-switch svg{flex:none;display:block;width:16px;height:16px;max-width:none}
+.transfer-dialog{
+ position:fixed;inset:0;margin:auto;width:min(664px,90vw);height:fit-content;
+ max-height:86vh;overscroll-behavior:contain;overflow:auto;color-scheme:light;
+ font:15px/1.6 "Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+ background:white;color:#113136;border:1px solid #d6e7e2;border-radius:16px;
+ padding:18px 25px 21px;box-shadow:0 19px 65px #0d343738
+}
+.transfer-dialog::backdrop{background:#041f2499}
+.transfer-dialog .transfer-mode{padding:0;border:none;margin:12px 0 8px;display:flex;align-items:center;gap:6px}
+.transfer-dialog .transfer-mode[hidden]{display:none}
+.transfer-dialog .transfer-mode legend{float:left;margin-right:14px;font-size:14px;color:#456266}
+.transfer-dialog .transfer-mode label{display:flex;align-items:center;gap:6px;background:#f4f7f6;color:#23484d;border:1px solid #d7e3e0;border-radius:8px;font-size:14px;cursor:pointer;padding:5px 13px}
+.transfer-dialog .transfer-mode label:has(:checked){border-color:#5db19d;color:#005a50;background:#e9f7f3}
+.transfer-dialog .transfer-mode input{accent-color:#007469;margin:0;width:15px;height:15px}
+.transfer-dialog .transfer-top{display:flex;align-items:center;justify-content:space-between}
+.transfer-dialog .transfer-top h2{margin:0;font-size:20px;color:#14383d;font-weight:700;padding:0}
+.transfer-dialog .transfer-top h2::before{content:none}
+.transfer-dialog p{font-size:14px;color:#48666a;margin:5px 0 14px;line-height:1.75;overflow-wrap:anywhere}
+.transfer-dialog .transfer-local{margin:12px 0 0;font-size:13px}
+.transfer-dialog button{border:0;border-radius:6px;padding:0;cursor:pointer;background:transparent;color:inherit;font:inherit;line-height:1.4}
+.transfer-dialog .transfer-close{width:34px;height:34px;font-size:23px;color:#476769}
+.transfer-dialog .transfer-list{display:grid;gap:1px;border-top:1px solid #d1e0db;border-bottom:1px solid #d1e0db;padding-block:6px}
+.transfer-dialog .transfer-list button{padding:10px 10px;display:grid;grid-template-columns:162px 1fr 1.1em;gap:6px;align-items:center;text-align:left}
+.transfer-dialog .transfer-list b{font-size:15px;font-weight:650}
+.transfer-dialog .transfer-list span{font-size:14px;color:#4b6468}
+.transfer-dialog .transfer-list button::after{content:'↗';color:#006e5b;font-size:16px}
+.transfer-dialog .transfer-list button:disabled{cursor:default}
+.transfer-dialog .transfer-list button:disabled b{color:#77888a}
+.transfer-dialog .transfer-list button:disabled span{color:#93491c}
+.transfer-dialog .transfer-list button:disabled::after{content:''}
+.transfer-dialog button:focus-visible{outline:2px solid #007264;outline-offset:2px}
+.transfer-dialog button:hover:not(:disabled){background:#e9f5f0;color:#006657}
+
+#main #rs-limits{display:flex;grid-column:1/-1;align-items:center;flex-wrap:wrap;gap:12px;font-size:14px;color:var(--ink);padding:4px 0}
+#main #rs-limits[hidden]{display:none}
+#main #rs-full{min-height:32px;padding:4px 10px}
+#main .csv-source:has(.record-switch) .csv-origin{flex:1 1 146px;text-align:right}
+
+#main #measure-steps:not([hidden]){display:flex;align-items:center;gap:18px;border-top:1px solid var(--rule);padding-top:12px;margin:10px 0;font-size:14px;color:var(--muted)}
+#main #measure-steps label{display:flex;align-items:center;gap:10px;white-space:nowrap}
+#main #measure-steps select{min-width:216px;height:36px;min-height:36px}
+#measure-form{scroll-margin-top:88px}

@@ -8,7 +8,7 @@
 .dt-record summary:hover {color:#78e7d1;}
 .dt-record .dt-main {margin-top:.75rem;display:grid;gap:.85rem;}
 .dt-record .dt-main p,.dt-record .dt-summary {font-size:.87rem;line-height:1.8;margin:0;color:#bfd0e6;}
-.dt-record .dt-main [hidden],.dt-record .dt-main :empty:not(input,option,select,td) {display:none;}
+.dt-record .dt-main [hidden],.dt-record .dt-main :is(div,p,span):empty {display:none;}
 .dt-record .dt-params,.dt-record .dt-values {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.85rem;}
 .dt-record .dt-params label {display:grid;gap:.35rem;color:#c1d3ed;font-size:.87rem;align-content:end;}
 .dt-record .dt-params :is(input,select) {
@@ -46,3 +46,48 @@
 @media (max-width:1100px) {
   .dt-record .dt-params,.dt-record .dt-values {grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));}
 }
+
+#main .dt-record .dt-main [hidden]{display:none!important}
+#main .dt-record :is(.dt-tools,.dt-range,#dt-pages){
+ display:flex;align-items:center;gap:11px;flex-wrap:wrap;
+ font:14px/1.55 var(--mt-font);color:#32575b
+}
+#main .dt-record .dt-range{
+ background:#eef5f2;border-radius:9px;padding:10px 14px;gap:13px
+}
+#main .dt-range label{display:inline-flex;gap:12px;align-items:center;font-size:14px;font-weight:600}
+#main .dt-range select{width:auto;max-width:300px;height:35px;min-height:32px;padding:4px 8px;font-size:14px}
+#main .dt-range #dt-domain{font:500 14px/1.5 var(--mt-font);margin-left:auto}
+#main .dt-record button{padding:5px 11px;min-height:31px;background:#fff;border:1px solid #c5d9d5;
+ border-radius:7px;font:550 14px/1.5 var(--mt-font);color:#005f54;cursor:pointer}
+#main .dt-record button:not(:disabled):hover{background:#e8f3ef;color:#04483e;border-color:#9abcb3}
+#main .dt-record button:disabled{color:#647a7c;opacity:.74;cursor:not-allowed}
+#main #dt-units{font-size:13px;color:#496765}
+#main #dt-pages{margin-top:12px}
+#main #dt-pages span{font-size:14px;color:#3d565c}
+#main .dt-scroll :is(th,td){text-align:right;line-height:1.55;padding:9px 12px}
+#main .dt-scroll th{font-weight:600}
+#main .dt-scroll td button{background:none;border:0;text-decoration:underline;text-underline-offset:3px;
+ font:600 14px/1.4 var(--mt-mono);min-height:24px;padding:0 7px}
+#main .dt-scroll tr:not(.dt-rejected):hover td{background:#f0f8f5}
+#main #dt-collector{border:1px solid #ccdfd9;border-radius:10px;padding:16px;background:#f8fbfa}
+#main #dt-collector .dt-tools{margin:0 0 6px}
+#main #dt-collector .dt-tools strong{font-size:16px}
+#main #dt-saved-count{margin-right:auto}
+#main #dt-collector .dt-values{margin-top:12px}
+#main .dt-record .dt-frequency-head{display:flex;flex-wrap:wrap;gap:10px 26px;align-items:baseline}
+#main .dt-record .dt-frequency-head span{font-size:14px;color:#375661}
+#main .dt-record .dt-frequency-head strong{font:650 17px/1.5 var(--mt-font);color:#0b4844}
+#main .dt-record .dt-method{max-width:none;margin:10px 0 0}
+#main .dt-record :is(#dt-notice,.dt-caution){color:#8e411a}
+#main .dt-record #dt-frequency-view svg,#main .dt-record #dt-saved svg{
+ width:100%;height:auto;max-width:none;max-height:none;display:block;margin-top:10px;border-radius:9px
+}
+#main .dt-record .dt-values .dt-full{grid-column:1/-1}
+#main .dt-record .dt-tools + p{max-width:none}
+
+#main .dt-record #dt-table-info{max-width:none;overflow-wrap:anywhere;color:#105a53}
+#main #deadtime-check:has(#dt-table-info:not([hidden])) .dt-params{grid-template-columns:repeat(2,minmax(11rem,16rem))}
+#main #deadtime-check:has(#dt-table-info:not([hidden])) #dt-how-means{max-width:84ch}
+
+#main .dt-record .dt-params input[readonly]{background:#eef3f2;color:#3d5755;cursor:default}

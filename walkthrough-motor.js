@@ -39,10 +39,10 @@
 
     {id:'deadtime',watch:['#duty','#deadtime','#cursor','#play','#reset','[data-preset]'],force:['#play','#reset','[data-preset]'],steps:[
       guide('#scope','先看理想开关模型。上管和下管各导通 25 µs，在周期中点交接。',dt(50,0,25)),
-      guide('#cursor-state','25 µs 时上管已关断，下管要等到 27 µs 才收到开通脉冲。',dt(50,2,25)),
-      guide('#cursor-state','27 µs 是下管高电平的起点。两路门极的有效脉宽都为 23 µs。',dt(50,2,27)),
-      guide('#upper-width','5 µs 的上管命令在等待结束前就已撤销，因此上管没有开通。',dt(10,8,6)),
-      guide('#cursor-state','恒定命令进入稳态后不再出现开通边沿，模型不再扣去 8 µs。',dt(100,8,25))
+      guide('#scope','25 µs 时上管已关断，下管要等到 27 µs 才收到开通脉冲。',dt(50,2,25)),
+      guide('#scope','27 µs 是下管高电平的起点。两路门极的有效脉宽都为 23 µs。',dt(50,2,27)),
+      guide('#scope','5 µs 的上管命令在等待结束前就已撤销，因此上管没有开通。',dt(10,8,6)),
+      guide('#scope','恒定命令进入稳态后不再出现开通边沿，模型不再扣去 8 µs。',dt(100,8,25))
     ]},
     {id:'sampling',watch:['#angle','#m','#f','#b','#h','#sample-state','#sample-fraction','#edge','#center'],force:['#edge','#center'],steps:[
       guide('#budget','100 和 110 各有一段 9.375 µs 的连续时间，采集起点都能移动 6.575 µs。',sw(.75,30,1.8,1)),

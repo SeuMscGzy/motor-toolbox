@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="以同一事件为时间零点，对齐两次试验的给定与反馈。两份记录可使用不同采样率。"><title>两次调试记录对比 · 电机百宝箱</title>
+<link rel="icon" href="../mark.svg"><link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="./csv-desk.css"><link rel="stylesheet" href="./record-import.css"><link rel="stylesheet" href="./record-transfer.css"><link rel="stylesheet" href="./drive-desk.css"><link rel="stylesheet" href="./analysis-print.css"><script defer src="./record-data.js"></script><script defer src="./record-profiles.js"></script><script defer src="./record-import.js"></script><script defer src="./record-spectrum-core.js"></script><script defer src="./record-transfer.js"></script><script defer src="./drive-traces.js"></script><script defer src="./drive-core.js"></script><script defer src="./drive-plot.js"></script><script defer src="./drive-desk.js"></script><script defer src="./scope-measure.js"></script><script defer src="./run-compare-core.js"></script><script defer src="./run-compare.js"></script><script defer src="./analysis-print.js"></script><link rel="stylesheet" href="../nav.css"><script defer src="../desktop.js"></script></head>
+<body class="measurement-page drive-desk" data-drive="run-compare">
+<a class="skip" href="#main">跳到分析工具</a>
+<header class="header site-shell" data-site="../"><div class="wrap nav">
+<a class="logo" href="../index.html" aria-label="电机百宝箱首页"><img src="../mark.svg" width="36" height="36" alt=""><span>电机百宝箱<small>MOTOR TOOLBOX</small></span></a>
+<nav class="site-nav" aria-label="主导航"><a href="../guide/learn.html">原理学习</a><a href="../guide/implement.html">具体实施</a><a href="../guide/diagnose.html" aria-current="location">分析工具</a></nav>
+<div class="site-actions">
+<button type="button" class="site-find" aria-label="站内搜索" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.2"/><path d="m16 16 5 5"/></svg>搜索<kbd>Ctrl K</kbd></button>
+<a class="ask-top" href="../assistant.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 3v-3a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2z"/><path d="M8 9h8m-8 4h5"/></svg>问小箱</a>
+</div></div></header>
+<main id="main" class="wrap">
+<header class="record-header"><h1>两次调试记录对比</h1><p>以同一事件为时间零点，对齐两次试验的给定与反馈。两份记录可使用不同采样率。</p></header>
+<form id="drive" class="measurement-form" novalidate>
+<div class="csv-source drive-source"><label>合成样例<select id="dr-sample"><option value="recovery">母线恢复 · 反算开关</option><option value="supply">相同指令 · 有无母线跌落</option><option value="">自有记录</option></select></label>
+<button type="button" class="dr-text" id="dr-example">下载样例 A</button><button type="button" class="dr-text" id="dr-exampleB">下载样例 B</button><button type="button" id="dr-copy" hidden>B 使用 A 的记录</button>
+<button class="record-switch" type="button" data-record-switch hidden aria-haspopup="dialog"><svg focusable="false" width="16" height="16" viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h15l-4-4M18 14H3l4 4"/></svg>转到其他工具</button></div>
+<div class="drive-mode drive-compare-mode"><label>比较内容<select id="dr-mode"><option value="tracking">给定与反馈</option><option value="signal">单一信号</option></select></label><label>对齐依据<select id="dr-align"><option value="step">给定变化</option><option value="rise">上穿阈值</option><option value="fall">下穿阈值</option><option value="start">各自首点</option><option value="manual">手动指定零点</option></select></label><label>第几次事件<input type="number" id="dr-nth" value="1" step="1" min="1" placeholder=""></label><label>持续点数<input type="number" id="dr-hold" value="1" step="1" min="1" placeholder=""></label><label>相对起点（ms）<input type="number" id="dr-from" value="" step="any"  placeholder="共同起点"></label><label>相对终点（ms）<input type="number" id="dr-to" value="" step="any"  placeholder="共同终点"></label></div><div class="drive-trials"><div class="trial-file" data-record-drop="A"><div class="csv-source"><strong>A</strong><label class="csv-open">打开A CSV<input type="file" id="dr-fileA" accept=".csv,.txt,.tsv,text/csv"></label><span class="csv-origin" id="dr-originA"></span></div><div class="drive-options"><label>给定<select id="dr-A-ref" data-signal="ref"></select></label><label>反馈或信号<select id="dr-A-fb" data-signal="fb"></select></label></div><div class="drive-options" id="dr-A-edge"><label>事件列<select id="dr-A-event" data-signal="event"></select></label><label>阈值（原列单位）<input type="number" id="dr-A-threshold" value="" step="any"  placeholder=""></label></div><div class="drive-options" id="dr-A-manual" hidden><label>手动零点（s）<input type="number" id="dr-A-at" value="" step="any"  placeholder=""></label></div></div><div class="trial-file" data-record-drop="B"><div class="csv-source"><strong>B</strong><label class="csv-open">打开B CSV<input type="file" id="dr-fileB" accept=".csv,.txt,.tsv,text/csv"></label><span class="csv-origin" id="dr-originB"></span></div><div class="drive-options"><label>给定<select id="dr-B-ref" data-signal="ref"></select></label><label>反馈或信号<select id="dr-B-fb" data-signal="fb"></select></label></div><div class="drive-options" id="dr-B-edge"><label>事件列<select id="dr-B-event" data-signal="event"></select></label><label>阈值（原列单位）<input type="number" id="dr-B-threshold" value="" step="any"  placeholder=""></label></div><div class="drive-options" id="dr-B-manual" hidden><label>手动零点（s）<input type="number" id="dr-B-at" value="" step="any"  placeholder=""></label></div></div></div><p id="dr-conditions"></p>
+<div class="drive-actions"><button class="measure-primary" type="submit">计算结果</button>
+<p role="status" id="dr-info"></p></div></form>
+<section class="drive-results" id="dr-results" aria-labelledby="dr-title" hidden>
+<div class="drive-result-head"><h2 id="dr-title">结果</h2><div><button type="button" id="dr-summary">导出指标 CSV</button><button type="button" id="dr-export">导出对齐 CSV</button></div></div>
+<p class="drive-finding" id="dr-finding"></p>
+<dl class="drive-metrics" id="dr-metrics"></dl>
+<div id="dr-plot" class="drive-plot">
+<div class="dr-chart-tools"><div id="dr-marks"></div><div><span class="dr-hint">按住 Shift 拖动放大</span><button type="button" data-zoom>放大游标附近</button><button type="button" data-full>全图</button></div></div>
+<svg class="dr-plot-svg" role="img" aria-label="运行记录"></svg>
+<label class="dr-slider">游标<output for="dr-cursor"></output><input id="dr-cursor" type="range" min="0" value="0" max="1" aria-label="按记录样点移动"><span data-window-span></span></label>
+</div>
+<div id="dr-inspector"></div>
+<div id="dr-table"></div>
+</section>
+<details class="measurement-help drive-help"><summary>所需记录与计算口径</summary>
+<p>可拖入 CSV、TSV 或 TXT。时间列可写 time_s、Time [ms] 或 时间 (μs)。没有时间列时请提供固定采样率。每份文件最多 32 MiB、25 万点。最多导入 16 个信号。记录仅在浏览器中处理。</p>
+<p>先核对两次测试的负载、指令、供电与记录通道。按给定变化对齐时，零点取给定值首次发生指定次序变化的样点。按阈值对齐时，取持续满足条件的第一个样点，阈值以原列单位填写。触发时间的精度受记录间隔限制。</p>
+<p>选区从两份记录的共同区间截取，各自的指标保留原记录中的全部采样点，必要时插入区间端点。误差为给定减反馈。有效值、平均偏差和绝对误差积分都按各自采样间隔做梯形积分。表中变化量为 B 减 A，不给出单一的优劣判断。</p>
+<p>图上两条曲线各用原时间戳，游标分别显示最近样点。导出对齐记录以 A 的时刻为准。B 的反馈做线性插值，给定沿用上一条指令，文件末列标出插值点。没有重叠数据的区间不做外推。</p></details>
+<noscript>请启用 JavaScript 计算运行记录。</noscript></main></body></html>

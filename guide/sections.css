@@ -31,8 +31,6 @@
 .analysis-tool-matrix { width: 100%; border-collapse: collapse; text-align: left; }
 .analysis-tool-matrix :is(th,td) { padding: .6rem .85rem; border-bottom: 1px solid #c7d5cc; }
 .analysis-tool-matrix thead th { color: #476158; font-size: .88rem; }
-.analysis-tool-matrix thead th:first-child { width: 44%; }
-.analysis-tool-matrix thead th:nth-child(2) { width: 26%; }
 .analysis-group { scroll-margin-top: 6rem; }
 .analysis-group th[scope="rowgroup"] { color: #235444; background: #e7eee6; }
 .analysis-group th[scope="rowgroup"] span { margin-inline-start: .85rem; font-weight: 500; font-size: .86rem; color: #455b54; }
@@ -61,9 +59,9 @@
 .topic-verification-body dd { margin: .18rem 0 .7rem; }
 .topic-verification-body > details { margin-top: .75rem; padding-top: .45rem; border-top: 1px solid #c8d5cc; }
 .faq-actions { display: flex; flex-wrap: wrap; gap: .35rem 1rem; border-top: 1px solid #c8d5cc; padding-top: .6rem; }
-.faq-search:not([hidden]) { display: grid; grid-template-columns: auto minmax(8rem, 32rem) auto; gap: .8rem; align-items: center; justify-content: start; }
-.faq-search input { width: 100%; border: 1px solid #a6baaf; border-radius: .36rem; padding: .38rem .62rem; color: #17382f; background: #fffefb; }
-.faq-search output { color: #476258; font-size: .9rem; }
+:is(.faq-search,.verify-query):not([hidden]) { display: grid; grid-template-columns: auto minmax(8rem, 32rem) auto; gap: .8rem; align-items: center; justify-content: start; }
+:is(.faq-search,.verify-query) input { width: 100%; border: 1px solid #a6baaf; border-radius: .36rem; padding: .38rem .62rem; color: #17382f; background: #fffefb; }
+:is(.faq-search,.verify-query) output { color: #476258; font-size: .9rem; }
 .resource-jumps { display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; }
 .resource-jumps a, .manual-reference-table a {
   color: #205d50;
@@ -272,10 +270,6 @@
 .module-body .analysis-group a.analysis-tool-row{color:#005f51;font:650 17px/1.6 var(--mt-font);text-decoration:none}
 .module-body .analysis-group a span{transition:transform .16s}
 .module-body .analysis-group tr:hover a span{transform:translateX(4px)}
-.module-body .analysis-group tr:has(a) th::before{
-  content:'';position:absolute;left:18px;top:50%;transform:translateY(-50%);width:42px;height:42px;
-  border-radius:10px;background:#f0f6f4 var(--glyph) no-repeat center/34px 30px
-}
 @media(max-height:800px){
  .catalog-layout:has(.desk-intro){padding-top:24px}
  .catalog-layout .module-body .desk-intro{margin-bottom:13px}
@@ -283,11 +277,6 @@
  .module-body table.analysis-tool-matrix :is(th,td){padding-block:11px}
 }
 @media print{.module-body .desk-links{position:static}}
-.analysis-group th:has(a[href*="record-spectrum"]){--glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2036%2030%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20fill%3D%22none%22%3E%3Cpath%20stroke%3D%22%23006f60%22%20d%3D%22M3%2025H34M6%2023v-5m6%205V8m12%2015v-9m6%209v-4%22%2F%3E%3Cpath%20stroke%3D%22%23b66329%22%20d%3D%22M18%2023V4%22%2F%3E%3C%2Fsvg%3E")}
-.analysis-group th:has(a[href*="order-spectrum"]){--glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2036%2030%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20fill%3D%22none%22%3E%3Cpath%20stroke%3D%22%23006f60%22%20d%3D%22M3%2025H34M5%2021L23%206M12%2022L30%207M21%2022l10-9%22%2F%3E%3Cpath%20stroke%3D%22%23b66329%22%20d%3D%22M5%2014l10-9%22%2F%3E%3C%2Fsvg%3E")}
-.analysis-group th:has(a[href*="index.html#scope"]){--glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2036%2030%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20fill%3D%22none%22%3E%3Cpath%20stroke%3D%22%23006f60%22%20d%3D%22M2%2015c6-26%2011%2026%2017%200s11%2026%2016%200%22%2F%3E%3Cpath%20stroke%3D%22%23b66329%22%20d%3D%22M3%2015H8m6%200h7m7%200h5%22%2F%3E%3C%2Fsvg%3E")}
-.analysis-group th:has(a[href*="phase-current"]){--glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2036%2030%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20fill%3D%22none%22%3E%3Cpath%20stroke%3D%22%23006f60%22%20d%3D%22M3%2010c5-9%209-8%2014%204s11%2011%2016%201M3%2020c5-8%209-7%2014%202s10%203%2016-11%22%2F%3E%3Cpath%20stroke%3D%22%23b66329%22%20d%3D%22M3%2014c4%209%209%2012%2016-2s10-6%2014-1%22%2F%3E%3C%2Fsvg%3E")}
-.analysis-group th:has(a[href*="step-response"]){--glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2036%2030%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20fill%3D%22none%22%3E%3Cpath%20stroke%3D%22%23006f60%22%20d%3D%22M2%2024h6c3-23%2011-23%2014-16s7%202%2012%202%22%2F%3E%3Cpath%20stroke%3D%22%23b66329%22%20d%3D%22M3%2024h5V10h6m10%200h6%22%2F%3E%3C%2Fsvg%3E")}
 
 .catalog-layout .desk-ready :is(.faq-item,.topic-verification) .case-evidence>div{grid-template-columns:9em minmax(0,1fr);column-gap:26px}
 .module-body .code-case .language-head{border-top:0}
@@ -336,8 +325,6 @@
 .module-diagnose .faq-item>div li::marker{color:#49837b}
 .module-diagnose .faq-item .faq-actions{display:flex;gap:1.3rem;padding-top:1rem;margin:1.45rem 0 0;border-top:1px solid var(--mt-border);font-size:.94rem}
 .module-diagnose .faq-item .faq-actions a{margin:0;text-underline-offset:4px}
-.module-diagnose table.analysis-tool-matrix thead th:nth-child(1){width:41%}
-.module-diagnose table.analysis-tool-matrix thead th:nth-child(2){width:28%}
 .module-diagnose :is(.faq-item,.topic-verification) .lesson-symbol{white-space:nowrap;font-variant-numeric:tabular-nums}
 .module-diagnose :is(.faq-item,.topic-verification)[open]>summary,.module-implement .code-case[open]>summary{box-shadow:inset 3px 0 0 #007767}
 @media(max-width:1250px){
@@ -346,30 +333,30 @@
 }
 
 /* A symptom stays beside its evidence when reading a long answer. */
-.module-faq .faq-layout{display:grid;grid-template-columns:clamp(215px,20vw,254px) minmax(0,1fr);gap:clamp(24px,3.35vw,50px);align-items:start}
-.module-faq .faq-layout:has(>.faq-search[hidden]){display:block}
-.module-faq .faq-layout .faq-search:not([hidden]){
+:is(.module-faq,.verification-library) :is(.faq-layout,.verify-layout){display:grid;grid-template-columns:clamp(215px,20vw,254px) minmax(0,1fr);gap:clamp(24px,3.35vw,50px);align-items:start}
+:is(.module-faq,.verification-library) :is(.faq-layout,.verify-layout):has(>:is(.faq-search,.verify-query)[hidden]){display:block}
+:is(.module-faq,.verification-library) :is(.faq-layout,.verify-layout) :is(.faq-search,.verify-query):not([hidden]){
   display:grid;grid-template-columns:1fr auto;gap:12px 6px;position:sticky;top:calc(var(--mt-height) + 68px);
   margin:0;padding:0;background:none;border:none;text-align:left;align-items:center;color:var(--mt-ink);font-family:var(--mt-font)
 }
-.module-faq .faq-search label{font-size:16px;line-height:1.8;font-weight:650;white-space:nowrap}
-.module-faq .faq-search output{grid-area:1/2;font:500 14px var(--mt-font);color:var(--mt-muted);margin:0}
-.module-faq .faq-search input[type=search]{
+:is(.module-faq,.verification-library) :is(.faq-search,.verify-query) label{font-size:16px;line-height:1.8;font-weight:650;white-space:nowrap}
+:is(.module-faq,.verification-library) :is(.faq-search,.verify-query) output{grid-area:1/2;font:500 14px var(--mt-font);color:var(--mt-muted);margin:0}
+:is(.module-faq,.verification-library) :is(.faq-search,.verify-query) input[type=search]{
   grid-column:1/-1;box-sizing:border-box;min-width:0;width:100%;height:44px;border:1px solid #b5c9c4;outline:none;
   background:white;padding:8px 12px;font:15px/1.6 var(--mt-font);border-radius:9px
 }
-.module-faq .faq-search input::placeholder{color:#5e7478}
-.module-faq .faq-search input:focus{border-color:var(--mt-accent);box-shadow:0 0 0 3px #c5ece1}
-.module-faq .faq-filters{grid-column:1/-1;display:grid;gap:3px;padding:8px 0;border-top:1px solid var(--mt-border);margin-top:4px}
-.module-faq .faq-filters button{
+:is(.module-faq,.verification-library) :is(.faq-search,.verify-query) input::placeholder{color:#5e7478}
+:is(.module-faq,.verification-library) :is(.faq-search,.verify-query) input:focus{border-color:var(--mt-accent);box-shadow:0 0 0 3px #c5ece1}
+:is(.module-faq,.verification-library) :is(.faq-filters,.verify-filters){grid-column:1/-1;display:grid;gap:3px;padding:8px 0;border-top:1px solid var(--mt-border);margin-top:4px}
+:is(.module-faq,.verification-library) :is(.faq-filters,.verify-filters) button{
   display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 13px;
   font:500 15px/1.6 var(--mt-font);color:#40595b;text-align:left;background:none;box-shadow:none;
   cursor:pointer;border:none;border-radius:8px;transition:background .15s
 }
-.module-faq .faq-filters button span{font:500 14px var(--mt-mono);color:#516b70}
-.module-faq .faq-filters button:hover{background:#eaf0ed}
-.module-faq .faq-filters button[aria-pressed=true]{background:#dbeee7;color:var(--mt-hover);font-weight:650}
-.module-faq .faq-filters button[aria-pressed=true] span{color:inherit;font-weight:700}
+:is(.module-faq,.verification-library) :is(.faq-filters,.verify-filters) button span{font:500 14px var(--mt-mono);color:#516b70}
+:is(.module-faq,.verification-library) :is(.faq-filters,.verify-filters) button:hover{background:#eaf0ed}
+:is(.module-faq,.verification-library) :is(.faq-filters,.verify-filters) button[aria-pressed=true]{background:#dbeee7;color:var(--mt-hover);font-weight:650}
+:is(.module-faq,.verification-library) :is(.faq-filters,.verify-filters) button[aria-pressed=true] span{color:inherit;font-weight:700}
 .module-faq .faq-results{min-width:0;scroll-margin-top:calc(var(--mt-height) + 70px)}
 .catalog-layout .module-faq .faq-results .faq-group{margin:0 0 32px;padding:0}
 .catalog-layout .module-faq .faq-results .faq-group>h3{margin:0 0 12px;font-size:18px;line-height:1.6}
@@ -418,11 +405,11 @@
  .case-compare.interactive li:not([hidden]),.faq-item[open]>div{animation:expose-evidence .21s ease-out}
  @keyframes expose-evidence{from{opacity:.45;transform:translateY(3px)}}
 }
-@media(max-height:690px){.module-faq .faq-filters button{padding-block:7px}.module-faq .faq-layout .faq-search:not([hidden]){row-gap:6px}}
-@media(max-width:940px){.module-faq .faq-layout{display:block}.module-faq .faq-layout .faq-search:not([hidden]){position:relative;top:0}.module-faq .faq-filters{display:flex;flex-wrap:wrap}}
-@media print{.module-faq .faq-layout{display:block}.module-faq .faq-layout .faq-search:not([hidden]){display:none}.module-faq .faq-item>div .case-compare ul li[hidden]{display:list-item!important}}
+@media(max-height:690px){:is(.module-faq,.verification-library) :is(.faq-filters,.verify-filters) button{padding-block:7px}:is(.module-faq,.verification-library) :is(.faq-layout,.verify-layout) :is(.faq-search,.verify-query):not([hidden]){row-gap:6px}}
+@media(max-width:940px){:is(.module-faq,.verification-library) :is(.faq-layout,.verify-layout){display:block}:is(.module-faq,.verification-library) :is(.faq-layout,.verify-layout) :is(.faq-search,.verify-query):not([hidden]){position:relative;top:0}:is(.module-faq,.verification-library) :is(.faq-filters,.verify-filters){display:flex;flex-wrap:wrap}}
+@media print{:is(.module-faq,.verification-library) :is(.faq-layout,.verify-layout){display:block}:is(.module-faq,.verification-library) :is(.faq-layout,.verify-layout) :is(.faq-search,.verify-query):not([hidden]){display:none}.module-faq .faq-item>div .case-compare ul li[hidden]{display:list-item!important}}
 
-.module-faq .faq-filters button:disabled{color:#698181;background:none;cursor:default;opacity:.8}
+:is(.module-faq,.verification-library) :is(.faq-filters,.verify-filters) button:disabled{color:#698181;background:none;cursor:default;opacity:.8}
 .module-faq .faq-title mark{background:#ffe5a5;color:#5c3b10;border-radius:2px}
 .module-faq .faq-item>summary{scroll-margin-block:calc(var(--mt-height) + 72px) 18px}
 .module-faq:has(#faq-search:focus) .faq-item[data-best]:not([open])>summary{background:#eef8f4;box-shadow:inset 3px 0 #008474}
@@ -447,3 +434,26 @@
 }
 .module-diagnose .faq-item .case-first-check::before{content:"先核对"}
 .module-diagnose .faq-item .case-verify::before{content:"复测"}
+
+/* Keep the task selector at the same position as the symptom selector. */
+.desk-ready>.verification-library>p[hidden],.verify-layout [hidden]{display:none!important}
+#verify-results{min-width:0;scroll-margin-top:calc(var(--mt-height) + 70px)}
+#verify-results>.topic-verification-group{margin:0 0 32px;padding:0}
+#verify-results>.topic-verification-group>h3{margin:0 0 12px;font-size:18px;line-height:1.6}
+#verify-results .topic-verification{scroll-margin-top:calc(var(--mt-height) + 65px)}
+#verify-results .topic-verification>summary{padding:13px 22px;gap:18px;font-size:16.5px;font-weight:600;line-height:1.55}
+#verify-results .topic-verification>summary small{display:block;margin:4px 0 0;font-size:14px;font-weight:400;line-height:1.6;color:#516b70}
+#verify-results .topic-verification[open]>summary small{display:none}
+#verify-results .topic-verification>div{padding:5px 25px 24px;max-width:none}
+.verification-library .verify-filters button{padding-block:clamp(6px,calc(6vh - 36px),11px)}
+.verification-library .verify-filters button:disabled{cursor:default;background:none;opacity:.55}
+.verify-empty{padding:20px;color:var(--mt-muted);line-height:1.7}
+.verify-empty button{display:block;cursor:pointer;border:0;border-radius:7px;color:var(--mt-hover);background:var(--mt-tint);padding:9px 14px;font:600 15px/1.5 var(--mt-font);margin:16px 0}
+.module-body .topic-verification a.measure-record-link{
+  display:grid;gap:4px;max-width:100%;margin:12px 0 3px;padding:12px 16px;border-radius:8px;
+  text-decoration:none;background:#edf7f3;box-shadow:inset 0 0 0 1px #c8e5db;
+  font:500 15px/1.68 var(--mt-font);color:#006052
+}
+.module-body .topic-verification a.measure-record-link:hover{background:#e3f4ed;box-shadow:inset 0 0 0 1px #79b8a7}
+.module-body .topic-verification a.measure-record-link:hover strong{text-decoration:underline;text-underline-offset:.2em}
+.module-body a.measure-record-link .record-check-note{font-weight:400;font-size:14.5px;color:#365758}

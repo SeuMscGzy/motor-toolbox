@@ -89,7 +89,10 @@
   const launch = bar.querySelector('.site-find');
   const root = new URL(bar.dataset.site, location.href);
   const url = path => new URL(path, root).href;
+  let deskConfig,deskIndex,intakePath;
   let dialog, field, list, status, loading, index, choice = 0;
+  let deferredChoice=0, deferredEnter=false;
+  function cancelPending(){deferredChoice=0;deferredEnter=false;}
   const label = {topic:'原理', code:'代码', manual:'手册', faq:'故障问答', tool:'分析工具'};
   const normalize = s => s.normalize('NFKC').toLowerCase().replaceAll('启动','起动').replace(/[\s·_\-／/()]/g,'');
   const home = [
@@ -105,8 +108,15 @@
       const script = document.createElement('script');
       script.src = url('finder-data.js');
       script.onload = () => {
+        if(!Array.isArray(window.motorFinder)){
+          script.remove();loading=null;reject(new Error('index format'));return;
+        }
         const sections={passage:'小节',frame:'工况',equation:'公式',method:'测算',timing:'原理',diagram:'动画',drawing:'图解',motion:'动画'};
         const topics=new Map(window.motorFinder.filter(row=>row[0]==='topic'&&!row[6]).map(row=>[row[3],row[1]]));
+        const records=window.motorFinder.find(row=>row[8]?.rules);
+        deskConfig=records?.[8];intakePath=records?.[2];
+        deskIndex=new Map(window.motorFinder.filter(([type,,,,,,,clues])=>type==='tool'&&clues)
+          .sort((a,b)=>a[7][0]-b[7][0]).map(row=>[row[7][0],{path:row[2],words:row[7].slice(1)}]));
         index = window.motorFinder.map(([type,title,path,slug,aliases,formula,section,clues]) => {
           if(Object.hasOwn(sections,section)){
             const [key,...terms]=['method','timing','diagram','drawing','motion'].includes(section)?aliases.split(' '):[aliases];
@@ -128,18 +138,35 @@
     });
     return loading;
   }
+  // Literal groups are built once from the reviewed workbench vocabulary.
+  // A CSV with two *runs* is different from two channels of one recording.
+  function chooseDesk(text,config,targets){
+    if(!config)return null;
+    const query=text.normalize('NFKC').toLowerCase().replace(/[\s·_\-／/()、。.!?,，！？:：]/g,'');
+    const hits=words=>words.some(word=>query.includes(word));
+    if(hits(config.skip))return null;
+    for(const [rank,...groups] of config.rules){
+      if(groups.every(hits))return targets.get(rank);
+    }
+    if(config.follow.includes(query.replace(/^(请问|请|应该|该|那|然后|我|要|可以)+/,'')))return {intake:true};
+    if(!config.request.some(groups=>groups.every(hits)))return null;
+    for(const [rank,desk] of targets)if(hits(desk.words))return desk;
+    if(/csv|tsv|录波|日志|导入|记录|通道配置|采集的数据|采样数据|波形文件|上传文件|打开文件|选择分析工具|调试工具入口/.test(query))
+      return {intake:true};
+    return null;
+  }
+  function captureTarget(question,config){
+    if(!config)return '';
+    const text=question.normalize('NFKC').toLowerCase().replace(/[\s·_\-／/()、。.!?,，！？:：]/g,'');
+    const hits=words=>words.some(s=>text.includes(s));
+    if(hits(config.skip)||!config.request.some(groups=>groups.every(hits)))return '';
+    return config.rules.find(([, ...groups])=>groups.every(hits))?.[0] || 'plans';
+  }
   function analysisRoute(query) {
-    if(!/工具|工作台|导入|绘制|画图|画出|画.{0,4}(?:波形|频谱|阶次谱)|csv|哪里看|在哪看|实测波形/.test(query) ||
-       /代码|程序|手册|示例|动画|原理|公式|推导|设计|谐波传动|谐波减速/.test(query))return '';
-    if(/死区/.test(query))return 'analysis/index.html#deadtime-check';
-    for(const [pattern,page] of [
-      [/阶次|随转速|变速.{0,6}振动/,'order-spectrum.html'],
-      [/负序|正序|三相电流|三相不平衡/,'phase-current.html'],
-      [/阶跃|超调|上升时间|调节时间/,'step-response.html'],
-      [/频谱|傅里叶|fft|纹波频率|谐波|谱峰/,'record-spectrum.html'],
-      [/波形|示波器|游标|多通道/,'index.html#scope']
-    ])if(pattern.test(query))return 'analysis/'+page;
-    return '';
+    const plan=captureTarget(query,deskConfig?.capture);
+    if(plan)return 'guide/diagnose.html#capture-'+plan;
+    const result=chooseDesk(query,deskConfig,deskIndex);
+    return result?.intake?intakePath:result?.path;
   }
   function find(raw) {
     const practice=/(?:怎么|如何|怎样)?(?:实操|调试步骤|调试技巧|上机调试|现场调试)|怎么调试|如何调试|怎样调试/;
@@ -148,9 +175,13 @@
       .replace(/(手册|源码|代码|示例|范例|故障|原理|程序|[a-z0-9][a-z0-9._-]*)/gi,' $1 ').split(/[\s的]+/).map(normalize).filter(Boolean);
     if(!intent && !tokens.length) return [];
     const matches=[];
+    const wantsCode=/代码|源码|例程|范例|示例程序|程序|编程|(?:^|[^a-z0-9])(?:python3?|c99|c|py|code)(?![a-z0-9])/i.test(raw);
     const literal=normalize(raw).replace(/[?？。！]/g,'');
     const brief=literal.replace(/^(?:请问|我想看|打开|查找|请解释一下|请解释)/,'');
-    const analysisDesk=!intent&&analysisRoute(brief);
+    const analysisDesk=(!intent||intent==='复测')&&analysisRoute(brief);
+    const hardware=raw.normalize('NFKC').toLowerCase()
+      .replace(/\b(stm|amc|ina|drv|tms|tle|tmcs|tmp|iso|mcp|ad|ucc|ldc|heds|as|rm|sprui|spruj|sprz|acs|maxon)\s+(?=\d)/g,'$1');
+    const models=new Set((hardware.match(/\b(?:[a-z]{1,10}-?\d[a-z0-9]*(?:-[a-z0-9]+)*|734439)\b/g)||[]).map(t=>t.replaceAll('-','')));
     const animation=brief.replace(/[《》「」、,，！!?？:“”"']/g,'')
       .replace(/^(?:请问|请|给我|帮我|我想|能否|可以|找一下|看一下|看看|查看|打开|播放|演示一下|演示|看)+/,'')
       .replace(/(?:可以吗|哪里看|在哪里|在哪|呢|吗|吧)$/,'');
@@ -169,10 +200,31 @@
       }
     }
     for(const item of index) {
+      const spec=item.type==='manual'&&item.clues;
+      if(spec?.models?.some(model=>models.has(model))){
+        const names=spec.terms.filter(word=>literal.includes(word));
+        const rank=spec.order+(names.length?50+Math.max(...names.map(word=>word.length)):0);
+        matches.push({row:[label.manual,item.display,item.path],score:1.5e6+rank});
+        continue;
+      }
+      if(wantsCode && item.type==='code' && item.clues){
+        let score=literal.includes(item.title)?800:0;
+        for(const alias of item.clues){
+          const term=normalize(alias);
+          if(!literal.includes(term))continue;
+          if(/^[a-z]+$/.test(term)&&!tokens.includes(term))continue;
+          score=Math.max(score,/\.(?:c|py)$/i.test(alias)?1000:term.length);
+        }
+        if(score){
+          matches.push({row:[label.code,item.display,item.path],score:2e6+score});
+          continue;
+        }
+      }
       if(analysisDesk&&item.path===analysisDesk){
         matches.push({row:[label[item.type],item.display,item.path],score:1e6});
         continue;
       }
+      if(item.path.startsWith('guide/diagnose.html#capture-'))continue;
       if(item.inline){
         if(item.section==='motion'){
           const name=item.title.replace(/[《》「」、,，！!?？:“”"']/g,'');
@@ -183,7 +235,7 @@
         }
         if(item.section==='drawing'){
           if(item.title===literal || drawing.some(s=>item.terms.includes(s)))
-            matches.push({row:[item.badge,item.display,item.path],score:5e5});
+            matches.push({row:[item.badge,item.display,item.path],score:1.5e6});
           continue;
         }
         if(item.section==='timing'||item.section==='diagram'){
@@ -252,28 +304,67 @@
   function choose(n,scroll) {
     const links=list.children;
     if(!links.length){field.removeAttribute('aria-activedescendant');return;}
-    choice=(n+links.length)%links.length;
+    choice=((n%links.length)+links.length)%links.length;
     for(const a of links) a.setAttribute('aria-selected',String(a===links[choice]));
     field.setAttribute('aria-activedescendant',links[choice].id);
     if(scroll) links[choice].scrollIntoView({block:'nearest'});
+  }
+  // Keep user input out of innerHTML and regular expressions. Highlight only
+  // text that really occurs in this title. Aliases can match a different word.
+  const finderMarks={
+    topic:'M3.5 4.5c3-.8 5.8-.5 8.5 1.3 2.7-1.8 5.5-2.1 8.5-1.3v14c-3-.8-5.8-.6-8.5 1.2-2.7-1.8-5.5-2-8.5-1.2z M12 6v13',
+    demo:'M4 4h16v16H4z M10 8.5l5.5 3.5-5.5 3.5z',
+    drawing:'M3 4.5h18v15H3z M3 15l4.5-4 4.5 5 4.5-4.5 4.5 4.5 M15 8.5h.15',
+    code:'m8 6-6 6 6 6m8-12 6 6-6 6m-3-14-2 16',
+    manual:'M6 2.5h8.5L19 7v14H6z M14 3v5h5 M9 12h7 M9 16h5',
+    tool:'M2.5 12H7l3.4-8 3.9 16L17 12h4.5',
+    faq:'M12 2a10 10 0 1 1-10 10A10 10 0 0 1 12 2 M9.2 9a2.85 2.85 0 1 1 4.4 2.3q-1.6.9-1.6 2.5 M12 17h.1',
+    formula:'M5 6h14M5 12h14M5 18h14M8 4v4M16 10v4M12 16v4'
+  };
+  const kinds={动画:'demo',图解:'drawing',代码:'code',手册:'manual',分析工具:'tool',故障问答:'faq',问小箱:'faq',公式:'formula',测算:'formula',调试:'tool',复测:'tool'};
+  function titleParts(anchor,kind,title,raw){
+    const type=kinds[kind]||'topic', badge=document.createElement('span');
+    const text=document.createElement('span'), ns='http://www.w3.org/2000/svg';
+    const icon=document.createElementNS(ns,'svg'),line=document.createElementNS(ns,'path');
+    line.setAttribute('d',finderMarks[type]);
+    icon.setAttribute('viewBox','0 0 24 24');
+    icon.setAttribute('aria-hidden','true');
+    icon.append(line);
+    badge.className='result-kind';badge.append(icon,kind);
+    anchor.dataset.kind=type;
+    text.className='result-name';
+    const low=title.toLowerCase();
+    const terms=raw.toLowerCase().split(/[\s,，、.()（）？?]+|(?:怎么|如何|有关|示例|手册|代码|动画|公式| or |的)/g)
+      .filter(t=>t.length>1).sort((a,b)=>b.length-a.length);
+    const term=terms.find(t=>low.includes(t));
+    if(term){
+      const i=low.indexOf(term),mark=document.createElement('mark');
+      mark.textContent=title.slice(i,i+term.length);
+      text.append(title.slice(0,i),mark,title.slice(i+term.length));
+    }else text.textContent=title;
+    anchor.append(badge,text);
   }
   function display() {
     const query = field.value.trim();
     const matches = query ? (index ? find(query) : []) : home;
     status.textContent = !query ? '常用入口' : !index ? '正在载入站内索引…' :
-      matches.length ? '最相关的结果' : '没有找到匹配项。可以换用故障现象、专题名或器件型号。';
+      matches.length ? '站内直达' : '没有找到匹配项。可以换用故障现象、专题名或器件型号。';
     list.replaceChildren();
-    if(query && !matches.length && index) matches.push(['问百宝箱','把这个问题交给小箱','assistant.html']);
+    list.setAttribute('aria-busy',String(!!query && !index));
+    if(query && !matches.length && index) matches.push(['问小箱','把这个问题交给小箱','assistant.html']);
     matches.forEach(([kind,title,path],n)=>{
-      const a=document.createElement('a'), badge=document.createElement('span');
+      const a=document.createElement('a');
       a.href=url(path);a.id='mt-result-'+n;a.setAttribute('role','option');a.tabIndex=-1;
-      badge.textContent=kind;a.append(badge,document.createTextNode(title));
+      titleParts(a,kind,title,query);
+      if(kind==='问小箱')a.href+='#q='+encodeURIComponent(query);
       a.addEventListener('pointermove',()=>{if(choice!==n)choose(n,false);});
       a.addEventListener('click',event=>{
         if(event.metaKey||event.ctrlKey||event.altKey||event.shiftKey)return;
-        if(kind==='问百宝箱'){
+        if(kind==='问小箱'){
           try { sessionStorage.removeItem('motor.contextId'); sessionStorage.removeItem('motor.contextTitle');
-            sessionStorage.setItem('motor.pendingQuestion',query); } catch {a.href+='#q='+encodeURIComponent(query);}
+            sessionStorage.setItem('motor.pendingQuestion',query);
+            a.href=url(path);
+          } catch { /* The fragment is readable without sessionStorage. */ }
         }
         dialog.close();
         if (a.href===location.href && a.hash) {
@@ -289,7 +380,7 @@
   function setup() {
     dialog=document.createElement('dialog');
     dialog.className='motor-finder'; dialog.setAttribute('aria-label','站内搜索');
-    dialog.innerHTML='<div class="finder-top"><input type="search" maxlength="120" placeholder="搜索小节、公式、动画、代码、手册或工具" aria-label="搜索全站" role="combobox" aria-controls="mt-options" aria-autocomplete="list" aria-expanded="true" autocomplete="off"><button type="button" aria-label="关闭搜索">Esc</button></div><p class="finder-message" role="status"></p><div class="finder-items" role="listbox" id="mt-options" aria-label="搜索结果"></div><div class="finder-help"><span>站内检索</span>↑ ↓ 选择　 Enter 打开　 Esc 关闭</div>';
+    dialog.innerHTML='<div class="finder-top"><input type="search" maxlength="120" placeholder="搜索原理、动画、代码、手册或调试问题" aria-label="搜索全站" role="combobox" aria-controls="mt-options" aria-autocomplete="list" aria-expanded="true" autocomplete="off"><button type="button" aria-label="关闭搜索">Esc</button></div><p class="finder-message" role="status"></p><div class="finder-items" role="listbox" id="mt-options" aria-label="搜索结果"></div><div class="finder-help"><span>站内检索</span>↑ ↓ 选择　 Enter 打开　 Esc 关闭</div>';
     dialog.firstChild.prepend(launch.querySelector('svg').cloneNode(true));
     document.body.append(dialog);
     field=dialog.querySelector('input');list=dialog.querySelector('.finder-items');status=dialog.querySelector('.finder-message');
@@ -303,17 +394,39 @@
       e.stopPropagation();
       if(e.key==='Escape'){e.preventDefault();dialog.close();return;}
       if(e.target!==field)return;
+      if(!index && loading && field.value.trim() && ['ArrowUp','ArrowDown','Enter'].includes(e.key)){
+        e.preventDefault();
+        if(e.key==='Enter')deferredEnter=true;
+        else deferredChoice+=e.key==='ArrowDown'?1:-1;
+        status.textContent=deferredEnter?'正在载入索引，检索完成后打开所选结果…':'正在载入索引，已记下方向键操作…';
+        return;
+      }
       if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();choose(choice+(e.key==='ArrowDown'?1:-1),true);}
       if(e.key==='Enter'){e.preventDefault();list.children[choice]?.click();}
     });
-    field.addEventListener('input',display);
+    field.addEventListener('input',e=>{cancelPending();if(!e.isComposing)display();});
+    field.addEventListener('compositionend',display);
+    dialog.addEventListener('close',cancelPending);
   }
   function open(value=''){
     if(!dialog)setup();
     if(!dialog.open)dialog.showModal();
+    cancelPending();
     field.value=value;field.focus();display();
-    getIndex().then(display,()=>{status.textContent='站内索引加载失败，请检查网络连接后刷新页面。';});
+    if(!index)getIndex().then(()=>{
+      if(!dialog.open)return;
+      display();
+      if(deferredChoice)choose(deferredChoice,true);
+      if(deferredEnter)list.children[choice]?.click();
+      cancelPending();
+    },()=>{cancelPending();list.setAttribute('aria-busy','false');
+      status.textContent='未能载入站内索引。请重新打开搜索，离线使用时请确认文件已解压完整。';});
   }
+  const warm=()=>getIndex().catch(()=>{});
+  launch.addEventListener('pointerenter',warm,{once:true});
+  // The same cold-start queue covers file: and HTTP. Reading or following a
+  // legacy redirect needs neither the 200 KiB index nor its parsed objects.
+  launch.addEventListener('focus',warm,{once:true});
   launch.hidden=false;
   launch.addEventListener('click',()=>open());
   document.addEventListener('keydown',e=>{
@@ -328,8 +441,10 @@
     input.setAttribute('role','combobox');input.setAttribute('aria-autocomplete','list');
     input.setAttribute('aria-controls',panel.id);input.setAttribute('aria-expanded','false');
     document.body.append(panel);
-    let picked=-1, revision=0;
+    let picked=-1, revision=0, waiting=false, pendingKeys=[], confirm=false;
     function hide(){
+      waiting=false;pendingKeys=[];confirm=false;
+      panel.removeAttribute('aria-busy');
       revision++;picked=-1;panel.hidden=true;input.setAttribute('aria-expanded','false');
       input.removeAttribute('aria-activedescendant');
     }
@@ -338,33 +453,50 @@
       const r=input.closest('.query').getBoundingClientRect();
       if(r.bottom<65 || r.top>innerHeight){hide();return;}
       panel.style.left=r.left+'px';panel.style.width=r.width+'px';
-      panel.style.top=(r.bottom+12+panel.offsetHeight<=innerHeight||r.top<panel.offsetHeight+70?r.bottom+6:r.top-6-panel.offsetHeight)+'px';
+      const below=innerHeight-r.bottom-16,above=r.top-bar.offsetHeight-16;
+      const up=below<panel.scrollHeight+4 && above>below;
+      panel.style.maxHeight=Math.max(70,up?above:below)+'px';
+      panel.style.top=(up?r.top-7-panel.offsetHeight:r.bottom+7)+'px';
     };
     function select(i) {
       const rows=panel.children;
-      picked=(i+rows.length)%rows.length;
+      picked=((i%rows.length)+rows.length)%rows.length;
       for(let j=0;j<rows.length;j++)rows[j].setAttribute('aria-selected',String(j===picked));
       input.setAttribute('aria-activedescendant',rows[picked].id);
+      rows[picked].scrollIntoView({block:'nearest'});
     }
     async function update(){
       hide();
       const key=revision, q=input.value.trim();
       if(!q)return;
-      try{await getIndex();}catch{return;}
+      waiting=true;
+      panel.setAttribute('aria-busy','true');
+      let ready=true;
+      try{await getIndex();}catch{ready=false;}
       if(key!==revision || document.activeElement!==input || q!==input.value.trim())return;
-      const rows=find(q).slice(0,3);
+      waiting=false;
+      panel.removeAttribute('aria-busy');
+      const rows=ready?find(q).slice(0,3):[];
       panel.replaceChildren();
-      if(!rows.length)return;
+      if(!rows.length){
+        if(confirm)input.form.requestSubmit();
+        return;
+      }
       rows.forEach(([kind,title,path],n)=>{
-        const a=document.createElement('a'), tag=document.createElement('span');
-        tag.textContent=kind;a.href=url(path);a.id='home-hit-'+n;a.tabIndex=-1;
+        const a=document.createElement('a');
+        a.href=url(path);a.id='home-hit-'+n;a.tabIndex=-1;
         a.setAttribute('role','option');a.setAttribute('aria-selected','false');
-        a.append(tag,document.createTextNode(title));panel.append(a);
+        titleParts(a,kind,title,q);panel.append(a);
         a.addEventListener('pointerdown',e=>{if(e.button===0)e.preventDefault();});
         a.addEventListener('click',hide);
       });
-      panel.hidden=false;input.setAttribute('aria-expanded','true');position();
+      panel.hidden=false;panel.scrollTop=0;
+      input.setAttribute('aria-expanded','true');position();
+      if(panel.hidden)return;
+      for(const step of pendingKeys)select(picked<0?(step===1?0:-1):picked+step);
+      if(confirm&&picked>=0)panel.children[picked].click();
     }
+    input.addEventListener('compositionstart',hide);
     input.addEventListener('input',e=>{if(!e.isComposing)update();});
     input.addEventListener('compositionend',update);
     input.addEventListener('focus',update);
@@ -372,8 +504,20 @@
     input.addEventListener('blur',hide);
     input.form.addEventListener('submit',hide);
     input.addEventListener('keydown',e=>{
-      if(e.isComposing||panel.hidden)return;
-      if(e.key==='Escape'){e.preventDefault();hide();}
+      if(e.isComposing||e.keyCode===229)return;
+      if(e.key==='Escape'&&(waiting||!panel.hidden)){e.preventDefault();hide();return;}
+      // Enter alone asks the assistant. After explicit arrow navigation it
+      // chooses a link, even while the local index is still being loaded.
+      if(waiting){
+        if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+          e.preventDefault();
+          if(!confirm)pendingKeys.push(e.key==='ArrowDown'?1:-1);
+        }else if(e.key==='Enter'&&pendingKeys.length){
+          e.preventDefault();confirm=true;
+        }
+        return;
+      }
+      if(panel.hidden)return;
       if(e.key==='ArrowUp'||e.key==='ArrowDown'){
         e.preventDefault();select(e.key==='ArrowDown'?picked+1:picked<0?-1:picked-1);
       }

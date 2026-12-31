@@ -1,37 +1,77 @@
 (function(){
 'use strict';
 const $=id=>document.getElementById('rs-'+id), core=globalThis.RecordSpectrum;
-const presets=[64,128,256,512,1024,2048,4096];
+const presets=[64,128,256,512,1024,2048,4096,8192,16384,32768,65536];
 const fmt=(x,d=4)=>x===0?'0':Math.abs(x)<.001||Math.abs(x)>=1e5?x.toExponential(2):Number(x.toPrecision(d)).toString();
+let range=null,bridge,sampleURL=null;
+const harmonics=globalThis.MotorHarmonicPanel?.create(f=>{
+  focusHz=selectedHz=f;$('view').value='near';draw();
+  $('fft').scrollIntoView({block:'center',behavior:'instant'});
+  $('bin').focus({preventScroll:true});
+});
+function sampleLink(d,sample){
+  const a=$('data-csv');if(!a)return;
+  if(sampleURL){URL.revokeObjectURL(sampleURL);sampleURL=null;}
+  if(!sample){
+    a.href='./spectrum-sample.csv';a.download='';a.textContent='下载样例 CSV';return;
+  }
+  sampleURL=URL.createObjectURL(new Blob(['\ufeff'+MotorData.csv(d)],{type:'text/csv;charset=utf-8'}));
+  a.href=sampleURL;a.download=(d.source||'motor-spectrum-'+toneHz+'Hz')+'.csv';a.textContent='下载本例 CSV';
+}
 let data,result,ticket=0,orderRecord=null,selectedHz=null,focusHz=null,toneHz=null;
 // A channel label can carry an explicit unit. Unlabelled sample values keep their original scale.
 function unitOf(name) {
+  if(globalThis.MotorData?.signalLabel){
+    const unit=MotorData.signalLabel(name).unit;
+    return unit?' '+unit:'';
+  }
   const bracket=/[\[［]([^\]］]+)[\]］]$/.exec(name);
   if(bracket)return ' '+bracket[1];
   const suffix=/_(mA|A|mV|V|rpm|rad|deg|Hz|W|Nm|pu)$/.exec(name);
   return suffix?' '+suffix[1]:'';
 }
 function option(value,label){const el=document.createElement('option');el.value=value;el.textContent=label;return el;}
-function load(d,source,channel=0,start=0,tone=null){
+function setSizes(previousSize=null){
+  const count=range?range.last-range.first+1:data.rows.length;
+  $('size').replaceChildren(...presets.filter(n=>n<=count).map(n=>option(n,n+' 点')));
+  const cap=range?count:Math.min(512,count);
+  $('size').value=String(previousSize&&previousSize<=count?previousSize:[...presets].reverse().find(n=>n<=cap));
+  if($('limits'))$('limits').hidden=!range;
+  $('start').min=range?range.first:0;
+  $('start').max=(range?range.last+1:data.rows.length)-Number($('size').value);
+}
+function load(d,source,channel=0,start=0,tone=null,selection=null,transferred=false){
+  if(data&&!transferred)bridge?.release();
+  range=selection;
   const comparing=tone!==null&&toneHz!==null;
-  const previousSize=comparing?Number($('size').value):null;
-  if(comparing){channel=Number($('channel').value);start=Number($('start').value);}
+  const previousSize=comparing&&!data?.source?Number($('size').value):null;
+  if(comparing&&!d.source){
+    const old=Number($('channel').value);channel=old<d.names.length?old:0;
+    start=Number($('start').value);
+  }
   selectedHz=null;focusHz=null;toneHz=tone;
+  harmonics?.reset(tone);
+  sampleLink(d,tone!==null);
+  reader?.show(d);
   data=d;orderRecord=d.rpm?d:null;
   if ($('order-export')) $('order-export').disabled=!orderRecord;
   $('source').textContent=source;
   $('coherent').setAttribute?.('aria-pressed',String(source==='合成样例 · 50 Hz'));
   $('leak').setAttribute?.('aria-pressed',String(source==='合成样例 · 53 Hz'));
+  $('motor')?.setAttribute('aria-pressed',String(d.source==='sequence_harmonics'));
   $('channel').replaceChildren(...d.names.map((s,i)=>option(i,s)));
-  $('size').replaceChildren(...presets.filter(n=>n<=d.rows.length).map(n=>option(n,n+' 点')));
-  $('size').value=String(previousSize||[...presets].reverse().find(n=>n<=Math.min(512,d.rows.length)));
+  setSizes(d.source==='sequence_harmonics'?4096:previousSize);
   $('channel').value=String(channel);
-  $('start').max=d.rows.length-Number($('size').value);
-  $('start').value=String(Math.min(start,Number($('start').max)));update();
+  $('start').value=String(range?range.first:Math.min(start,Number($('start').max)));update(true);
 }
-function update(){
+function update(initial=false){
   const n=+$('size').value, channel=+$('channel').value, unit=unitOf(data.names[channel]);
-  $('start').max=data.rows.length-n;
+  $('start').max=(range?range.last+1:data.rows.length)-n;
+  if(range && $('sel-note')){
+    const size=range.last-range.first+1;
+    $('sel-note').textContent='选区 '+range.first+'–'+range.last+' · 共 '+size+' 点。当前窗使用 '+n+' 点'+
+     (size===n?'。':'，其余 '+(size-n)+' 点不参与计算。');
+  }
   const start=+$('start').value;
   $('start-label').value='第 '+start+' 点 · '+fmt(data.rows[start][0],7)+' 至 '+fmt(data.rows[start+n-1][0],7)+' s';
   try{
@@ -71,8 +111,9 @@ function update(){
     }));
     if(!r.peaks.length)$('peaks').textContent='没有非零局部峰值。';
     $('result').hidden=false;$('export').disabled=false;draw();
+    harmonics?.window({frame:r,unit,name:data.names[channel],origin:data.rows[start][0],window:$('window').value,dc:$('dc').checked},initial===true&&toneHz!==null);
   }catch(err){
-    result=null;$('result').hidden=true;$('export').disabled=true;$('badges').replaceChildren();
+    harmonics?.window(null);result=null;$('result').hidden=true;$('export').disabled=true;$('badges').replaceChildren();
     $('status').classList.add('error');$('status').textContent=err.message;
   }
 }
@@ -116,7 +157,8 @@ function draw(){
   if(!result)return;
   const tr=canvas($('time')),fr=canvas($('fft')); if(!tr||!fr)return;
   const {values,bins,fs,times}=result, end=times[times.length-1];
-  let low=Math.min(...values), high=Math.max(...values);
+  let low=Infinity,high=-Infinity;
+  for(const v of values){low=Math.min(low,v);high=Math.max(high,v);}
   if(low===high){const m=Math.max(1,Math.abs(low)*.1);low-=m;high+=m;}
   const pad=(high-low)*.08;low-=pad;high+=pad;
   axes(tr,low,high,end,'相对窗起点 / s');
@@ -127,17 +169,31 @@ function draw(){
     tx.moveTo(tr.l,zero);tx.lineTo(tr.r,zero);tx.stroke();tx.setLineDash([]);
   }
   tx.strokeStyle='#79e4dc';tx.lineWidth=1.8;tx.lineJoin='round';tx.beginPath();
-  values.forEach((v,i)=>{const x=tr.l+(tr.r-tr.l)*times[i]/end, y=tr.b-(tr.b-tr.t)*(v-low)/(high-low);i?tx.lineTo(x,y):tx.moveTo(x,y);});tx.stroke();
+  const points=values.length>4*(tr.r-tr.l)?MotorData.envelope(data.rows,+$('channel').value+1,
+    +$('start').value,+$('start').value+values.length-1,tr.r-tr.l).map(k=>k-(+$('start').value)):null;
+  for(let j=0;j<(points?points.length:values.length);++j){
+    const i=points?points[j]:j;
+    const x=tr.l+(tr.r-tr.l)*times[i]/end, y=tr.b-(tr.b-tr.t)*(values[i]-low)/(high-low);
+    j?tx.lineTo(x,y):tx.moveTo(x,y);
+  }
+  tx.stroke();
   // Magnify existing FFT bins only. Scrolling the cursor must not pan the
   // view or interpolate new data between the measured frequencies.
   const detail=$('view').value==='near';
   const center=Math.round((focusHz??result.peaks[0]?.frequency??0)/result.df);
   const first=detail?Math.min(bins.length-13,Math.max(0,center-6)):0;
-  const last=detail?first+12:$('view').value==='half'?bins.length-1:result.n/8;
+  const last=detail?first+12:$('view').value==='half'?bins.length-1:
+    $('view').value==='motor'?Math.min(bins.length-1,Math.max(1,Math.floor(2000/result.df))):result.n/8;
   const visible=bins.slice(first,last+1),xmin=bins[first].frequency,xmax=bins[last].frequency;
-  const ymax=Math.max(...visible.map(v=>v.amplitude))*1.07||1;
+  const db=$('scale')?.value==='db';
+  let maximum=0,globalPeak=0;
+  for(const row of visible)maximum=Math.max(maximum,row.amplitude);
+  for(const row of bins)globalPeak=Math.max(globalPeak,row.amplitude);
+  const ymax=db?0:maximum*1.07||1,ymin=db?-100:0;
+  const toDb=v=>v&&globalPeak?20*Math.log10(v/globalPeak):-Infinity;
+  const fy=v=>fr.b-(fr.b-fr.t)*((db?Math.max(-100,toDb(v)):v)-ymin)/(ymax-ymin);
   const fx=f=>fr.l+(fr.r-fr.l)*(f-xmin)/(xmax-xmin);
-  axes(fr,0,ymax,xmax,'频率 / Hz',xmin,detail?visible.filter((_,i)=>i%3===0).map(b=>b.frequency):null);
+  axes(fr,ymin,ymax,xmax,'频率 / Hz',xmin,detail?visible.filter((_,i)=>i%3===0).map(b=>b.frequency):null);
   const cx=fr.ctx;
   if(detail&&toneHz!==null&&toneHz>=xmin&&toneHz<=xmax){
     // The reference comes from the generator only, never from an uploaded recording.
@@ -146,12 +202,18 @@ function draw(){
   }
   cx.strokeStyle='#ffb28b';cx.lineWidth=detail?3:Math.min(2.2,Math.max(1,(fr.r-fr.l)/visible.length*.7));
   cx.beginPath();
-  for(const b of visible){const pos=fx(b.frequency);cx.moveTo(pos,fr.b);cx.lineTo(pos,fr.b-(fr.b-fr.t)*b.amplitude/ymax);}
+  // Keep the tallest line at each screen position on dense spectra.
+  const stride=Math.max(1,Math.floor(visible.length/(fr.r-fr.l)));
+  for(let i=0;i<visible.length;i+=stride){
+    let b=visible[i];
+    for(let j=i+1;j<Math.min(i+stride,visible.length);++j)if(visible[j].amplitude>b.amplitude)b=visible[j];
+    const pos=fx(b.frequency);cx.moveTo(pos,fr.b);cx.lineTo(pos,fy(b.amplitude));
+  }
   cx.stroke();
   if(detail){
     cx.fillStyle='#ffba89';
     for(const b of visible){
-      cx.beginPath();cx.arc(fx(b.frequency),fr.b-(fr.b-fr.t)*b.amplitude/ymax,3.2,0,2*Math.PI);cx.fill();
+      cx.beginPath();cx.arc(fx(b.frequency),fy(b.amplitude),3.2,0,2*Math.PI);cx.fill();
     }
   }
   const peak=result.peaks.find(entry=>entry.i>=first&&entry.i<=last);
@@ -163,9 +225,9 @@ function draw(){
     if(!note.dataset.normal)note.dataset.normal=note.textContent;
     note.textContent=reference?'青线为合成基波，金色游标对准 FFT 频点':detail?'局部放大，仅显示原频谱中的 13 个频点':note.dataset.normal;
   }
-  $('fft').setAttribute('aria-label','频率范围 '+fmt(xmin,7)+' 至 '+fmt(xmax,7)+' Hz。谱线高度表示单边峰值。'+
+  $('fft').setAttribute('aria-label','频率范围 '+fmt(xmin,7)+' 至 '+fmt(xmax,7)+' Hz。'+(db?'纵轴表示相对全谱最大幅值的分贝数。':'谱线高度表示单边峰值。')+
     (reference?'合成基波为 '+toneHz+' Hz。':'')+'用下方游标逐点读取。');
-  const y=fr.b-(fr.b-fr.t)*chosen.amplitude/ymax;
+  const y=fy(chosen.amplitude);
   cx.strokeStyle='#f9d493';cx.lineWidth=1;cx.setLineDash([3,3]);cx.beginPath();cx.moveTo(x,fr.t-4);cx.lineTo(x,fr.b);cx.stroke();cx.setLineDash([]);
   cx.fillStyle='#f9d493';cx.beginPath();cx.arc(x,y,3.7,0,2*Math.PI);cx.fill();
   cx.font='600 12px system-ui';cx.textAlign=x<(fr.l+fr.r)/2?'left':'right';
@@ -197,8 +259,9 @@ function draw(){
   });
   cx.fillStyle='#a9c6cd';
   cx.textAlign=x<(fr.l+fr.r)/2?'right':'left';
-  cx.fillText(unit?'峰值 / '+unit:'峰值',x<(fr.l+fr.r)/2?fr.r:fr.l,fr.t-9,(fr.r-fr.l)*.32);
-  const read='k='+k+' · '+fmt(chosen.frequency,7)+' Hz · 峰值 '+fmt(chosen.amplitude,6)+(unitOf(data.names[Number($('channel').value)])||'（通道原单位）');
+  cx.fillText(db?'相对峰值 / dB':unit?'峰值 / '+unit:'峰值',x<(fr.l+fr.r)/2?fr.r:fr.l,fr.t-9,(fr.r-fr.l)*.32);
+  const relative=db?' · '+(Number.isFinite(toDb(chosen.amplitude))?fmt(toDb(chosen.amplitude),4)+' dB':globalPeak?'−∞ dB':'无参考') : '';
+  const read='k='+k+' · '+fmt(chosen.frequency,7)+' Hz · 峰值 '+fmt(chosen.amplitude,6)+(unitOf(data.names[Number($('channel').value)])||'（通道原单位）')+relative;
   $('bin').min=String(first);$('bin').max=String(last);$('bin').value=String(k);$('bin').ariaValueText=read;$('bin-read').value=read;
 }
 function moveBin(event,insideOnly){
@@ -208,7 +271,15 @@ function moveBin(event,insideOnly){
   if(insideOnly&&(x<left||x>right||y<22||y>canvas.clientHeight-37))return false;
   const fraction=Math.max(0,Math.min(1,(x-left)/(right-left)));
   const min=Number($('bin').min)||0;
-  selectedHz=(min+Math.round(fraction*(Number($('bin').max)-min)))*result.df;draw();return true;
+  const max=Number($('bin').max),raw=min+fraction*(max-min);
+  let chosen=Math.round(raw);
+  if(max-min>2*(right-left)){
+    const half=(max-min)/(right-left)*.75;
+    for(let j=Math.max(min,Math.ceil(raw-half));j<=Math.min(max,Math.floor(raw+half));j++){
+      if(result.bins[j].amplitude>result.bins[chosen].amplitude)chosen=j;
+    }
+  }
+  selectedHz=chosen*result.df;draw();return true;
 }
 let drag=null;
 $('fft').addEventListener('pointerdown',event=>{
@@ -225,19 +296,27 @@ $('view').addEventListener('input',()=>{
   if(focusHz!==null)selectedHz=focusHz;
   draw();
 });
+$('scale')?.addEventListener('input',draw);
 window.addEventListener('resize',draw);
 const recordingFile=$('file');
+const reader=globalThis.MotorImport?.create(recordingFile,64,importCsv);
 function resetSource(){
   ticket++;
   if(recordingFile)recordingFile.value='';
 }
 $('coherent').addEventListener('click',()=>{resetSource();load(core.sample(),'合成样例 · 50 Hz',0,0,50);});
 $('leak').addEventListener('click',()=>{resetSource();load(core.sample(false),'合成样例 · 53 Hz',0,0,53);});
-async function importCsv(f){
+$('motor')?.addEventListener('click',()=>{
+  resetSource();const d=DriveTraces.harmonics();
+  $('view').value='motor';$('scale').value='db';
+  $('window').value='hann';$('dc').checked=true;
+  load(d,d.origin,0,0,100);
+});
+async function importCsv(f,configure=false){
   const choice=++ticket;
   try{
-    if(f.size>2*1024*1024)throw Error('CSV 不能超过 2 MiB。');
-    const d=core.parse(await f.text());if(choice===ticket)load(d,'本机 CSV · '+f.name);
+    const d=await reader.read(f,()=>choice===ticket,configure);
+    if(d && choice===ticket)load(d,'本机 CSV · '+f.name);
   }catch(err){
     if(choice===ticket){$('status').classList.add('error');$('status').textContent='未打开新文件，已保留原记录。'+err.message;}
   }
@@ -284,13 +363,16 @@ core.startCsv(recordingFile,()=>{
   if(!openExercise())load(core.sample(),'合成样例 · 50 Hz',0,0,50);
 },importCsv);
 if($('alias-low') || $('order-low'))window.addEventListener('hashchange',openExercise);
-if ($('to-scope')) core.connectTransfer({
+$('full')?.addEventListener('click',()=>{range=null;setSizes(Number($('size').value));update();});
+if ($('to-scope')) bridge=core.connectTransfer({
  button:$('to-scope'),target:'./index.html',section:'workbench',
- snapshot:()=>globalThis.MotorRecordTransfer.pack(data,$('source').textContent,Number($('start').value),Number($('channel').value)),
- receive:(csv,source,sample,selected)=>{
-   const d=core.parse(csv);
-   if(selected<0||selected>=d.names.length||sample<0||sample>=d.rows.length)throw Error('通道或起始样本超出范围。');
-   resetSource();load(d,source,selected,sample);
+ snapshot:()=>{
+   const first=Number($('start').value);
+   return globalThis.MotorRecordTransfer.pack(data,$('source').textContent,first,Number($('channel').value),
+     {first,last:first+Number($('size').value)-1});
+ },
+ receive:(d,source,sample,selected,selection)=>{
+   resetSource();load(d,source,selected,sample,null,selection,true);
  },
  status:message=>{$('status').textContent=message;$('status').classList.add('error');}
 });
