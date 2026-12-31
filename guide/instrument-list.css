@@ -134,4 +134,3 @@
 .module-diagnose #task-list a[aria-disabled]{cursor:default;background:#f8fafa}
 .module-diagnose #task-list .task-reason{color:#944419}
 .module-diagnose #task-list .task-empty{padding:45px 18px;text-align:center;margin:0;font:16px/1.8 var(--mt-font);color:var(--mt-muted)}
-

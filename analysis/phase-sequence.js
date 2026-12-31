@@ -187,7 +187,9 @@
           detail='这一项在三相中同相，不形成旋转的 αβ 分量。可核对三相电流之和、采样偏差与回流路径。';
         }else{
           main=describe(p)+' '+amp(p.rms)+'　定子 '+freq(p.statorHz)+' → 同步轴 '+freq(p.dqHz);
-          if(!p.dqOrder)detail='这项随同步轴一起旋转，在该坐标系中为直流。';
+          if(h===1&&p.sign!==r.direction&&p===one.lead)
+            detail='基波与所选同步轴反向。先核对 A、B、C 列序和实际转向，再判断高次谐波的旋向。';
+          else if(!p.dqOrder)detail='这项随同步轴一起旋转，在该坐标系中为直流。';
           else if(pair)detail=describe(pair)+' '+amp(pair.rms)+'，在同步轴上为 '+freq(pair.dqHz)+
             '。只看 d 轴或 q 轴的单边幅值谱，无法区分这两项。';
           else if(other&&!other.part)detail='同频反转项需要第 '+other.h+' 次的结果。它超出了本次拟合范围，不能据此判为零。';
@@ -233,8 +235,13 @@
       });
       $('results').hidden=false;
       $('export').disabled=false;
-      const showReverse=['--gain','--swapped'].includes(data.mode)&&r.direction===1&&one.parts[1].rms>r.floor;
-      if(showReverse)show(1,'negative');
+      // Select from the fitted amplitudes, never the preset or file name.
+      // A reversed main sequence changes the interpretation of every dq
+      // frequency. Also show the counter-rotating fundamental if it exceeds
+      // all fitted higher orders. This only places the cursor, not a trip limit.
+      const opposing=one.parts.find(p=>p.sign===-r.direction);
+      if(one.lead&&one.lead.sign!==r.direction)show(1,one.lead.key);
+      else if(opposing&&opposing.rms>Math.max(r.floor,peak?.rms||0))show(1,opposing.key);
       else show(peak?.h||1);
       return r;
     }
