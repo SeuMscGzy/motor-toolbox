@@ -357,6 +357,12 @@
       inlineFor.set(parent,id);
       insetsByUrl.set(docs[id].url,parent);insetsByUrl.set(docs[parent].url,parent);
     }
+    // 转速恢复图同时解释负载突变和速度环整定。
+    const loadSection='section:pi:load-disturbance',speedFigure='section:pi:speed-balance';
+    if(docs[loadSection]&&docs[speedFigure]?.inlineMotion){
+      inlineFor.set(loadSection,speedFigure);
+      insetsByUrl.set(docs[loadSection].url,loadSection);
+    }
     const motionTitles=new Map(),motionTerms=new Map();
     for(const id of byType('section')){
       (docs[id].motionTerms||docs[id].inlineMotion)?.forEach((text,i)=>(i?motionTerms:motionTitles).set(compact(text),id));
