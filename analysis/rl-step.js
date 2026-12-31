@@ -5,7 +5,8 @@
   'use strict';
   function create({$,plot,svg,fmt,makeTable,axes,chartWindow,pointCursor,label,describeChart,switchMode,send}){
     const get=s=>document.getElementById('rl-'+s);
-    const tabs=[document.getElementById('closed-step'),get('step')];
+    const tabs=[document.getElementById('closed-step'),get('step'),document.getElementById('load-step')];
+    const modes=[false,true,'load'];
     const intro=document.querySelector('.measurement-head p'),caption=plot.parentElement.querySelector('figcaption');
     const normal=[intro.textContent,caption.textContent];
     const labels=[$('reference'),$('signal'),$('start')].map(field=>field.closest('label').firstChild);
@@ -15,11 +16,11 @@
     const abs=t=>Math.abs(t)<1e-14?'0':display(t);
     const originTexts=[...document.querySelectorAll('.measurement-help > p')];
     // Retain general CSV import help in both modes.
-    let active=location.hash==='#rl-step',isDemo=false,direction='--step';
+    let active=location.hash==='#rl-step',loadMode=location.hash==='#load-step',isDemo=false,direction='--step';
     function sync(){
-      tabs.forEach((tab,i)=>tab.setAttribute('aria-pressed',String(Boolean(i)===active)));
-      intro.textContent=active?'选取转子静止时的一次支路电压阶跃，保留变化前后的稳定段。由两端压差、电流差和响应时间估算支路参数。':normal[0];
-      labels.forEach((node,i)=>node.nodeValue=active?['支路端电压（V）','支路电流（A）','起始时间（s）'][i]:captions[i]);
+      tabs.forEach((tab,i)=>tab.setAttribute('aria-pressed',String(modes[i]===(loadMode?'load':active))));
+      intro.textContent=loadMode?'保持转速给定不变，按独立负载指令或投切标志定位。比较加载与卸载后的最大偏差、回稳时间。':active?'选取转子静止时的一次支路电压阶跃，保留变化前后的稳定段。由两端压差、电流差和响应时间估算支路参数。':normal[0];
+      labels.forEach((node,i)=>node.nodeValue=loadMode?['机械转速给定','机械转速反馈','起始时间（s）'][i]:active?['支路端电压（V）','支路电流（A）','起始时间（s）'][i]:captions[i]);
       for(const el of [get('zone'),get('limit')]){
         el.disabled=!active;
         el.closest('label').hidden=!active;
@@ -28,22 +29,23 @@
       get('known').closest('.rl-check').hidden=!active;
       get('direction').hidden=!isDemo;
       get('direction').textContent=direction==='--fall'?'换成上升样例':'换成下降样例';
-      $('band').closest('label').hidden=active;
-      $('band').disabled=active;
-      if(active)$('steps').hidden=true;
-      const title=active?'支路电流与一阶模型':normal[1];
+      $('band').closest('label').hidden=active||loadMode;
+      $('band').disabled=active||loadMode;
+      if(active||loadMode)$('steps').hidden=true;
+      const title=loadMode?'转速偏差 / (r/min)':active?'支路电流与一阶模型':normal[1];
       caption.textContent=title;
       plot.setAttribute('aria-label',title);
       $('results').toggleAttribute('data-rl',active);
       get('info').hidden=!active;
-      originTexts.forEach((p,i)=>{if(i!==1)p.hidden=active;});
+      originTexts.forEach((p,i)=>{if(i!==1)p.hidden=active||loadMode;});
     }
     function choose(next){
-      if(active===next)return;
-      active=next;
-      switchMode(active,isDemo);
+      if((loadMode?'load':active)===next)return;
+      loadMode=next==='load';
+      active=next===true;
+      switchMode(next,isDemo);
     }
-    tabs.forEach((tab,i)=>tab.addEventListener('click',()=>choose(Boolean(i))));
+    tabs.forEach((tab,i)=>tab.addEventListener('click',()=>choose(modes[i])));
     get('direction').addEventListener('click',()=>{
       direction=direction==='--step'?'--fall':'--step';
       switchMode(true,true);
@@ -52,15 +54,19 @@
       el.addEventListener('input',()=>{if(active)get('known').checked=false;});
     }
     window.addEventListener('hashchange',()=>{
-      if(['#rl-step','#closed-step'].includes(location.hash))choose(location.hash==='#rl-step');
+      const at=tabs.findIndex(t=>location.hash==='#'+t.id);if(at>=0)choose(modes[at]);
     });
     function setup(record,sample,forced=null){
       isDemo=sample;
-      const match=DriveCore.windingSignals(record.names);
-      if(forced!==null)active=forced;
-      else if(match.found)active=true;
-      else if(!sample&&!record.names.some(name=>DriveCore.describe(name).unit==='V')&&
-        record.names.every(name=>DriveCore.describe(name).unit))active=false;
+      const match=DriveCore.windingSignals(record.names),speed=DriveCore.loadSignals(record.names);
+      if(forced!==null){active=forced===true;loadMode=forced==='load';}
+      else if(speed.found&&DriveCore.loadEvents(record.rows,speed.load).length){active=false;loadMode=true;}
+      else if(match.found){active=true;loadMode=false;}
+      else if(!sample){
+        if(!record.names.some(name=>DriveCore.describe(name).unit==='V')&&
+          record.names.every(name=>DriveCore.describe(name).unit))active=false;
+        if(record.names.length<3||!record.names.some(s=>/负载|加载|load|^tl[_\[(]/i.test(s)))loadMode=false;
+      }
       get('known').checked=sample&&active;
       if(active){
         if(match.voltage>=0)$('reference').value=String(match.voltage);
@@ -190,7 +196,7 @@
       $('results').hidden=false;$('export').disabled=false;
       return z;
     }
-    return {get active(){return active;},get direction(){return direction;},setup,render};
+    return {get active(){return active;},get loadMode(){return loadMode;},get direction(){return direction;},setup,render};
   }
   root.MotorRLDesk={create};
 })(globalThis);

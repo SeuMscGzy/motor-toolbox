@@ -11,6 +11,29 @@
     const rows = Array.from({length:n},(_,k)=>make(k));
     return {origin:'合成样例 · '+name,names:labels.split(' '),rows,source,mode};
   }
+  // Same digital speed command, 10:1 scheduling and Euler mechanics as
+  // speed_cascade.py. The new load is applied after the sample at t[k].
+  function cascade(mode='--csv'){
+    const dt=.0001,T=.001,J=.0018,kt=.18,b=.0004,unit=tau/60,w0=tau*12;
+    const kp=(1.8*w0*J-b)/kt,ki=w0*w0*J/kt,lim=4000*unit*T;
+    let ref=0,integral=0,request=0,limited=0,r=0,i=0;
+    return record('600 r/min · 负载投切','rpm_cmd rpm_ref rpm iq_ref_A iq_A load_Nm torque_Nm limited',10000,k=>{
+      const cmd=k<500?0:k<6500?600:-300,load=k>=3200&&k<5600 ? .45 : 0;
+      if(k%10===0){
+        const gap=cmd*unit-ref;
+        ref+=mode==='--step'?gap:Math.max(-lim,Math.min(lim,gap));
+        const error=ref-r,raw=kp*error+integral;
+        request=Math.min(6,Math.max(-6,raw));limited=+(Math.abs(raw)>6);
+        integral+=T*(ki*error+70*(request-raw));
+      }
+      const row=[rounded(dt*k,7),cmd,rounded(ref/unit,8),rounded(r/unit,8),rounded(request,9),
+        rounded(i,9),load,rounded(kt*i,9),limited];
+      const next=i+(1-Math.exp(-dt/.0005))*(request-i);
+      r+=dt*(kt*(i+next)/2-b*r-load)/J;
+      i=next;
+      return row;
+    },'speed_cascade',mode);
+  }
   function busEnergy(mode='--csv'){
     const brake=mode==='--csv'?600:2200, pi=Math.PI;
     return record('母线回馈 · '+brake+' ms 减速','vdc_V idc_A rpm torque_Nm',1001+brake,k=>{
@@ -160,5 +183,5 @@
       return [rounded(group+j/10000,7),rpm,...[ref,wrap(ref-fit-noise),fit+noise,fit,noise].map(v=>rounded(v,8)),1,50];
     },'angle_fit','--csv');
   }
-  return {loop,pwm,logicPwm,fault,harmonics,sweep,deadtime,adc,angleFit,winding,busEnergy};
+  return {loop,pwm,logicPwm,fault,harmonics,sweep,deadtime,adc,angleFit,winding,busEnergy,cascade};
 });

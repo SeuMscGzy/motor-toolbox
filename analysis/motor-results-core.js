@@ -20,7 +20,7 @@
   const toRpm={rpm:1,rps:60,omega:60/tau,dps:1/6};
   // Reserve recognized columns before filling in the gaps. CSV column order is
   // arbitrary, and the two order-tracking channels can both contain shaft data.
-  function suggestedColumns(names, tool, selectedChannel=-1) {
+  function suggestedColumns(names, tool, selectedChannel=-1,rows=null,range=null) {
     const labels = names.map(name => name.trim().replace(/\s*[\[［(（][^\]］)）]*[\]］)）]$/, '').trim());
     const axes = /rpm|\b(?:rad|rev|turns?|r)\/s\b|shaft|theta[_\s]?m(?:echanical)?(?:$|[\s_[(])|mech(?:anical)?[_\s]?angle|机械角|轴角|机械转速|转速|speed|(?:^|[_\s\[(])(?:rev|deg)(?:$|[\])_\s])|°/i;
     const tests = {
@@ -44,7 +44,14 @@
         if(!tests.reference.test(name))return;
         const t=norm(name);
         const y=labels.findIndex((label,i)=>i!==r&&!tests.reference.test(label)&&norm(label)===t);
-        if(y>=0)pairs.push({reference:r,signal:y,score:(r===selectedChannel||y===selectedChannel?10:0)+(t==='iq'?2:0)});
+        if(y>=0){
+          // A decimated inner-loop update may create hundreds of short
+          // plateaus. A real, isolated command is a better default. An
+          // explicit channel selection always takes precedence.
+          const preferred=selectedChannel===r?40:selectedChannel===y?32:0;
+          const rank=rows?stepRank(rows,r+1,range):0;
+          pairs.push({reference:r,signal:y,score:preferred+rank+(t==='iq'?2:0)});
+        }
       });
       if(pairs.length){
         const {reference,signal}=pairs.sort((a,b)=>b.score-a.score)[0];
@@ -96,6 +103,15 @@
       k=stop+1;
     }
     return windows;
+  }
+  // Ranking affects suggestions only. All original samples and every
+  // plateau remain accessible to the operator in the closed-loop selector.
+  function stepRank(rows,column,range=null,windows=stepWindows(rows,column,range)){
+    if(!windows.length)return 0;
+    const n=range?range.last-range.first+1:rows.length;
+    if(windows.length<=3)return 12;
+    if(windows.length*32<=n)return 8;
+    return 1;
   }
   function windowRows(data, start, end, minimum) {
     const {rows} = data;
@@ -338,5 +354,5 @@
     return {names:['vibration[mm/s]', 'speed[rpm]', 'shaft_rev'], rows};
   }
 
-  return {parse, shaftKind, suggestedColumns, stepWindows, step, phase, motion, order, sample};
+  return {parse, shaftKind, suggestedColumns, stepWindows, stepRank, step, phase, motion, order, sample};
 });

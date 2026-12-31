@@ -18,9 +18,9 @@
     compare:['run-compare','两次记录对比','用当前记录作 A，对齐另一次测量',2,1],
     order:['order-spectrum','转速阶次谱','结合轴角或转速定位同步分量',64,2],
   });
-  // Explicit analysis mode selected in the capture sheet. Only internal
+  // Explicit analysis mode selected in a capture sheet or a matching suggestion. Only internal
   // identifiers cross tabs. Never take a destination or script from a record.
-  const modes={scope:['scope','fault','power','deadtime','levels'],step:['step','rl'],pwm:['pwm','edges'],
+  const modes={scope:['scope','fault','power','deadtime','levels'],step:['step','rl','load'],pwm:['pwm','edges'],
     loop:['loop','angles','dq'],phase:['phase','zero'],order:['order']};
   const allowedMode=(key,value)=>Object.hasOwn(modes,key)&&modes[key].includes(value);
   const readyType='motor-toolbox-record-ready';

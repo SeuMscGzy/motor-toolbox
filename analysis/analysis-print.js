@@ -123,10 +123,16 @@
       const cols=tool==='phase'?['a','b','c']:tool==='step'?['reference','signal']:['signal','shaft','kind'];
       const rl=tool==='step'&&get('measure-results').hasAttribute('data-rl');
       if(rl)spec.name='绕组辨识 · 支路 R、L';
+      const load=tool==='step'&&get('measure-results').hasAttribute('data-load');
+      if(load){
+        spec.name='负载扰动 · 转速偏差与回稳时间';
+        spec.conditions.push(join([option('load-signal'),option('load-event')]));
+        spec.foot.push('负载切换样点为时间零点。转速偏差等于反馈减给定。',text('#measure-table .record-context p'));
+      }
       const zero=tool==='phase'&&get('measure-results').hasAttribute('data-zero');
       if(zero)spec.name='电流采样 · '+(get('cal-verified').checked?'零点与噪声':'静态统计');
       const config=zero?join([option('cal-format'),get('cal-verified').checked?'已确认零电流':'未确认零电流']):tool==='phase'?'基波 '+(value('measure-frequency')?value('measure-frequency')+' Hz':'未指定'):
-        rl?'稳态窗口各 '+value('rl-zone')+'% · 波动限值 '+value('rl-limit')+'%':tool==='step'?'调节带 ±'+value('measure-band')+'%':option('measure-window');
+        load?'允许偏差 ±'+value('load-band')+' r/min · 保持 '+value('load-hold')+' ms':rl?'稳态窗口各 '+value('rl-zone')+'% · 波动限值 '+value('rl-limit')+'%':tool==='step'?'调节带 ±'+value('measure-band')+'%':option('measure-window');
       spec.conditions.push(join([selected('measure-',cols),config]));
       spec.metrics=metricList('#measure-metrics');
       spec.figures=[get('measure-plot')];

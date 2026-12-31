@@ -28,8 +28,8 @@
   function match(plan,names){
     const angle=core.angleSignals(names),energy=core.powerSignals(names);
     const zero=core.rawPhases(names),wind=core.windingSignals(names);
-    const dead=core.deadtimeSignals(names);
-    const aliases={...core.detect(names),word:core.wordColumn(names),
+    const dead=core.deadtimeSignals(names),load=core.loadSignals(names);
+    const aliases={...core.detect(names),speedRef:load.reference,loadCommand:load.load,word:core.wordColumn(names),
       rpm:angle.speed>=0?angle.speed:energy.n,refAngle:angle.reference,sensorAngle:angle.sensor,steady:angle.steady,
       a0:zero[0],b0:zero[1],c0:zero[2],branchV:wind.voltage,branchI:wind.current,
       powerV:energy.v,powerI:energy.i,torque:energy.t,pole:dead.pole?dead.voltage:-1,

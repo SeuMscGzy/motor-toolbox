@@ -163,6 +163,36 @@
       voltage:voltage>=0?voltage:volts.length===1?volts[0]:-1,
       current:current>=0?current:amps.length===1?amps[0]:-1};
   }
+  function loadEvents(rows,index,first=0,last=rows.length-1){
+    if(!Number.isInteger(index)||index<0||!rows.length||index>=rows[0].length-1)return [];
+    const same=(a,b)=>Math.abs(a-b)<=1e-9*Math.max(1,Math.abs(a),Math.abs(b));
+    const col=index+1,steps=[];
+    let start=first;
+    for(let k=first+1;k<=last;k++){
+      const a=rows[k-1][col],b=rows[k][col];
+      if(same(a,b))continue;
+      if(k-start>=3&&k+2<=last&&same(rows[k+1][col],b)&&same(rows[k+2][col],b))
+        steps.push({index:k,t:rows[k][0],before:a,after:b});
+      start=k;
+    }
+    return steps;
+  }
+  function loadSignals(names){
+    const cols=names.map(describe);
+    const speed=t=>['','rpm','rad/s','deg/s'].includes(t.unit);
+    const single=predicate=>{
+      const matches=cols.flatMap((t,i)=>predicate(t)?[i]:[]);
+      return matches.length===1?matches[0]:-1;
+    };
+    const pick=p=>single(t=>speed(t)&&p.test(t.id));
+    // Prefer the controller reference after its rate limiter, not the host command.
+    let reference=pick(/^(?:(?:rpm|speed|velocity|omega|转速|速度)(?:ref|reference|setpoint|sp|给定|目标)|(?:ref|给定|目标)(?:rpm|speed|转速|速度))$/);
+    if(reference<0)reference=pick(/^(?:rpm|speed|转速|速度)(?:cmd|command|target|指令)$/);
+    const signal=pick(/^(?:rpm|speed|velocity|omega|转速|速度|机械转速|实际转速|实测转速)(?:fb|feedback|meas|measured|actual|反馈|实际|实测)?$/);
+    const load=single(t=>['','N·m','pu','%'].includes(t.unit)&&
+      /^(?:load|loadstep|loadtorque|loadflag|loadstate|loadref|loadcmd|loadtorqueref|loadtorquecmd|tl|tload|负载|载荷|加载|负载指令|加载信号|加载指令|负载转矩|负载转矩给定|负载转矩指令|负载标志|负载状态)$/.test(t.id));
+    return {load,reference,signal,found:Math.min(load,reference,signal)>=0};
+  }
   function readColumn(data,i,title,unit=''){
     if(!Number.isInteger(i)||i<0||i>=data.names.length)fail('请选择'+title+'列。');
     const spec=describe(data.names[i]);
@@ -231,5 +261,5 @@
     }
     return {total,longest,items:out};
   }
-  return {io,tau,number,positive,fail,span,describe,detect,angleSignals,powerSignals,windingSignals,wordType,wordColumn,rawPhases,deadtimeSignals,readColumn,channels,describeTrace,stretches};
+  return {io,tau,number,positive,fail,span,describe,detect,loadSignals,loadEvents,angleSignals,powerSignals,windingSignals,wordType,wordColumn,rawPhases,deadtimeSignals,readColumn,channels,describeTrace,stretches};
 });

@@ -58,14 +58,16 @@
       note.className='intake-caution';note.textContent=hints.warning;
       state.append(note);
     }
+    const operations={load:'负载扰动与回稳',rl:'绕组 R、L 辨识',angles:'零位与相对时延',edges:'互补 PWM 边沿',fault:'故障时序',power:'母线功率与回馈',levels:'死区多频复核',deadtime:'等效死区测算',zero:'零点与采样标定',dq:'三相电流转 dq'};
     for(const item of hints.recommended){
       const row=document.createElement('div'),button=document.createElement('button'),reason=document.createElement('p');
       const link=links.find(a=>keyFor(a)===item.key);
       if(link.getAttribute('aria-disabled'))continue;
       button.type='button';
-      button.textContent=desks[item.key][1]+'  ↗';
+      button.textContent=(operations[item.operation]||desks[item.key][1])+'  ↗';
       button.dataset.intakeTo=item.key;
-      button.onclick=()=>launch(item.key);
+      if(item.operation)button.dataset.operation=item.operation;
+      button.onclick=()=>launch(item.key,item.operation);
       reason.textContent=item.reason;
       row.append(button,reason);state.append(row);
     }

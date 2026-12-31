@@ -38,16 +38,16 @@
     const useful=[c.ia,c.iq,c.id,analog,measured,residual,c.fb,c.bus,...labels.map((_,k)=>k)];
     const primary=useful.find(i=>i>=0&&rows.some(r=>r[i+1]!==rows[0][i+1]))??0;
     const named=i=>'“'+short(names[i])+'”';
-    const add=(key,score,reason,channel=primary,sample=0)=>{
-      const entry={key,score,reason,channel,sample};
+    const add=(key,score,reason,channel=primary,sample=0,operation='')=>{
+      const entry={key,score,reason,channel,sample,operation};
       if(!recognized[key]||recognized[key].score<score)recognized[key]=entry;
     };
     const branch=drive.windingSignals(names);
     if(n>=32&&branch.found){
-      add('step',104,'已识别绕组端电压与支路电流。若转子静止且区间包含一次电压阶跃，可估算支路电阻和电感。',branch.current);
+      add('step',104,'已识别绕组端电压与支路电流。若转子静止且区间包含一次电压阶跃，可估算支路电阻和电感。',branch.current,0,'rl');
     }
     if(n>=8&&valid(c.gateH,'V')&&valid(c.gateL,'V')){
-      add('pwm',112,'已识别互补 PWM 两路信号。核对极性和门限后可比较两个方向的边沿间隔。',c.gateH);
+      add('pwm',112,'已识别互补 PWM 两路信号。核对极性和门限后可比较两个方向的边沿间隔。',c.gateH,0,'edges');
     }
     const timing=(...keys)=>keys.every(k=>valid(c[k],'μs'));
     const sample=timing('edge','trigger','nextEdge'),load=timing('write','target');
@@ -66,30 +66,30 @@
       const message=(first?'首点已非零，需更早的记录确认其开始时刻。':'')+(k>0?
         (type.mode==='code'?'首次编号变化出现在 ':'首次新置位出现在 ')+stamp+'。在故障时序中可对照前后读数。':
         change>0?'本段只看到清零变化，首处为 '+stamp+'。':'本段没有变化，可检查记录范围。');
-      add('scope',change>0||first?110:38,named(state)+message,state,first?0:id);
+      add('scope',change>0||first?110:38,named(state)+message,state,first?0:id,'fault');
     }
     const angles=drive.angleSignals(names);
     if([angles.speed,angles.sensor,angles.reference].every(i=>i>=0)){
       const j=angles.speed+1;
       const forward=rows.some(r=>r[j]>0),reverse=rows.some(r=>r[j]<0);
-      if(forward&&reverse)add('loop',98,'检测到正反转、参考角和待测角。请确认时基、参考来源和极对数，再分离固定角差与相对时延。',angles.sensor);
+      if(forward&&reverse)add('loop',98,'检测到正反转、参考角和待测角。请确认时基、参考来源和极对数，再分离固定角差与相对时延。',angles.sensor,0,'angles');
     }
     const dead=drive.deadtimeSignals(names);
     const dc=drive.powerSignals(names);
-    if(dc.found)add('scope',99,'检测到直流电压和电流。在波形下方确认电流的正方向与测量位置，可分开积分取电量与回馈量。',dc.i);
-    if(dead.means)add('scope',104,'这份记录含载波频率和两向电压均值。可在波形下方输入母线电压、占空比，分离时间项与固定压降。',dead.positive);
-    else if(dead.pole&&n>=41)add('scope',93,'已识别电压与同相电流。若电压是桥臂中点对负母线的实测值，可在波形下方按完整载波周期测算等效死区。',dead.voltage);
+    if(dc.found)add('scope',99,'检测到直流电压和电流。确认测点和电流正方向后，可分别积分取电量和回馈量。',dc.i,0,'power');
+    if(dead.means)add('scope',104,'这份记录含载波频率和两向电压均值。输入母线电压和占空比，分离时间项与固定压降。',dead.positive,0,'levels');
+    else if(dead.pole&&n>=41)add('scope',93,'已识别电压与同相电流。若电压是桥臂中点对负母线的实测值，可按完整载波周期测算等效死区。',dead.voltage,0,'deadtime');
     const raw=drive.rawPhases(names).filter(i=>i>=0);
     const phases=currents(c.ia,c.ib,c.ic);
     if(raw.length&&!phases&&n>=16)
-      add('phase',96,'含 '+raw.length+' 路原始采样。选取已知无电流的区间，可检查均值、首尾变化和量程端点。',raw[0]);
+      add('phase',96,'含 '+raw.length+' 路原始采样。选取已知无电流的区间，可检查均值、首尾变化和量程端点。',raw[0],0,'zero');
     const have=[c.ia,c.ib].every(i=>valid(i,'A'))&&c.angle>=0&&['','rad','deg'].includes(labels[c.angle].unit);
     const phaseUnits=new Set([c.ia,c.ib,c.ic].map(i=>io.signalLabel(names[i]||'').unit));
     if(phases&&phaseUnits.size===1&&n>=8)add('phase',84,'已识别三相电流。填入本段的电气基频，可比较三相相量与负序占比。',c.ia);
     if(have){
       const reason=phases?'相电流和位置角在同一时间轴上。核对角度方向与零点后，可还原 d、q 轴电流。':
         '已识别 A、B 相电流与位置角。满足三相电流和为零的条件时，可用两相重建第三相。';
-      add('loop',phases?78:91,reason,c.ia);
+      add('loop',phases?78:91,reason,c.ia,0,'dq');
     }
     const pair=[[c.iqRef,c.iq],[c.idRef,c.id]].find(([r,y])=>currents(r,y));
     if(pair){
@@ -98,12 +98,15 @@
       add('loop',101,'比较 '+named(ref)+' 和 '+named(fb)+' 的偏差。'+
           (voltage?'同时有轴电压和母线电压，可核对调制余量。':'核对指令变化和反馈偏差的时刻。'),fb);
     }
-    const generic=tools.suggestedColumns(names,'step');
+    const cascade=drive.loadSignals(names);
+    const switched=cascade.found&&drive.loadEvents(rows,cascade.load).length>0;
+    if(switched)add('step',107,'检测到 '+named(cascade.load)+' 的切换。确认转速给定保持不变后，可测量最大转速偏差和回稳时间。',cascade.signal,0,'load');
+    const generic=tools.suggestedColumns(names,'step',-1,rows);
     const trials=[pair,[c.ref,c.fb],[generic.reference,generic.signal]].filter(Boolean);
     for(const [ref,fb] of trials){
       if(n<4||ref==null||fb==null||ref<0||fb<0||ref===fb)continue;
       if(!/ref|reference|cmd|target|setpoint|command|给定|指令|目标/.test(labels[ref].id))continue;
-      if(!/fb|meas|actual|sense|反馈|实测|实际/.test(labels[fb].id)&&fb!==pair?.[1]&&fb!==c.fb)continue;
+      if(!/fb|meas|actual|sense|反馈|实测|实际/.test(labels[fb].id)&&fb!==pair?.[1]&&fb!==c.fb&&fb!==cascade.signal)continue;
       if(labels[ref].unit!==labels[fb].unit)continue;
       if(valid(c.tone,'Hz') && ![ref,fb].includes(c.tone) && n>=24){
         let run=0,prev=null,tones=0;
@@ -117,7 +120,7 @@
       }
       if(labels[ref].factor!==labels[fb].factor)continue;
       const windows=tools.stepWindows(rows,ref+1);
-      if(!windows.length)continue;
+      if(tools.stepRank(rows,ref+1,null,windows)<2)continue;
       add('step',pair?80:97,named(ref)+' 有 '+windows.length+' 处变化后保持稳定。确认 '+named(fb)+' 是同一物理量的反馈后，分段量取响应时间。',fb);
       break;
     }
@@ -139,7 +142,9 @@
     const note='最大间隔位于 '+Number(rows[gap-1][0].toPrecision(8))+' 到 '+Number(rows[gap][0].toPrecision(8))+' s。';
     const warning=nonuniform?note+'全段采样间隔偏差超过 1%。做 FFT 前请先检查缺帧或选取等间隔片段。':
       n<64?'不足 64 点，暂时无法计算频谱。':'';
-    if(!warning&&!sample&&!load&&rows.some(r=>r[primary+1]!==rows[0][primary+1])){
+    const transient=state>=0||dc.found||dead.means||dead.pole||branch.found||switched||
+      raw.length&&!phases||labels[primary].unit==='rev'||/^(?:angle|position|turns|转角|角度|位置)$/.test(labels[primary].id);
+    if(!transient&&!warning&&!sample&&!load&&rows.some(r=>r[primary+1]!==rows[0][primary+1])){
       const harmonic=phases&&c.id>=0&&c.iq>=0;
       add('fft',harmonic?88:analog>=0?66:54,'可选取稳态区间，查看 '+named(primary)+' 的频谱。转速变化较大时，先核对同步转速或轴角。',primary);
     }

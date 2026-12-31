@@ -194,7 +194,7 @@
     }
     if(!config.request.some(groups=>groups.every(hits)))return null;
     for(const [rank,desk] of targets)if(hits(desk.words))return desk;
-    if(/csv|tsv|录波|日志|导入|记录|通道配置|采集的数据|采样数据|波形文件|上传文件|打开文件|选择分析工具|调试工具入口/.test(query))
+    if(/csv|tsv|录波|日志|导入|记录|通道配置|采集的数据|采样数据|波形文件|上传文件|打开文件|加载文件|读入文件|读取文件|运行数据|实测数据|示波器数据|调试数据|数据表|选择分析工具|调试工具入口/.test(query))
       return {intake:true};
     return null;
   }
@@ -297,7 +297,7 @@
     }
     const headings=byType('section').filter(k=>/:principle-\d+$/.test(k));
     const methods=new Map();
-    for(const id of byType('section').filter(k=>/:(measurement|loop-bandwidth)$/.test(k))){
+    for(const id of byType('section').filter(k=>/:(measurement|loop-bandwidth|load-disturbance)$/.test(k))){
       const m=docs[id];
       for(const term of [m.title,...(m.keys||[])])methods.set(compact(term),id);
     }

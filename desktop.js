@@ -151,7 +151,7 @@
     if(config.follow.includes(query.replace(/^(请问|请|应该|该|那|然后|我|要|可以)+/,'')))return {intake:true};
     if(!config.request.some(groups=>groups.every(hits)))return null;
     for(const [rank,desk] of targets)if(hits(desk.words))return desk;
-    if(/csv|tsv|录波|日志|导入|记录|通道配置|采集的数据|采样数据|波形文件|上传文件|打开文件|选择分析工具|调试工具入口/.test(query))
+    if(/csv|tsv|录波|日志|导入|记录|通道配置|采集的数据|采样数据|波形文件|上传文件|打开文件|加载文件|读入文件|读取文件|运行数据|实测数据|示波器数据|调试数据|数据表|选择分析工具|调试工具入口/.test(query))
       return {intake:true};
     return null;
   }

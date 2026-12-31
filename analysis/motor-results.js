@@ -8,7 +8,7 @@
   const tau = 2 * Math.PI;
   const palette = ['#80e0cb', '#ffc191', '#a7bafc'];
   const ns = 'http://www.w3.org/2000/svg';
-  let bridge,incomingRange=null,calibration=null,orderMap=null,rl=null;
+  let bridge,incomingRange=null,calibration=null,orderMap=null,rl=null,loadView=null;
   let data, revision = 0, exported = null;
 
   function fmt(value) {
@@ -31,7 +31,7 @@
   }
 
   function defaultColumns(selected=-1) {
-    const suggested = core.suggestedColumns(data.names,tool,selected);
+    const suggested = core.suggestedColumns(data.names,tool,selected,data.rows,incomingRange);
     for (const key of channels) {
       $(key).replaceChildren(...data.names.map((name, i) => {
         const el = new Option(name, String(i));
@@ -96,7 +96,8 @@
     $('start').value = String(range?data.rows[range.first][0]:first);
     if (tool === 'step') {
       rl?.setup(record,sample,forced);
-      if(!rl?.active)setStepTime();
+      loadView.setup(record,sample,rl.loadMode);
+      if(!rl.active&&!rl.loadMode)setStepTime();
     } else if (tool === 'phase') {
       $('frequency').value = sample ? '50' : '';
     } else {
@@ -104,7 +105,7 @@
       angleUnit();
     }
     if (sample) calculate();
-    else status((source?'来自'+source+'。':'')+'已读入 '+record.rows.length+' 点。'+(range?'选区 '+(range.last-range.first+1)+' 点。':'')+(rl?.active?'核对电压和电流的测点，选区内请保留跳变前后的稳态。':calibration?.active?'选择静态区间与采样通道。若使用 ADC 原始码值，请核对位宽。':tool==='phase'?'填写电气基波频率，确认三相通道后计算。':'确认列与时间范围后计算。'));
+    else status((source?'来自'+source+'。':'')+'已读入 '+record.rows.length+' 点。'+(range?'选区 '+(range.last-range.first+1)+' 点。':'')+(rl?.loadMode?'确认机械转速、负载标志、允许偏差和保持时间。':rl?.active?'核对电压和电流的测点，选区内请保留跳变前后的稳态。':calibration?.active?'选择静态区间与采样通道。若使用 ADC 原始码值，请核对位宽。':tool==='phase'?'填写电气基波频率，确认三相通道后计算。':'确认列与时间范围后计算。'));
   }
 
   function unit(name) {
@@ -621,6 +622,12 @@
            DriveCore.rawPhases(labels).some(i=>i>=0))
           throw Error('运行相量分析需要同一单位的电流。ADC 原始记录请先做零点与采样标定。');
       }
+      if(rl?.loadMode){
+        const z=loadView.render(options);
+        exported=()=>MotorLoadStep.table(z);
+        status('切换 '+fmt(z.t0)+' s，读数区间 '+fmt(z.start)+' 至 '+fmt(z.end)+' s。');
+        return;
+      }
       if(rl?.active){
         const z=rl.render(data,options);
         exported=()=>MotorRLStep.exportTable(z);
@@ -680,6 +687,7 @@
     });
   }
   function demo(useZero=calibration?.active){
+    if(rl?.loadMode)return DriveTraces.cascade();
     if(rl?.active)return DriveTraces.winding(rl.direction);
     return useZero?DriveTraces.adc('--zero'):core.sample(tool);
   }
@@ -688,6 +696,7 @@
     load(d,d.origin||'内置合成样例',true);
   }
   if(tool==='step'){
+    loadView=MotorLoadView.create({$,plot,svg,fmt,makeTable,axes,chartWindow,pointCursor,describeChart});
     rl=MotorRLDesk.create({$,plot,svg,fmt,makeTable,axes,chartWindow,pointCursor,label,describeChart,
       switchMode(active,synthetic){
         ++revision;
@@ -698,7 +707,8 @@
           $('start').value=String(data.rows[incomingRange?.first??0][0]);
           $('end').value=String(data.rows[incomingRange?.last??data.rows.length-1][0]);
         }else setStepTime();
-        status(active?'已保留原记录，请在电压跳变前后各留出一段稳态。':'已保留原记录，请检查给定、反馈与跳变时刻。');
+        loadView.setup(data,false,rl.loadMode);
+        status(rl.loadMode?'已保留原记录，选择负载标志与要分析的切换时刻。':active?'已保留原记录，请在电压跳变前后各留出一段稳态。':'已保留原记录，请检查给定、反馈与跳变时刻。');
       },
       send(z){
         const packet=MotorRecordTransfer.pack(z.series,$('origin').textContent+' · 支路残差',z.residual.absAt,3);
@@ -727,7 +737,7 @@
   form.addEventListener('input', event => {
     if (event.target === $('file')) return;
     clearErrors();
-    if (tool === 'step' && !rl?.active && event.target === $('reference')) setStepTime();
+    if (tool === 'step' && !rl?.active && !rl?.loadMode && event.target === $('reference')) setStepTime();
     if (tool === 'order' && event.target === $('shaft')) angleUnit();
     resetResult();
     status('设置已修改。点击「计算结果」更新读数。');
@@ -739,11 +749,11 @@
   });
   $('sample-export').addEventListener('click', () => {
     const trace=demo();
-    download([['time_s',...trace.names], ...trace.rows],'motor-'+(rl?.active?(rl.direction==='--fall'?'rl-fall':'rl-step'):calibration?.active?'adc-zero':tool)+'-sample.csv');
+    download([['time_s',...trace.names], ...trace.rows],'motor-'+(rl?.loadMode?'load-step':rl?.active?(rl.direction==='--fall'?'rl-fall':'rl-step'):calibration?.active?'adc-zero':tool)+'-sample.csv');
   });
   $('export').addEventListener('click', () => {
     if(exported)download(typeof exported==='function'?exported():exported,
-      'motor-'+(rl?.active?'rl-step':calibration?.active?'adc-zero':orderMap?.active?'order-map':tool)+'-result.csv');
+      'motor-'+(rl?.loadMode?'load-step':rl?.active?'rl-step':calibration?.active?'adc-zero':orderMap?.active?'order-map':tool)+'-result.csv');
   });
   globalThis.RecordSpectrum.startCsv($('file'),()=>sample(tool==='phase'&&location.hash==='#zero-check'),importCsv);
   if(calibration)window.addEventListener('hashchange',()=>{
@@ -763,7 +773,7 @@
     receive:(d,name,sample,selected,range,from,title)=>{
       revision++;$('file').value='';
       const forced=d.operation&&tool==='phase'?d.operation==='zero':
-        d.operation&&tool==='step'?d.operation==='rl':null;
+        d.operation&&tool==='step'?(d.operation==='load'?'load':d.operation==='rl'):null;
       load(d,name,false,range,selected,title,forced);
     },
     status:m=>status(m,true)

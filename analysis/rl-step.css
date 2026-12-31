@@ -28,3 +28,18 @@ body[data-measurement=step] #main [hidden]{display:none!important}
 @media(min-width:1120px){
  #main #measure-form:has(.rl-check:not([hidden])) .measurement-fields{grid-template-columns:1.4fr 1.4fr repeat(4,minmax(0,1fr))}
 }
+
+
+#main #load-row{display:flex;gap:20px;align-items:center;flex-wrap:wrap;margin:-2px 0 14px;font-size:14px;color:#375960}
+#main #load-row label{display:flex;align-items:center;gap:12px;font-size:14px;font-weight:560;color:#284d54}
+#main #load-row select{width:auto;min-width:245px;height:36px;font-size:14px;font-variant-numeric:tabular-nums}
+#main [data-load] .measure-reading.warn{color:#834506}
+#main [data-load] #measure-legend{display:flex;align-items:center;gap:10px;justify-content:space-between}
+#main [data-load] #measure-table :is(td,th){padding:7px 9px}
+#main [data-load] #measure-table .record-context{padding-block:11px}
+#main [data-load] #measure-table .record-context p{font-size:14px;line-height:1.6}
+@media(min-width:1120px){
+ #main #measure-form:has(#load-row:not([hidden])) .measurement-fields{
+   grid-template-columns:1.05fr 1.05fr .86fr .86fr 1.23fr 1.05fr 1fr
+ }
+}
