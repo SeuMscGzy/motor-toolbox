@@ -200,7 +200,9 @@
     };
   }
   function find(raw) {
-    const match=phraseFor?.(raw);
+    // A playback request belongs to the figure, even when the question
+    // also contains all the words of the corresponding explanation.
+    const match=!/播放/.test(raw)&&phraseFor?.(raw);
     if(match){
       const hits=match[1].map(path=>itemsByPath.get(path)).filter(Boolean);
       if(hits.length)return hits.map(item=>{
@@ -220,6 +222,19 @@
     const brief=literal.replace(/^(?:请问|我想看|打开|查找|请解释一下|请解释)/,'');
     // Keep intent words such as “我想看” and “打开” until the task rules have run.
     const analysisDesk=(!intent||intent==='复测')&&(analysisRoute(raw)||brief!==literal&&analysisRoute(brief));
+    // Keep the position-delay chapter, its field diagnosis and its
+    // verification sheet distinct. A recording still goes to angle fitting.
+    if(!analysisDesk&&!wantsCode&&(!intent||intent==='复测')&&
+       /^(?:我想知道|请|能否|想问|关于)?(?:转子)?(?:位置|角度|电角度|编码器|旋变)(?:的)?(?:信号|采样|反馈|读数)?(?:存在|有|的)?(?:延迟|延时|时延|滞后)(?:该|要|应该)?(?:怎么|如何|怎样)?(?:办|查|排查|复测|验证)(?:呢|吗)?$/.test(brief)){
+      const topic=itemsByPath.get('guide/angle-delay.html');
+      const fault=itemsByPath.get('guide/diagnose.html#qa-reverse-torque');
+      if(topic&&fault){
+        const overview=['原理',topic.display,topic.path+'#steps'];
+        const check=[label.faq,fault.display,fault.path];
+        const verify=['复测',topic.display,'guide/diagnose.html#verify-'+topic.slug];
+        return intent==='复测'?[verify,overview]:/怎么办|如何办/.test(brief)?[overview,check]:[check,overview];
+      }
+    }
     const hardware=raw.normalize('NFKC').toLowerCase()
       .replace(/\b(stm|amc|ina|drv|tms|tle|tmcs|tmp|iso|mcp|ad|ucc|ldc|heds|as|rm|sprui|spruj|sprz|acs|maxon)\s+(?=\d)/g,'$1');
     const models=new Set((hardware.match(/\b(?:[a-z]{1,10}-?\d[a-z0-9]*(?:-[a-z0-9]+)*|734439)\b/g)||[]).map(t=>t.replaceAll('-','')));
