@@ -229,8 +229,14 @@
       if(text)box.insertBefore(img,text);
     }
     const data=turn?.troubleshooting;
-    if(!data?.title||!data.check||!data.verify||!/^faq:qa-[a-z0-9-]+$/.test(data.id))return;
-    const path='guide/diagnose.html#'+data.id.slice(4);
+    if(!data?.title||!data.check||!data.verify)return;
+    const section=/^section:([a-z0-9-]+):([a-z0-9-]+)$/.exec(data.id);
+    // Section checks render plain text next to their existing verified link.
+    // Only an approved FAQ anchor may create another link.
+    if(section){
+      if(!first?.url||data.url!==first.url)return;
+    }else if(!/^faq:qa-[a-z0-9-]+$/.test(data.id))return;
+    const path=section?'guide/'+section[1]+'.html#'+section[2]:'guide/diagnose.html#'+data.id.slice(4);
     if(data.url!==path && data.url!=='/'+path)return;
     const primary=turn.links?.some(l=>l.url===data.url);
     const field=(tag,text,cls)=>{
@@ -240,7 +246,8 @@
     note.setAttribute('aria-label','故障排查');
     const heading=field('h4','');
     heading.append(field('span','故障排查'));
-    if(!primary){
+    if(section)heading.append(document.createTextNode('　'+data.title));
+    else if(!primary){
       const a=field('a',data.title);
       a.href=new URL('./'+path,location.href).href;
       a.target='_blank';a.rel='noopener noreferrer';

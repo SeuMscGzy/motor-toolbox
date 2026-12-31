@@ -154,7 +154,7 @@
     if(config.follow.includes(query.replace(/^(请问|请|应该|该|那|然后|我|要|可以)+/,'')))return {intake:true};
     if(!config.request.some(groups=>groups.every(hits)))return null;
     for(const [rank,desk] of targets)if(hits(desk.words))return desk;
-    if(/csv|tsv|录波|日志|导入|记录|通道配置|采集的数据|采样数据|波形文件|上传文件|打开文件|加载文件|读入文件|读取文件|运行数据|实测数据|示波器数据|调试数据|数据表|选择分析工具|调试工具入口/.test(query))
+    if(/csv|tsv|录波|日志|导入|记录|通道配置|采集的数据|导进来|导进去|传进来|传上去|放进来|放进去|拖进来|上传数据|采样数据|波形文件|上传文件|打开文件|加载文件|读入文件|读取文件|运行数据|实测数据|示波器数据|调试数据|数据表|选择分析工具|调试工具入口/.test(query))
       return {intake:true};
     return null;
   }
@@ -171,7 +171,8 @@
     const result=chooseDesk(query,deskConfig,deskIndex);
     return result?.intake?intakePath:result?.path;
   }
-  // Exact engineering phrases only: keep polarity, numbers, negations and model suffixes.
+  // Prefer exact names. A qualified question must match every reviewed group
+  // within one clause and must not include a different task (e.g. a log file).
   function engineeringLookup(config){
     if(!config?.rows)return ()=>null;
     const {rows,prefix,suffix,filler}=config,terms=new Map();
@@ -179,6 +180,7 @@
     return input=>{
       let text=input.normalize('NFKC').toLowerCase().replaceAll('启动','起动')
         .replace(/[\s「」《》“”"'、，,。!！?？:：·]/g,'');
+      const original=text;
       for(let turn=0;turn<6&&text;turn++){
         const hit=terms.get(text);
         if(hit)return hit;
@@ -188,7 +190,13 @@
       }
       if(!text)return null;
       for(const word of filler)text=text.replaceAll(word,'');
-      return terms.get(text)||null;
+      const exact=terms.get(text);
+      if(exact)return exact;
+      if(!config.qualified||original.length>64||/[；;。！？!?].*[^；;。！？!?\s]/.test(input.trim().replace(/\s/g,"")))return null;
+      const hits=group=>group.some(word=>original.includes(word));
+      if(hits(config.exclude))return null;
+      const match=config.qualified.find(([,skip,...cells])=>!hits(skip)&&cells.every(hits));
+      return match?rows[match[0]]:null;
     };
   }
   function find(raw) {
